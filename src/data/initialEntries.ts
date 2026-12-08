@@ -1,4 +1,4 @@
-import type { EntryState, FolioEntry, SectionId } from '../types/folio';
+import type { BuiltinSectionId, EntryState, FolioEntry } from '../types/folio';
 
 export const HERO_BANNER_IMAGE =
   'https://lh3.googleusercontent.com/aida/ALJJyrB9cnSCqOy3tD8rjJyA36dYC5JOziZVAzIn5Q2wckgq6pX0aGxHgf9WRNWSHYDruuKOJsnOycwNal2bEBksSH9N0kc4UhyJp1FbELfX2AXocq2MBMHcMkEMQKIa3zqqkIu2QMusS-MEHtsdg46YbIfuThr7WRAFev3fZFxpMJKfXn7snq-YK_Y5fOuX5hhMgIApVo7K7DIXO4BSKu0WHFByKQV3fAsWaVT6OI1UWH1ZG2rEm7Y2V4ob3iMQBxw';
@@ -45,7 +45,7 @@ export const PIXEL_ART_COMPANIONS = {
   },
 } as const;
 
-export const SECTION_LABELS: Record<SectionId, string> = {
+export const SECTION_LABELS: Record<BuiltinSectionId, string> = {
   uni: 'Uni Project',
   personal: 'Personal Project',
   competitions: 'Competition',

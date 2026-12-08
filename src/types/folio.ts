@@ -1,12 +1,25 @@
-export type SectionId = 'uni' | 'personal' | 'competitions' | 'motorbike' | 'archery';
+export type BuiltinSectionId = 'uni' | 'personal' | 'competitions' | 'motorbike' | 'archery';
 
-export type FilterSection = 'all' | 'uni' | 'personal' | 'competitions' | 'experience';
+export type SectionId = BuiltinSectionId | (string & {});
+
+export type FilterSection = 'all' | 'uni' | 'personal' | 'competitions' | 'experience' | (string & {});
 
 export type EntryState = 'Completed' | 'In Progress' | 'Awarded' | 'Logged';
 
 export type BandTheme = 'cream' | 'navy' | 'lavender' | 'cobalt';
 
+export type SiteTheme = 'day' | 'night';
+
 export type AppView = 'portfolio' | 'admin';
+
+export interface CustomSection {
+  id: string;
+  title: string;
+  subtitle: string;
+  colorHex: string;
+  layout: 'grid' | 'horizontal';
+  stickerKey: BuiltinSectionId;
+}
 
 export interface FolioComment {
   id?: string;

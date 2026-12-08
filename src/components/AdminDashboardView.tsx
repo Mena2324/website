@@ -1,9 +1,21 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { OWNER_PIN, useFolio } from '../context/FolioContext';
-import { DEFAULT_POSTER_FALLBACK, parseYouTubeId } from '../data/initialEntries';
-import type { FolioComment, FolioEntry, SectionId } from '../types/folio';
+import { DEFAULT_POSTER_FALLBACK, HERO_BANNER_IMAGE, PIXEL_ART_COMPANIONS, parseYouTubeId } from '../data/initialEntries';
+import type { BuiltinSectionId, FolioComment, FolioEntry, SectionId } from '../types/folio';
+import { buildBandPaletteFromHex } from '../utils/scrollColor';
 import { PixelSprite } from './PixelSprite';
 import { ResilientImage } from './ResilientImage';
+
+const SECTION_COLOR_SWATCHES = [
+  { label: 'Deep Teal', hex: '#0F766E' },
+  { label: 'Cosmic Violet', hex: '#5B21B6' },
+  { label: 'Slate Night', hex: '#1E293B' },
+  { label: 'Berry Plum', hex: '#9D174D' },
+  { label: 'Warm Terracotta', hex: '#9A3412' },
+  { label: 'Soft Lavender', hex: '#C9B5E0' },
+  { label: 'Cobalt Blue', hex: '#005A9C' },
+  { label: 'Warm Cream', hex: '#FCF9EC' },
+];
 
 function YouTubePreviewBox({ url, emptyMsg }: { url: string; emptyMsg: string }) {
   const id = parseYouTubeId(url);
@@ -43,10 +55,19 @@ export function AdminDashboardView() {
   const {
     entries,
     skills,
+    siteTheme,
+    heroImage,
+    customSections,
     isOwnerUnlocked,
     unlockOwner,
     lockOwner,
     setActiveView,
+    setSiteTheme,
+    setHeroImage,
+    resetHeroImage,
+    addCustomSection,
+    updateCustomSection,
+    removeCustomSection,
     addEntry,
     updateEntryMedia,
     markCommentRead,
@@ -61,7 +82,7 @@ export function AdminDashboardView() {
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'make-new' | 'update-media'>('make-new');
+  const [activeTab, setActiveTab] = useState<'make-new' | 'update-media' | 'design-studio'>('make-new');
 
   // Make New Media form state
   const [newTitle, setNewTitle] = useState('');
@@ -80,6 +101,16 @@ export function AdminDashboardView() {
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [updateToastVisible, setUpdateToastVisible] = useState(false);
+
+  // Appearance, Hero Image & Custom Section state
+  const [heroUrlDraft, setHeroUrlDraft] = useState(heroImage);
+  const [heroToast, setHeroToast] = useState<string | null>(null);
+  const [sectionTitleInput, setSectionTitleInput] = useState('');
+  const [sectionSubtitleInput, setSectionSubtitleInput] = useState('');
+  const [sectionColorInput, setSectionColorInput] = useState('#0F766E');
+  const [sectionLayoutInput, setSectionLayoutInput] = useState<'grid' | 'horizontal'>('grid');
+  const [sectionStickerInput, setSectionStickerInput] = useState<BuiltinSectionId>('personal');
+  const [sectionToast, setSectionToast] = useState<string | null>(null);
 
   // Summary Skills Editor state
   const [skillInput, setSkillInput] = useState('');
@@ -406,11 +437,11 @@ export function AdminDashboardView() {
           </section>
         ) : (
           <section className="flex flex-col gap-6">
-            {/* 2 Horizontal Section Tabs */}
+            {/* 3 Horizontal Section Tabs */}
             <div
               role="tablist"
               aria-label="Media Studio Sections"
-              className="grid grid-cols-2 gap-2 sm:gap-3 p-1 sm:p-1.5 rounded-lg border border-outline-variant bg-surface-container"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 p-1 sm:p-1.5 rounded-lg border border-outline-variant bg-surface-container"
             >
               <button
                 role="tab"
@@ -443,6 +474,22 @@ export function AdminDashboardView() {
                   edit_square
                 </span>
                 <span>Update Media</span>
+              </button>
+              <button
+                role="tab"
+                type="button"
+                aria-selected={activeTab === 'design-studio'}
+                onClick={() => setActiveTab('design-studio')}
+                className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-md font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors ${
+                  activeTab === 'design-studio'
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-card text-on-surface hover:bg-tertiary-container'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px] sm:text-[20px]" aria-hidden="true">
+                  palette
+                </span>
+                <span>Theme, Hero &amp; Sections</span>
               </button>
             </div>
 
@@ -498,6 +545,11 @@ export function AdminDashboardView() {
                           <option value="competitions">Competitions</option>
                           <option value="motorbike">Motorbike</option>
                           <option value="archery">Archery</option>
+                          {customSections.map((sec) => (
+                            <option key={sec.id} value={sec.id}>
+                              {sec.title}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div>
@@ -629,6 +681,11 @@ export function AdminDashboardView() {
                       <option value="competitions">Competitions</option>
                       <option value="motorbike">Motorbike</option>
                       <option value="archery">Archery</option>
+                      {customSections.map((sec) => (
+                        <option key={sec.id} value={sec.id}>
+                          {sec.title}
+                        </option>
+                      ))}
                     </select>
                     <select
                       aria-label="Filter inventory by video status"
@@ -815,6 +872,376 @@ export function AdminDashboardView() {
                       </div>
                     );
                   })}
+                </div>
+              </section>
+            )}
+
+            {/* SECTION 3: THEME, FRONT HERO IMAGE & CUSTOM SECTIONS */}
+            {activeTab === 'design-studio' && (
+              <section
+                role="tabpanel"
+                className="flex flex-col gap-6"
+              >
+                {/* Theme + Hero Image Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Site Theme Switcher */}
+                  <div className="lg:col-span-5 rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-4">
+                    <div className="pb-3 border-b border-outline-variant">
+                      <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
+                        Site Theme
+                      </span>
+                      <h2 className="font-headline text-headline-md text-on-surface">
+                        Day Editorial vs. Night Galaxy
+                      </h2>
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        Switch your portfolio between warm daylight bands and deep space night mode with unique galaxies
+                        per section, moving stars, and a cosmic Spotlight cursor.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSiteTheme('day')}
+                        aria-pressed={siteTheme === 'day'}
+                        className={`p-4 rounded-lg border text-left flex flex-col gap-2 transition-colors ${
+                          siteTheme === 'day'
+                            ? 'border-secondary ring-2 ring-secondary/40 bg-tertiary-container text-on-tertiary-container'
+                            : 'border-outline-variant bg-surface text-on-surface hover:border-secondary'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="material-symbols-outlined text-[22px] text-secondary" aria-hidden="true">
+                            light_mode
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="w-3 h-3 rounded-full bg-[#FCF9EC] border border-[#00105B]/30" />
+                            <span className="w-3 h-3 rounded-full bg-[#00105B]" />
+                            <span className="w-3 h-3 rounded-full bg-[#C9B5E0]" />
+                          </span>
+                        </div>
+                        <span className="font-title text-title-md block">Day Editorial</span>
+                        <span className="font-body text-body-md opacity-80">
+                          Warm Cream, Midnight Navy, Lavender &amp; Cobalt scroll bands.
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSiteTheme('night')}
+                        aria-pressed={siteTheme === 'night'}
+                        className={`p-4 rounded-lg border text-left flex flex-col gap-2 transition-colors ${
+                          siteTheme === 'night'
+                            ? 'border-secondary ring-2 ring-secondary/40 bg-[#070B24] text-white'
+                            : 'border-outline-variant bg-surface text-on-surface hover:border-secondary'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="material-symbols-outlined text-[22px] text-[#FDE68A]" aria-hidden="true">
+                            nights_stay
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <span className="w-3 h-3 rounded-full bg-[#05081A] border border-white/40" />
+                            <span className="w-3 h-3 rounded-full bg-[#A78BFA]" />
+                            <span className="w-3 h-3 rounded-full bg-[#7DD3FC]" />
+                          </span>
+                        </div>
+                        <span className="font-title text-title-md block">Night Galaxy</span>
+                        <span className="font-body text-body-md opacity-85">
+                          Moving space stars, unique galaxy per section &amp; Spotlight Cursor.
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Front Hero Banner Image Editor */}
+                  <div className="lg:col-span-7 rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+                      <div>
+                        <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
+                          Front Hero Banner
+                        </span>
+                        <h2 className="font-headline text-headline-md text-on-surface">
+                          Change the Image in Front
+                        </h2>
+                      </div>
+                      {heroImage !== HERO_BANNER_IMAGE && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resetHeroImage();
+                            setHeroUrlDraft(HERO_BANNER_IMAGE);
+                            setHeroToast('Restored default front hero image.');
+                            setTimeout(() => setHeroToast(null), 2400);
+                          }}
+                          className="px-3 py-1.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-sm"
+                        >
+                          Reset Default
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                      <div className="sm:col-span-7 flex flex-col gap-3">
+                        <input
+                          type="text"
+                          aria-label="Front hero image URL"
+                          value={heroUrlDraft}
+                          onChange={(e) => setHeroUrlDraft(e.target.value)}
+                          placeholder="Paste image URL (https://...)"
+                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary"
+                        />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleFileToDataUrl(e.target.files?.[0], (dataUrl) => {
+                              setHeroUrlDraft(dataUrl);
+                              setHeroImage(dataUrl);
+                              setHeroToast('Updated front hero image.');
+                              setTimeout(() => setHeroToast(null), 2400);
+                            })
+                          }
+                          className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container"
+                        />
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHeroImage(heroUrlDraft);
+                              setHeroToast('Updated front hero image.');
+                              setTimeout(() => setHeroToast(null), 2400);
+                            }}
+                            className="px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-sm whitespace-nowrap transition-colors"
+                          >
+                            Apply Front Image
+                          </button>
+                          {heroToast && (
+                            <span className="font-label text-label-sm text-secondary">{heroToast}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="sm:col-span-5 rounded-md border border-outline-variant bg-surface-container overflow-hidden">
+                        <ResilientImage
+                          src={heroUrlDraft || heroImage}
+                          alt="Front hero image preview"
+                          fallbackLabel="Front Hero Preview"
+                          className="w-full h-36 object-cover"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Add New Section + Color Picker */}
+                <div className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+                    <div>
+                      <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
+                        Section Builder
+                      </span>
+                      <h2 className="font-headline text-headline-md text-on-surface">
+                        Add New Section &amp; Choose Color
+                      </h2>
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        Create new portfolio bands with custom background colors—the scroll-linked color transitions
+                        adapt automatically.
+                      </p>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums">
+                      {customSections.length} custom {customSections.length === 1 ? 'section' : 'sections'}
+                    </span>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!sectionTitleInput.trim()) return;
+                      const created = addCustomSection({
+                        title: sectionTitleInput,
+                        subtitle: sectionSubtitleInput,
+                        colorHex: sectionColorInput,
+                        layout: sectionLayoutInput,
+                        stickerKey: sectionStickerInput,
+                      });
+                      setSectionTitleInput('');
+                      setSectionSubtitleInput('');
+                      setSectionToast(`Added section "${created.title}". You can now add cards to it in Make New Media!`);
+                      setTimeout(() => setSectionToast(null), 3200);
+                    }}
+                    className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+                  >
+                    <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="custom-sec-title" className="font-label text-label-lg text-on-surface block mb-1">
+                          Section Title
+                        </label>
+                        <input
+                          id="custom-sec-title"
+                          type="text"
+                          required
+                          value={sectionTitleInput}
+                          onChange={(e) => setSectionTitleInput(e.target.value)}
+                          placeholder="e.g. Robotics Lab, Photography..."
+                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="custom-sec-subtitle" className="font-label text-label-lg text-on-surface block mb-1">
+                          Subtitle / Kicker
+                        </label>
+                        <input
+                          id="custom-sec-subtitle"
+                          type="text"
+                          value={sectionSubtitleInput}
+                          onChange={(e) => setSectionSubtitleInput(e.target.value)}
+                          placeholder="e.g. 05 · Creative Experiments"
+                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="custom-sec-layout" className="font-label text-label-lg text-on-surface block mb-1">
+                          Card Layout
+                        </label>
+                        <select
+                          id="custom-sec-layout"
+                          value={sectionLayoutInput}
+                          onChange={(e) => setSectionLayoutInput(e.target.value as 'grid' | 'horizontal')}
+                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                        >
+                          <option value="grid">2-Column Grid</option>
+                          <option value="horizontal">Horizontal Scroll Row</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="custom-sec-sticker" className="font-label text-label-lg text-on-surface block mb-1">
+                          Right-Side Pixel Sticker
+                        </label>
+                        <select
+                          id="custom-sec-sticker"
+                          value={sectionStickerInput}
+                          onChange={(e) => setSectionStickerInput(e.target.value as BuiltinSectionId)}
+                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                        >
+                          {Object.entries(PIXEL_ART_COMPANIONS).map(([key, info]) => (
+                            <option key={key} value={key}>
+                              {info.caption}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-5 flex flex-col gap-3">
+                      <label className="font-label text-label-lg text-on-surface block">
+                        Section Color
+                      </label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {SECTION_COLOR_SWATCHES.map((sw) => (
+                          <button
+                            key={sw.hex}
+                            type="button"
+                            title={`${sw.label} (${sw.hex})`}
+                            aria-label={`Choose ${sw.label}`}
+                            onClick={() => setSectionColorInput(sw.hex)}
+                            className={`w-7 h-7 rounded-full border transition-transform ${
+                              sectionColorInput.toUpperCase() === sw.hex.toUpperCase()
+                                ? 'scale-110 ring-2 ring-secondary border-white'
+                                : 'border-outline-variant hover:scale-105'
+                            }`}
+                            style={{ backgroundColor: sw.hex }}
+                          />
+                        ))}
+                        <label className="inline-flex items-center gap-2 pl-2 font-label text-label-sm text-on-surface-variant cursor-pointer">
+                          <input
+                            type="color"
+                            aria-label="Custom section color picker"
+                            value={sectionColorInput}
+                            onChange={(e) => setSectionColorInput(e.target.value)}
+                            className="w-8 h-8 rounded border border-outline-variant bg-transparent cursor-pointer"
+                          />
+                          <span className="font-mono uppercase">{sectionColorInput}</span>
+                        </label>
+                      </div>
+
+                      {/* Live Section Color Contrast Preview */}
+                      {(() => {
+                        const preview = buildBandPaletteFromHex(sectionColorInput, siteTheme === 'night');
+                        return (
+                          <div
+                            className="p-3 rounded-md border flex items-center justify-between gap-2"
+                            style={{ backgroundColor: preview.bg, color: preview.ink, borderColor: preview.border }}
+                          >
+                            <div>
+                              <span className="font-label text-label-sm uppercase block" style={{ color: preview.kicker }}>
+                                {sectionSubtitleInput || 'Custom Section'}
+                              </span>
+                              <span className="font-headline text-title-md">
+                                {sectionTitleInput || 'Section Preview'}
+                              </span>
+                            </div>
+                            <span
+                              className="px-2.5 py-0.5 rounded-full font-label text-label-sm"
+                              style={{ backgroundColor: preview.pillBg, color: preview.pillInk }}
+                            >
+                              Preview
+                            </span>
+                          </div>
+                        );
+                      })()}
+
+                      <button
+                        type="submit"
+                        className="w-full px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
+                      >
+                        + Add New Section
+                      </button>
+                    </div>
+                  </form>
+
+                  {sectionToast && (
+                    <div className="p-3 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        check_circle
+                      </span>
+                      <span>{sectionToast}</span>
+                    </div>
+                  )}
+
+                  {customSections.length > 0 && (
+                    <div className="pt-3 border-t border-outline-variant grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {customSections.map((sec) => (
+                        <div
+                          key={sec.id}
+                          className="p-3.5 rounded-md border border-outline-variant bg-surface flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <input
+                              type="color"
+                              aria-label={`Change color for ${sec.title}`}
+                              value={sec.colorHex}
+                              onChange={(e) => updateCustomSection(sec.id, { colorHex: e.target.value })}
+                              className="w-9 h-9 rounded border border-outline-variant bg-transparent cursor-pointer shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <h3 className="font-title text-title-md text-on-surface truncate">{sec.title}</h3>
+                              <span className="font-label text-label-sm text-on-surface-variant block truncate">
+                                {sec.subtitle} · {sec.layout === 'horizontal' ? 'Horizontal' : 'Grid'}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeCustomSection(sec.id)}
+                            aria-label={`Remove ${sec.title}`}
+                            className="px-2.5 py-1.5 rounded border border-outline-variant text-error hover:bg-error/10 font-label text-label-sm shrink-0"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </section>
             )}

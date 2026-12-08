@@ -5,9 +5,9 @@ import solderStickerFallback from '../assets/images/pixel_solder_sticker_1796710
 import trophyStickerFallback from '../assets/images/pixel_trophy_sticker_1796710267714.jpg';
 import uniStickerFallback from '../assets/images/pixel_uni_sticker_1796710266368.jpg';
 import { PIXEL_ART_COMPANIONS } from '../data/initialEntries';
-import type { SectionId } from '../types/folio';
+import type { BuiltinSectionId } from '../types/folio';
 
-const LOCAL_STICKER_FALLBACKS: Record<SectionId, string> = {
+const LOCAL_STICKER_FALLBACKS: Record<BuiltinSectionId, string> = {
   uni: uniStickerFallback,
   personal: solderStickerFallback,
   competitions: trophyStickerFallback,
@@ -16,12 +16,12 @@ const LOCAL_STICKER_FALLBACKS: Record<SectionId, string> = {
 };
 
 interface PixelSpriteProps {
-  companionKey: SectionId;
+  companionKey: BuiltinSectionId;
   className?: string;
   compact?: boolean;
 }
 
-function PixelFallbackArt({ companionKey, frame }: { companionKey: SectionId; frame: 0 | 1 }) {
+function PixelFallbackArt({ companionKey, frame }: { companionKey: BuiltinSectionId; frame: 0 | 1 }) {
   const shiftY = frame === 1 ? -1 : 0;
 
   return (

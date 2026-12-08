@@ -16,7 +16,7 @@ export function OwnerStudioModal({
   onClose,
   onOpenFullDashboard,
 }: OwnerStudioModalProps) {
-  const { entries, isOwnerUnlocked, unlockOwner, lockOwner, addEntry, updateEntryMedia } = useFolio();
+  const { entries, customSections, isOwnerUnlocked, unlockOwner, lockOwner, addEntry, updateEntryMedia } = useFolio();
 
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
@@ -229,6 +229,11 @@ export function OwnerStudioModal({
                       <option value="competitions">Competitions</option>
                       <option value="motorbike">Motorbike</option>
                       <option value="archery">Archery</option>
+                      {customSections.map((sec) => (
+                        <option key={sec.id} value={sec.id}>
+                          {sec.title}
+                        </option>
+                      ))}
                     </select>
                     <input
                       type="text"

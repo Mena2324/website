@@ -50,6 +50,29 @@
   --spacing-section: 48px;
 }
 
+html[data-site-theme='night'] {
+  --color-surface: #06091e;
+  --color-on-surface: #f4f2ff;
+  --color-surface-container-low: #0e1436;
+  --color-surface-container: #141c47;
+  --color-surface-container-high: #1c265c;
+  --color-surface-card: rgba(11, 16, 46, 0.84);
+  --color-on-surface-variant: #c4c9eb;
+  --color-outline: #7c8ce0;
+  --color-outline-variant: rgba(167, 139, 250, 0.35);
+  --color-tertiary-container: #261b4d;
+  --color-on-tertiary-container: #ede9fe;
+  --color-secondary-container: #122c5c;
+  --color-on-secondary-container: #dbeafe;
+  --color-primary-container: #1d255e;
+  --color-on-primary-container: #e0e7ff;
+}
+
+html[data-site-theme='night'],
+html[data-site-theme='night'] body {
+  background-color: #040617;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

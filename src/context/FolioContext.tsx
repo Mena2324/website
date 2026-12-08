@@ -1,18 +1,45 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_POSTER_FALLBACK, DEFAULT_SKILLS, INITIAL_ENTRIES, SECTION_LABELS } from '../data/initialEntries';
-import type { AppView, FolioEntry, NewEntryPayload } from '../types/folio';
+import {
+  DEFAULT_POSTER_FALLBACK,
+  DEFAULT_SKILLS,
+  HERO_BANNER_IMAGE,
+  INITIAL_ENTRIES,
+  SECTION_LABELS,
+} from '../data/initialEntries';
+import type {
+  AppView,
+  BuiltinSectionId,
+  CustomSection,
+  FolioEntry,
+  NewEntryPayload,
+  SiteTheme,
+} from '../types/folio';
 
 const ENTRIES_STORAGE_KEY = 'atelier_folio_entries_v2';
 const SKILLS_STORAGE_KEY = 'atelier_folio_skills_v1';
 const OWNER_UNLOCK_KEY = 'atelier_folio_owner_unlocked_v2';
+const THEME_STORAGE_KEY = 'atelier_folio_theme_v1';
+const HERO_IMAGE_STORAGE_KEY = 'atelier_folio_hero_image_v1';
+const CUSTOM_SECTIONS_STORAGE_KEY = 'atelier_folio_custom_sections_v1';
+
 export const OWNER_PIN = '2149';
 
 interface FolioContextValue {
   entries: FolioEntry[];
   skills: string[];
+  siteTheme: SiteTheme;
+  heroImage: string;
+  customSections: CustomSection[];
   isOwnerUnlocked: boolean;
   activeView: AppView;
   setActiveView: (view: AppView) => void;
+  setSiteTheme: (theme: SiteTheme) => void;
+  setHeroImage: (url: string) => void;
+  resetHeroImage: () => void;
+  addCustomSection: (payload: Omit<CustomSection, 'id'>) => CustomSection;
+  updateCustomSection: (id: string, updates: Partial<Omit<CustomSection, 'id'>>) => void;
+  removeCustomSection: (id: string) => void;
+  getSectionLabel: (sectionId: string) => string;
   unlockOwner: (pin: string) => boolean;
   lockOwner: () => void;
   addEntry: (payload: NewEntryPayload, sourceLabel?: string) => FolioEntry;
@@ -69,9 +96,54 @@ function hydrateOwnerUnlocked(): boolean {
   }
 }
 
+function hydrateTheme(): SiteTheme {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'night' || saved === 'day') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return 'day';
+}
+
+function hydrateHeroImage(): string {
+  try {
+    const saved = localStorage.getItem(HERO_IMAGE_STORAGE_KEY);
+    if (saved && saved.trim().length > 0) {
+      return saved;
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return HERO_BANNER_IMAGE;
+}
+
+function hydrateCustomSections(): CustomSection[] {
+  try {
+    const saved = localStorage.getItem(CUSTOM_SECTIONS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (s): s is CustomSection =>
+            Boolean(s && typeof s.id === 'string' && typeof s.title === 'string' && typeof s.colorHex === 'string'),
+        );
+      }
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return [];
+}
+
 export function FolioProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = useState<FolioEntry[]>(hydrateEntries);
   const [skills, setSkills] = useState<string[]>(hydrateSkills);
+  const [siteTheme, setSiteThemeState] = useState<SiteTheme>(hydrateTheme);
+  const [heroImage, setHeroImageState] = useState<string>(hydrateHeroImage);
+  const [customSections, setCustomSections] = useState<CustomSection[]>(hydrateCustomSections);
   const [isOwnerUnlocked, setIsOwnerUnlocked] = useState<boolean>(hydrateOwnerUnlocked);
   const [activeView, setActiveViewState] = useState<AppView>(() => {
     if (typeof window !== 'undefined' && window.location.hash === '#admin') {
@@ -95,6 +167,30 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       // Ignore quota errors
     }
   }, [skills]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, siteTheme);
+    } catch {
+      // Ignore storage error
+    }
+  }, [siteTheme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HERO_IMAGE_STORAGE_KEY, heroImage);
+    } catch {
+      // Ignore storage error
+    }
+  }, [heroImage]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_SECTIONS_STORAGE_KEY, JSON.stringify(customSections));
+    } catch {
+      // Ignore storage error
+    }
+  }, [customSections]);
 
   useEffect(() => {
     try {
@@ -128,6 +224,66 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const setSiteTheme = useCallback((theme: SiteTheme) => {
+    setSiteThemeState(theme);
+  }, []);
+
+  const setHeroImage = useCallback((url: string) => {
+    const clean = url.trim();
+    setHeroImageState(clean || HERO_BANNER_IMAGE);
+  }, []);
+
+  const resetHeroImage = useCallback(() => {
+    setHeroImageState(HERO_BANNER_IMAGE);
+  }, []);
+
+  const addCustomSection = useCallback((payload: Omit<CustomSection, 'id'>): CustomSection => {
+    const cleanTitle = payload.title.trim() || 'New Collection';
+    const slug = cleanTitle
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const created: CustomSection = {
+      id: `sec-${slug || 'custom'}-${Date.now()}`,
+      title: cleanTitle,
+      subtitle: payload.subtitle.trim() || 'Custom Section',
+      colorHex: payload.colorHex || '#1E293B',
+      layout: payload.layout || 'grid',
+      stickerKey: payload.stickerKey || 'personal',
+    };
+    setCustomSections((prev) => [...prev, created]);
+    return created;
+  }, []);
+
+  const updateCustomSection = useCallback((id: string, updates: Partial<Omit<CustomSection, 'id'>>) => {
+    setCustomSections((prev) =>
+      prev.map((sec) => (sec.id === id ? { ...sec, ...updates } : sec)),
+    );
+    if (updates.title) {
+      const nextLabel = updates.title.trim();
+      if (nextLabel) {
+        setEntries((prev) =>
+          prev.map((entry) => (entry.section === id ? { ...entry, categoryLabel: nextLabel } : entry)),
+        );
+      }
+    }
+  }, []);
+
+  const removeCustomSection = useCallback((id: string) => {
+    setCustomSections((prev) => prev.filter((sec) => sec.id !== id));
+  }, []);
+
+  const getSectionLabel = useCallback(
+    (sectionId: string): string => {
+      if (sectionId in SECTION_LABELS) {
+        return SECTION_LABELS[sectionId as BuiltinSectionId];
+      }
+      const found = customSections.find((s) => s.id === sectionId);
+      return found ? found.title : 'Project';
+    },
+    [customSections],
+  );
+
   const unlockOwner = useCallback((pin: string): boolean => {
     if (pin.trim() === OWNER_PIN) {
       setIsOwnerUnlocked(true);
@@ -140,29 +296,32 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     setIsOwnerUnlocked(false);
   }, []);
 
-  const addEntry = useCallback((payload: NewEntryPayload, sourceLabel = 'Owner Media Studio'): FolioEntry => {
-    const cleanPeriod = payload.period.trim() || 'Dec 2026';
-    const yearMatch = cleanPeriod.match(/\d{4}/);
-    const newEntry: FolioEntry = {
-      id: `entry-${Date.now()}`,
-      section: payload.section,
-      categoryLabel: SECTION_LABELS[payload.section] || 'Project',
-      title: payload.title.trim() || 'New Poster & Video Entry',
-      period: cleanPeriod,
-      year: yearMatch ? yearMatch[0] : '2026',
-      state: payload.state || 'Completed',
-      rating: 4.5,
-      rateNote: payload.rateNote || `Added via ${sourceLabel}.`,
-      poster: payload.poster.trim() || DEFAULT_POSTER_FALLBACK,
-      youtubeUrl: payload.youtubeUrl.trim(),
-      describe: payload.describe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
-      problem: 'Initial prototype setup documented in video.',
-      solution: 'Verified solution and uploaded poster.',
-      comments: [],
-    };
-    setEntries((prev) => [newEntry, ...prev]);
-    return newEntry;
-  }, []);
+  const addEntry = useCallback(
+    (payload: NewEntryPayload, sourceLabel = 'Owner Media Studio'): FolioEntry => {
+      const cleanPeriod = payload.period.trim() || 'Dec 2026';
+      const yearMatch = cleanPeriod.match(/\d{4}/);
+      const newEntry: FolioEntry = {
+        id: `entry-${Date.now()}`,
+        section: payload.section,
+        categoryLabel: getSectionLabel(payload.section),
+        title: payload.title.trim() || 'New Poster & Video Entry',
+        period: cleanPeriod,
+        year: yearMatch ? yearMatch[0] : '2026',
+        state: payload.state || 'Completed',
+        rating: 4.5,
+        rateNote: payload.rateNote || `Added via ${sourceLabel}.`,
+        poster: payload.poster.trim() || DEFAULT_POSTER_FALLBACK,
+        youtubeUrl: payload.youtubeUrl.trim(),
+        describe: payload.describe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
+        problem: 'Initial prototype setup documented in video.',
+        solution: 'Verified solution and uploaded poster.',
+        comments: [],
+      };
+      setEntries((prev) => [newEntry, ...prev]);
+      return newEntry;
+    },
+    [getSectionLabel],
+  );
 
   const updateEntryMedia = useCallback(
     (id: string, updates: { poster: string; youtubeUrl: string; describe?: string }) => {
@@ -270,9 +429,19 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       value={{
         entries,
         skills,
+        siteTheme,
+        heroImage,
+        customSections,
         isOwnerUnlocked,
         activeView,
         setActiveView,
+        setSiteTheme,
+        setHeroImage,
+        resetHeroImage,
+        addCustomSection,
+        updateCustomSection,
+        removeCustomSection,
+        getSectionLabel,
         unlockOwner,
         lockOwner,
         addEntry,

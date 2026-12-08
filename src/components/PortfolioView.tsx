@@ -2,15 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFolio } from '../context/FolioContext';
 import {
   getStateBadgeClass,
-  HERO_BANNER_IMAGE,
   parseYouTubeId,
   PIXEL_ART_COMPANIONS,
 } from '../data/initialEntries';
-import type { BandTheme, FilterSection, FolioEntry, SectionId } from '../types/folio';
+import type { BandTheme, BuiltinSectionId, FilterSection, FolioEntry } from '../types/folio';
 import {
   BAND_PALETTES,
-  interpolateBandPalette,
+  buildBandPaletteFromHex,
+  interpolatePalettes,
   lerpHex,
+  NIGHT_BAND_PALETTES,
   type BandPalette,
 } from '../utils/scrollColor';
 import { DetailModal } from './DetailModal';
@@ -19,6 +20,13 @@ import { PixelSprite } from './PixelSprite';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ResilientImage } from './ResilientImage';
 import { StarRating } from './StarRating';
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return `rgba(7, 11, 36, ${alpha})`;
+  const num = parseInt(clean, 16);
+  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+}
 
 function entryMatchesSkill(entry: FolioEntry, skill: string): boolean {
   const haystack = `${entry.title} ${entry.rateNote} ${entry.describe} ${entry.problem} ${entry.solution} ${entry.categoryLabel}`.toLowerCase();
@@ -107,7 +115,16 @@ function ProjectCard({
 }
 
 export function PortfolioView() {
-  const { entries, skills, isOwnerUnlocked, setActiveView } = useFolio();
+  const {
+    entries,
+    skills,
+    siteTheme,
+    setSiteTheme,
+    heroImage,
+    customSections,
+    isOwnerUnlocked,
+    setActiveView,
+  } = useFolio();
 
   const [sectionFilter, setSectionFilter] = useState<FilterSection>('all');
   const [stateFilter, setStateFilter] = useState<string>('all');
@@ -124,7 +141,9 @@ export function PortfolioView() {
     theme: 'cream',
     title: 'Overview · Warm Cream',
   });
-  const [scrollPalette, setScrollPalette] = useState<BandPalette>(BAND_PALETTES.cream);
+  const [scrollPalette, setScrollPalette] = useState<BandPalette>(
+    siteTheme === 'night' ? NIGHT_BAND_PALETTES.cream : BAND_PALETTES.cream,
+  );
   const [scrollPct, setScrollPct] = useState<number>(12);
   const [heroFloatOffset, setHeroFloatOffset] = useState<number>(0);
   const [heroImgDrift, setHeroImgDrift] = useState<number>(0);
@@ -165,6 +184,18 @@ export function PortfolioView() {
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
 
+    const isNight = siteTheme === 'night';
+    const basePalettes = isNight ? NIGHT_BAND_PALETTES : BAND_PALETTES;
+
+    const getPaletteForEl = (el: HTMLElement): BandPalette => {
+      const customHex = el.getAttribute('data-band-hex');
+      if (customHex) {
+        return buildBandPaletteFromHex(customHex, isNight);
+      }
+      const theme = (el.getAttribute('data-band-theme') as BandTheme) || 'cream';
+      return basePalettes[theme] || basePalettes.cream;
+    };
+
     const computeScrollLinkedState = () => {
       const y = window.scrollY;
       if (!prefersReducedMotion) {
@@ -188,10 +219,10 @@ export function PortfolioView() {
         const height = rect.height;
         const theme = (el.getAttribute('data-band-theme') as BandTheme) || 'cream';
         const title = el.getAttribute('data-band-title') || 'Portfolio & Engineering Diary';
-        return { top, bottom: top + height, height, theme, title };
+        const palette = getPaletteForEl(el);
+        return { top, bottom: top + height, height, theme, title, palette };
       });
 
-      // Determine active band title for header label
       let currentIdx = 0;
       for (let i = 0; i < bands.length; i++) {
         if (viewportFocalY >= bands[i].top) {
@@ -206,14 +237,13 @@ export function PortfolioView() {
       );
 
       if (prefersReducedMotion || bands.length === 1) {
-        setScrollPalette(BAND_PALETTES[active.theme]);
+        setScrollPalette(active.palette);
         return;
       }
 
-      // Smoothly interpolate across the boundary zones between consecutive bands
-      let palette: BandPalette = BAND_PALETTES[bands[0].theme];
+      let palette: BandPalette = bands[0].palette;
       if (viewportFocalY <= bands[0].bottom - Math.min(220, bands[0].height * 0.35)) {
-        palette = BAND_PALETTES[bands[0].theme];
+        palette = bands[0].palette;
       } else {
         let matched = false;
         for (let i = 0; i < bands.length - 1; i++) {
@@ -225,12 +255,12 @@ export function PortfolioView() {
           if (viewportFocalY >= transitionStart && viewportFocalY <= transitionEnd) {
             const span = Math.max(1, transitionEnd - transitionStart);
             const t = (viewportFocalY - transitionStart) / span;
-            palette = interpolateBandPalette(curr.theme, next.theme, t);
+            palette = interpolatePalettes(curr.palette, next.palette, t);
             matched = true;
             break;
           }
           if (viewportFocalY > transitionEnd && i + 1 === bands.length - 1) {
-            palette = BAND_PALETTES[next.theme];
+            palette = next.palette;
             matched = true;
             break;
           }
@@ -238,13 +268,13 @@ export function PortfolioView() {
             viewportFocalY > transitionEnd &&
             viewportFocalY < next.bottom - Math.min(240, next.height * 0.35)
           ) {
-            palette = BAND_PALETTES[next.theme];
+            palette = next.palette;
             matched = true;
             break;
           }
         }
         if (!matched) {
-          palette = BAND_PALETTES[bands[bands.length - 1].theme];
+          palette = bands[bands.length - 1].palette;
         }
       }
       setScrollPalette(palette);
@@ -263,7 +293,7 @@ export function PortfolioView() {
       window.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [sectionFilter, filteredEntries.length]);
+  }, [sectionFilter, filteredEntries.length, siteTheme, customSections]);
 
   const scrollToSection = (id: string) => {
     if (sectionFilter !== 'all') {
@@ -289,23 +319,28 @@ export function PortfolioView() {
     { id: 'personal', label: 'Personal Projects' },
     { id: 'competitions', label: 'Competitions' },
     { id: 'experience', label: 'Personal Experience' },
+    ...customSections.map((sec) => ({ id: sec.id as FilterSection, label: sec.title })),
   ];
 
   const handleSkillClick = (skill: string) => {
     setSelectedSkill((prev) => (prev === skill ? null : skill));
   };
 
-  const headerBgTint = lerpHex('#FCF9EC', scrollPalette.bg, 0.08);
+  const isNight = siteTheme === 'night';
+  const headerBgTint = isNight
+    ? 'rgba(7, 11, 36, 0.80)'
+    : lerpHex('#FCF9EC', scrollPalette.bg, 0.08);
+  const pageBackground = isNight ? hexToRgba(scrollPalette.bg, 0.42) : scrollPalette.bg;
 
   return (
     <div
       className="min-h-screen flex flex-col"
-      style={{ backgroundColor: scrollPalette.bg, color: scrollPalette.ink }}
+      style={{ backgroundColor: pageBackground, color: scrollPalette.ink }}
     >
       {/* Top Utility Bar */}
       <header
         ref={headerRef}
-        className="sticky top-0 z-30 border-b backdrop-blur-sm"
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: headerBgTint, borderColor: scrollPalette.accent }}
       >
         <div className="max-w-7xl mx-auto px-page-margin py-3 flex flex-wrap items-center justify-between gap-4">
@@ -321,7 +356,7 @@ export function PortfolioView() {
                   MENATALLA ZAKY
                 </span>
                 <span className="font-label text-label-sm text-on-surface-variant block whitespace-nowrap">
-                  {activeBand.title}
+                  {isNight ? `${activeBand.title} · Night Galaxy` : activeBand.title}
                 </span>
               </div>
             </div>
@@ -338,7 +373,7 @@ export function PortfolioView() {
                   { key: 'competitions', target: 'competitions', label: 'Award Stage' },
                   { key: 'motorbike', target: 'personal-experience', label: 'Keeway Cruiser' },
                   { key: 'archery', target: 'personal-experience', label: 'Recurve Range' },
-                ] as { key: SectionId; target: string; label: string }[]
+                ] as { key: BuiltinSectionId; target: string; label: string }[]
               ).map((sprite, idx) => {
                 const isActive =
                   (activeBand.theme === 'navy' && sprite.key === 'uni') ||
@@ -372,6 +407,24 @@ export function PortfolioView() {
               </span>
               <span>{isOwnerUnlocked ? 'Owner Unlocked' : 'Visitor View'}</span>
             </span>
+
+            <button
+              type="button"
+              onClick={() => setSiteTheme(isNight ? 'day' : 'night')}
+              aria-label={isNight ? 'Switch to Day Editorial theme' : 'Switch to Night Galaxy theme'}
+              title={isNight ? 'Switch to Day Editorial theme' : 'Switch to Night Galaxy theme'}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
+            >
+              <span
+                className={`material-symbols-outlined text-[18px] ${isNight ? 'text-[#FDE68A]' : 'text-secondary'}`}
+                aria-hidden="true"
+              >
+                {isNight ? 'nights_stay' : 'light_mode'}
+              </span>
+              <span className="font-label text-label-sm sm:text-label-lg">
+                {isNight ? 'Night Galaxy' : 'Day Theme'}
+              </span>
+            </button>
 
             <PWAInstallButton />
 
@@ -410,24 +463,27 @@ export function PortfolioView() {
             className="h-full"
             style={{
               width: `${scrollPct}%`,
-              background: `linear-gradient(90deg, ${BAND_PALETTES.cream.accent}, ${scrollPalette.accent})`,
+              background: isNight
+                ? `linear-gradient(90deg, #A78BFA, #7DD3FC)`
+                : `linear-gradient(90deg, ${BAND_PALETTES.cream.accent}, ${scrollPalette.accent})`,
             }}
           />
         </div>
       </header>
 
       <main className="flex-1 w-full flex flex-col">
-        {/* BAND 0: FULL-WIDTH HERO IMAGE + FLOATING SUMMARY + FILTER BAR (Warm Cream Theme) */}
+        {/* BAND 0: FULL-WIDTH HERO IMAGE + FLOATING SUMMARY + FILTER BAR */}
         <div
           id="band-hero"
           data-band-theme="cream"
-          data-band-title="Overview · Warm Cream"
+          data-galaxy-type="grand-spiral"
+          data-band-title={isNight ? 'Overview · Grand Spiral' : 'Overview · Warm Cream'}
           className="w-full text-on-surface pb-10 lg:pb-14"
         >
           {/* Full-Width Top Hero Picture */}
           <section aria-label="Picture of Me and My Works" className="w-full relative overflow-hidden bg-primary">
             <ResilientImage
-              src={HERO_BANNER_IMAGE}
+              src={heroImage}
               alt="Me working at my engineering desk with robotics prototypes and notebooks"
               fallbackLabel="MENATALLA ZAKY Engineering Workbench"
               style={{ transform: `translateY(${heroImgDrift}px)` }}
@@ -686,7 +742,8 @@ export function PortfolioView() {
           <section
             id="uni-projects"
             data-band-theme="navy"
-            data-band-title="Uni Projects · Midnight Navy"
+            data-galaxy-type="barred-spiral"
+            data-band-title={isNight ? 'Uni Projects · Barred Spiral' : 'Uni Projects · Midnight Navy'}
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
@@ -751,7 +808,8 @@ export function PortfolioView() {
           <section
             id="personal-projects"
             data-band-theme="lavender"
-            data-band-title="Personal Projects · Soft Lavender"
+            data-galaxy-type="ring"
+            data-band-title={isNight ? "Personal Projects · Hoag's Ring" : 'Personal Projects · Soft Lavender'}
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
@@ -816,7 +874,8 @@ export function PortfolioView() {
           <section
             id="competitions"
             data-band-theme="cobalt"
-            data-band-title="Competitions · Cobalt Blue"
+            data-galaxy-type="sombrero"
+            data-band-title={isNight ? 'Competitions · Sombrero Galaxy' : 'Competitions · Cobalt Blue'}
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
@@ -881,7 +940,8 @@ export function PortfolioView() {
           <section
             id="personal-experience"
             data-band-theme="cream"
-            data-band-title="Personal Experience · Warm Cream"
+            data-galaxy-type="interacting"
+            data-band-title={isNight ? 'Personal Experience · Twin Galaxies' : 'Personal Experience · Warm Cream'}
             className="w-full py-14 lg:py-20 min-h-[75vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
@@ -986,6 +1046,105 @@ export function PortfolioView() {
             </div>
           </section>
         )}
+
+        {/* DYNAMIC CUSTOM SECTIONS */}
+        {customSections.map((sec, idx) => {
+          if (sectionFilter !== 'all' && sectionFilter !== sec.id) return null;
+          const secEntries = filteredEntries.filter((e) => e.section === sec.id);
+          const secPalette = buildBandPaletteFromHex(sec.colorHex, isNight);
+          const stickerInfo = PIXEL_ART_COMPANIONS[sec.stickerKey] || PIXEL_ART_COMPANIONS.personal;
+          const customGalaxies = ['pinwheel', 'grand-spiral', 'ring', 'barred-spiral', 'sombrero', 'interacting'] as const;
+          const galaxyType = customGalaxies[idx % customGalaxies.length];
+
+          return (
+            <div key={sec.id}>
+              {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+              <section
+                id={`custom-section-${sec.id}`}
+                data-band-theme="navy"
+                data-band-hex={sec.colorHex}
+                data-galaxy-type={galaxyType}
+                data-band-title={`${sec.title}`}
+                className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+                style={{ color: scrollPalette.ink }}
+              >
+                <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+                  <div
+                    className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                    style={{ borderColor: scrollPalette.border }}
+                  >
+                    <div>
+                      <span
+                        className="font-label text-label-sm uppercase tracking-wider block"
+                        style={{ color: scrollPalette.kicker }}
+                      >
+                        {sec.subtitle}
+                      </span>
+                      <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                        {sec.title}
+                      </h2>
+                    </div>
+                    <span
+                      className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                      style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                    >
+                      {secEntries.length} {secEntries.length === 1 ? 'entry' : 'entries'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col lg:flex-row items-start gap-6">
+                    {sec.layout === 'horizontal' ? (
+                      <div className="flex-1 min-w-0 w-full folio-scroll-x flex gap-6 overflow-x-auto pb-4 snap-x">
+                        {secEntries.length === 0 ? (
+                          <div className="w-full p-8 rounded-md border border-outline-variant bg-surface-card text-on-surface-variant text-center">
+                            No entries in {sec.title} yet. Add one from the Admin Dashboard!
+                          </div>
+                        ) : (
+                          secEntries.map((item) => (
+                            <ProjectCard key={item.id} item={item} isHorizontal onSelect={setActiveDetailId} />
+                          ))
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[560px] overflow-y-auto pl-4 pr-1 py-2">
+                        {secEntries.length === 0 ? (
+                          <div className="p-8 rounded-md border border-outline-variant bg-surface-card text-on-surface-variant text-center">
+                            No entries in {sec.title} yet. Add one from the Admin Dashboard!
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                            {secEntries.map((item) => (
+                              <ProjectCard key={item.id} item={item} onSelect={setActiveDetailId} />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <aside
+                      className="w-40 shrink-0 rounded-lg border p-2 flex flex-col gap-1.5 self-end lg:self-start"
+                      style={{
+                        borderColor: secPalette.border,
+                        backgroundColor: isNight ? 'rgba(11, 16, 46, 0.85)' : secPalette.bg,
+                      }}
+                    >
+                      <PixelSprite
+                        companionKey={sec.stickerKey}
+                        className="w-full aspect-square border border-outline-variant bg-surface"
+                      />
+                      <span
+                        className="font-label text-label-sm text-center block"
+                        style={{ color: isNight ? '#E0E7FF' : secPalette.ink }}
+                      >
+                        {stickerInfo.caption}
+                      </span>
+                    </aside>
+                  </div>
+                </div>
+              </section>
+            </div>
+          );
+        })}
       </main>
 
       {/* Friendly Personal Footer */}
