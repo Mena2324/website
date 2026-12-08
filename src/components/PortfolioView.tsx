@@ -149,6 +149,41 @@ export function PortfolioView() {
   const [heroImgDrift, setHeroImgDrift] = useState<number>(0);
 
   const headerRef = useRef<HTMLElement | null>(null);
+  const logoTapTimestampsRef = useRef<number[]>([]);
+
+  const handleSecretLogoTap = () => {
+    const now = Date.now();
+    const recent = logoTapTimestampsRef.current.filter((t) => now - t < 1500);
+    recent.push(now);
+    logoTapTimestampsRef.current = recent;
+    if (recent.length >= 3) {
+      logoTapTimestampsRef.current = [];
+      setOwnerPreselectId(null);
+      setOwnerModalOpen(true);
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('owner') === '1') {
+      setOwnerPreselectId(null);
+      setOwnerModalOpen(true);
+      params.delete('owner');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        setOwnerPreselectId(null);
+        setOwnerModalOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -337,16 +372,19 @@ export function PortfolioView() {
       className="min-h-screen flex flex-col"
       style={{ backgroundColor: pageBackground, color: scrollPalette.ink }}
     >
-      {/* Top Utility Bar */}
+      {/* Top Brand Header */}
       <header
         ref={headerRef}
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: headerBgTint, borderColor: scrollPalette.accent }}
       >
-        <div className="max-w-7xl mx-auto px-page-margin py-3 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-page-margin md:pl-24 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 min-w-0">
             <div className="flex items-center gap-3 shrink-0">
-              <div className="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <div
+                onClick={handleSecretLogoTap}
+                className="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0 cursor-default select-none"
+              >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   auto_stories
                 </span>
@@ -399,62 +437,6 @@ export function PortfolioView() {
               })}
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm whitespace-nowrap">
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                {isOwnerUnlocked ? 'lock_open' : 'lock'}
-              </span>
-              <span>{isOwnerUnlocked ? 'Owner Unlocked' : 'Visitor View'}</span>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setSiteTheme(isNight ? 'day' : 'night')}
-              aria-label={isNight ? 'Switch to Day Editorial theme' : 'Switch to Night Galaxy theme'}
-              title={isNight ? 'Switch to Day Editorial theme' : 'Switch to Night Galaxy theme'}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
-            >
-              <span
-                className={`material-symbols-outlined text-[18px] ${isNight ? 'text-[#FDE68A]' : 'text-secondary'}`}
-                aria-hidden="true"
-              >
-                {isNight ? 'nights_stay' : 'light_mode'}
-              </span>
-              <span className="font-label text-label-sm sm:text-label-lg">
-                {isNight ? 'Night Galaxy' : 'Day Theme'}
-              </span>
-            </button>
-
-            <PWAInstallButton />
-
-            {isOwnerUnlocked && (
-              <button
-                type="button"
-                onClick={() => setActiveView('admin')}
-                className="hidden md:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg whitespace-nowrap transition-colors"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  dashboard
-                </span>
-                <span>Admin Dashboard</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setOwnerPreselectId(null);
-                setOwnerModalOpen(true);
-              }}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
-                video_library
-              </span>
-              <span className="font-label text-label-lg">Owner Media Access</span>
-            </button>
-          </div>
         </div>
 
         {/* Scroll-linked color progress bar */}
@@ -470,6 +452,82 @@ export function PortfolioView() {
           />
         </div>
       </header>
+
+      {/* Responsive Action Dock: Left rail on website (md+), bottom bar on phone (< md) */}
+      <nav
+        aria-label="Portfolio utility buttons"
+        className="fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-md px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] flex items-center justify-around gap-1.5 md:bottom-auto md:inset-x-auto md:left-3 md:top-1/2 md:-translate-y-1/2 md:w-[74px] md:flex-col md:justify-center md:rounded-xl md:border md:p-2 md:gap-2 md:shadow-xl md:max-h-[calc(100vh-6rem)] md:overflow-y-auto"
+        style={{ backgroundColor: headerBgTint, borderColor: scrollPalette.accent }}
+      >
+        <button
+          type="button"
+          onClick={() => setSiteTheme(isNight ? 'day' : 'night')}
+          aria-label={isNight ? 'Switch to Day Editorial theme' : 'Switch to Night Galaxy theme'}
+          title={isNight ? 'Night Galaxy (switch to Day Theme)' : 'Day Theme (switch to Night Galaxy)'}
+          className="flex-1 md:flex-none md:w-full min-h-[44px] inline-flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-lg border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors"
+        >
+          <span
+            className={`material-symbols-outlined text-[19px] ${isNight ? 'text-[#FDE68A]' : 'text-secondary'}`}
+            aria-hidden="true"
+          >
+            {isNight ? 'nights_stay' : 'light_mode'}
+          </span>
+          <span className="font-label text-[10px] leading-tight whitespace-nowrap">
+            {isNight ? 'Galaxy' : 'Day'}
+          </span>
+        </button>
+
+        <PWAInstallButton dockMode />
+
+        {isOwnerUnlocked && (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveView('admin')}
+              title="Admin Dashboard"
+              aria-label="Admin Dashboard"
+              className="flex-1 md:flex-none md:w-full min-h-[44px] inline-flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors"
+            >
+              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                dashboard
+              </span>
+              <span className="font-label text-[10px] leading-tight whitespace-nowrap">Admin</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOwnerPreselectId(null);
+                setOwnerModalOpen(true);
+              }}
+              title="Owner Media Access"
+              aria-label="Owner Media Access"
+              className="flex-1 md:flex-none md:w-full min-h-[44px] inline-flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-lg border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors"
+            >
+              <span className="material-symbols-outlined text-[19px] text-secondary" aria-hidden="true">
+                video_library
+              </span>
+              <span className="font-label text-[10px] leading-tight whitespace-nowrap">Media</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOwnerPreselectId(null);
+                setOwnerModalOpen(true);
+              }}
+              title="Owner Unlocked (Click to manage or lock)"
+              aria-label="Owner Unlocked (Click to manage or lock)"
+              className="flex-1 md:flex-none md:w-full min-h-[44px] inline-flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-lg bg-tertiary-container text-on-tertiary-container hover:ring-1 hover:ring-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                lock_open
+              </span>
+              <span className="font-label text-[10px] leading-tight whitespace-nowrap">Unlocked</span>
+            </button>
+          </>
+        )}
+      </nav>
 
       <main className="flex-1 w-full flex flex-col">
         {/* BAND 0: FULL-WIDTH HERO IMAGE + FLOATING SUMMARY + FILTER BAR */}
@@ -492,7 +550,7 @@ export function PortfolioView() {
           </section>
 
           {/* Floating Summary Card */}
-          <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-8">
+          <div className="max-w-7xl mx-auto px-page-margin md:pl-24 flex flex-col gap-8">
             <section
               id="hero-summary-card"
               aria-label="Introduction and University Details"
@@ -747,7 +805,7 @@ export function PortfolioView() {
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
-            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+            <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
               <div
                 className="flex items-center justify-between gap-4 border-b-2 pb-3"
                 style={{ borderColor: scrollPalette.border }}
@@ -813,7 +871,7 @@ export function PortfolioView() {
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
-            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+            <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
               <div
                 className="flex items-center justify-between gap-4 border-b-2 pb-3"
                 style={{ borderColor: scrollPalette.border }}
@@ -879,7 +937,7 @@ export function PortfolioView() {
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
-            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+            <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
               <div
                 className="flex items-center justify-between gap-4 border-b-2 pb-3"
                 style={{ borderColor: scrollPalette.border }}
@@ -945,7 +1003,7 @@ export function PortfolioView() {
             className="w-full py-14 lg:py-20 min-h-[75vh] flex flex-col justify-center"
             style={{ color: scrollPalette.ink }}
           >
-            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-10">
+            <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-10">
               <div
                 className="flex items-center justify-between gap-4 border-b-2 pb-3"
                 style={{ borderColor: scrollPalette.border }}
@@ -1068,7 +1126,7 @@ export function PortfolioView() {
                 className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
                 style={{ color: scrollPalette.ink }}
               >
-                <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+                <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
                   <div
                     className="flex items-center justify-between gap-4 border-b-2 pb-3"
                     style={{ borderColor: scrollPalette.border }}
@@ -1149,7 +1207,7 @@ export function PortfolioView() {
 
       {/* Friendly Personal Footer */}
       <footer className="border-t border-outline-variant bg-surface-container-low mt-8">
-        <div className="max-w-7xl mx-auto px-page-margin py-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-page-margin md:pl-24 pt-8 pb-24 md:pb-8 flex flex-wrap items-center justify-between gap-4">
           <p className="font-body text-body-md text-on-surface text-pretty">
             Thanks so much for stopping by my little corner of the internet — I hope something here sparks an idea or
             brings a smile to your day!

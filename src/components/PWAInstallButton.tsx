@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
-export function PWAInstallButton() {
+export function PWAInstallButton({ dockMode = false }: { dockMode?: boolean }) {
   const { isInstallable, isInstalled, isIOS, isMacSafari, isIOSNonSafari, install } =
     usePWAInstall();
   const [showSafariGuide, setShowSafariGuide] = useState(false);
@@ -26,29 +26,45 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-primary text-on-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
+        title="Install App"
+        aria-label="Install App"
+        className={
+          dockMode
+            ? 'flex-1 md:flex-none md:w-full min-h-[44px] inline-flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors'
+            : 'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-primary text-on-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors'
+        }
       >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+        <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
           install_mobile
         </span>
-        <span className="font-label text-label-lg">Install App</span>
+        <span className={dockMode ? 'font-label text-[10px] leading-tight whitespace-nowrap' : 'font-label text-label-lg'}>
+          {dockMode ? 'Install' : 'Install App'}
+        </span>
       </button>
     );
   }
 
   if (isIOS || isMacSafari) {
+    const fullLabel = isMacSafari ? 'Add to Dock' : 'Install on iOS';
+    const compactLabel = isMacSafari ? 'Dock' : 'iOS App';
     return (
       <>
         <button
           type="button"
           onClick={() => setShowSafariGuide(true)}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
+          title={fullLabel}
+          aria-label={fullLabel}
+          className={
+            dockMode
+              ? 'flex-1 md:flex-none md:w-full min-h-[44px] inline-flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-lg border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors'
+              : 'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors'
+          }
         >
-          <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+          <span className="material-symbols-outlined text-[19px] text-secondary" aria-hidden="true">
             ios_share
           </span>
-          <span className="font-label text-label-lg">
-            {isMacSafari ? 'Add to Dock' : 'Install on iOS'}
+          <span className={dockMode ? 'font-label text-[10px] leading-tight whitespace-nowrap' : 'font-label text-label-lg'}>
+            {dockMode ? compactLabel : fullLabel}
           </span>
         </button>
 

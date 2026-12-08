@@ -343,67 +343,69 @@ export function AdminDashboardView() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-page-margin py-5 sm:py-8 flex flex-col gap-6 sm:gap-8">
-        {/* Page Heading + Summary Metrics */}
-        <section aria-label="Admin Overview" className="flex flex-col gap-4 sm:gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-primary pb-3 sm:pb-4">
-            <div>
-              <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
-                Owner-Only Media Studio
-              </span>
-              <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">
-                Poster &amp; Unlisted Video Dashboard
-              </h1>
-              <p className="font-body text-body-md text-on-surface-variant mt-1 text-pretty">
-                Add new project posters, update existing cards with unlisted YouTube links, edit your summary skills,
-                and reply to visitor messages.
-              </p>
+        {/* Page Heading + Summary Metrics (only shown after owner unlocks) */}
+        {!isLocked && (
+          <section aria-label="Admin Overview" className="flex flex-col gap-4 sm:gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-primary pb-3 sm:pb-4">
+              <div>
+                <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
+                  Owner-Only Media Studio
+                </span>
+                <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">
+                  Poster &amp; Unlisted Video Dashboard
+                </h1>
+                <p className="font-body text-body-md text-on-surface-variant mt-1 text-pretty">
+                  Add new project posters, update existing cards with unlisted YouTube links, edit your summary skills,
+                  and reply to visitor messages.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('make-new');
+                  requestAnimationFrame(() => {
+                    makeNewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    newTitleRef.current?.focus();
+                  });
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  add_photo_alternate
+                </span>
+                <span className="font-label text-label-lg">New Poster &amp; Video</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('make-new');
-                requestAnimationFrame(() => {
-                  makeNewSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  newTitleRef.current?.focus();
-                });
-              }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                add_photo_alternate
-              </span>
-              <span className="font-label text-label-lg">New Poster &amp; Video</span>
-            </button>
-          </div>
 
-          {/* 4 Metric Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">Total Diary Entries</span>
-              <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
-                {stats.total}
-              </span>
+            {/* 4 Metric Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
+                <span className="font-label text-label-sm text-on-surface-variant">Total Diary Entries</span>
+                <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
+                  {stats.total}
+                </span>
+              </div>
+              <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
+                <span className="font-label text-label-sm text-on-surface-variant">Posters Attached</span>
+                <span className="font-headline text-headline-md sm:text-headline-lg text-secondary tabular-nums">
+                  {stats.withPosters}
+                </span>
+              </div>
+              <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-tertiary-container flex flex-col gap-1">
+                <span className="font-label text-label-sm text-on-tertiary-container">Unlisted YouTube Linked</span>
+                <span className="font-headline text-headline-md sm:text-headline-lg text-on-tertiary-container tabular-nums">
+                  {stats.withVideos}
+                </span>
+              </div>
+              <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
+                <span className="font-label text-label-sm text-on-surface-variant">Awaiting Video Link</span>
+                <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
+                  {stats.missingVideos}
+                </span>
+              </div>
             </div>
-            <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">Posters Attached</span>
-              <span className="font-headline text-headline-md sm:text-headline-lg text-secondary tabular-nums">
-                {stats.withPosters}
-              </span>
-            </div>
-            <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-tertiary-container flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-tertiary-container">Unlisted YouTube Linked</span>
-              <span className="font-headline text-headline-md sm:text-headline-lg text-on-tertiary-container tabular-nums">
-                {stats.withVideos}
-              </span>
-            </div>
-            <div className="p-3 sm:p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">Awaiting Video Link</span>
-              <span className="font-headline text-headline-md sm:text-headline-lg text-on-surface tabular-nums">
-                {stats.missingVideos}
-              </span>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Locked Gate */}
         {isLocked ? (
