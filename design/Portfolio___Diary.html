@@ -1,0 +1,1410 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portfolio &amp; Diary — Atelier Folio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="065656cb6eef8a80===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#00105B',
+        'cobalt-blue': '#005A9C',
+        'soft-lavender': '#C9B5E0',
+        'warm-cream': '#FCF9EC',
+        'primary': '#00105B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DEE0FF',
+        'on-primary-container': '#00105B',
+        'secondary': '#005A9C',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D2E4FF',
+        'on-secondary-container': '#001C37',
+        'tertiary': '#C9B5E0',
+        'on-tertiary': '#231436',
+        'tertiary-container': '#EDDCFF',
+        'on-tertiary-container': '#231436',
+        'surface': '#FCF9EC',
+        'on-surface': '#00105B',
+        'surface-container-low': '#F4F1E4',
+        'surface-container': '#ECE9DC',
+        'surface-container-high': '#E5E3D6',
+        'surface-card': '#FEFCF6',
+        'on-surface-variant': '#48473E',
+        'outline': '#79776D',
+        'outline-variant': '#C9C7BB',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'warning': '#8C5000',
+        'on-warning': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@600;700&amp;family=Red+Hat+Text:wght@400;500;600&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    /* Custom subtle scrollbars matching the wireframe rails */
+    .folio-scroll-y::-webkit-scrollbar { width: 8px; }
+    .folio-scroll-y::-webkit-scrollbar-track { background: #ECE9DC; border-radius: 9999px; }
+    .folio-scroll-y::-webkit-scrollbar-thumb { background: #005A9C; border-radius: 9999px; }
+    .folio-scroll-x::-webkit-scrollbar { height: 8px; }
+    .folio-scroll-x::-webkit-scrollbar-track { background: #ECE9DC; border-radius: 9999px; }
+    .folio-scroll-x::-webkit-scrollbar-thumb { background: #005A9C; border-radius: 9999px; }
+    .folio-left-scroll { direction: rtl; }
+    .folio-left-scroll > * { direction: ltr; }
+    html { scroll-behavior: smooth; }
+    .theme-band {
+      transition: background-color 950ms cubic-bezier(0.22, 1, 0.36, 1), color 700ms ease, border-color 700ms ease;
+    }
+    @keyframes pixelBlinkA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes pixelBlinkB { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+    .pixel-frame-1 { animation: pixelBlinkA 1.1s steps(1, end) infinite; }
+    .pixel-frame-2 { animation: pixelBlinkB 1.1s steps(1, end) infinite; }
+    dialog::backdrop { background: rgba(0, 16, 91, 0.45); }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div id="scroll-stage" class="min-h-screen flex flex-col theme-band">
+
+    <!-- Top Utility Bar -->
+    <header id="site-header" class="sticky top-0 z-30 bg-surface border-b border-outline-variant theme-band">
+      <div class="max-w-7xl mx-auto px-page-margin py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_stories</span>
+          </div>
+          <div>
+            <span class="font-headline text-headline-md text-on-surface block" data-design-text-token="headline-md">Atelier Folio</span>
+            <span id="active-band-label" class="font-label text-label-sm text-on-surface-variant block" data-design-text-token="label-sm">Portfolio &amp; Engineering Diary</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="owner-status-pill" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-sm">Visitor View</span>
+          </span>
+          <!-- COMPONENT: button-with-icon -->
+          <button id="open-owner-studio-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">video_library</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Owner Media Access</span>
+          </button>
+        </div>
+      </div>
+      <!-- Scroll-linked color progress bar -->
+      <div class="w-full h-1 bg-surface-container">
+        <div id="scroll-progress-bar" class="h-full bg-secondary transition-colors duration-state-change" style="width: 12%;"></div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full flex flex-col">
+
+      <!-- BAND 0: FULL-WIDTH HERO IMAGE + FLOATING SUMMARY + FILTER BAR (Warm Cream Theme: #FCF9EC) -->
+      <div id="band-hero" data-band-theme="cream" data-band-title="Overview · Warm Cream" class="w-full bg-surface text-on-surface pb-10 lg:pb-14 theme-band">
+        <!-- Full-Width Top Hero Picture -->
+        <section aria-label="Picture of Me and My Works" class="w-full relative overflow-hidden bg-primary">
+          <img id="hero-banner-img" src="https://lh3.googleusercontent.com/aida/ALJJyrB9cnSCqOy3tD8rjJyA36dYC5JOziZVAzIn5Q2wckgq6pX0aGxHgf9WRNWSHYDruuKOJsnOycwNal2bEBksSH9N0kc4UhyJp1FbELfX2AXocq2MBMHcMkEMQKIa3zqqkIu2QMusS-MEHtsdg46YbIfuThr7WRAFev3fZFxpMJKfXn7snq-YK_Y5fOuX5hhMgIApVo7K7DIXO4BSKu0WHFByKQV3fAsWaVT6OI1UWH1ZG2rEm7Y2V4ob3iMQBxw" alt="Me working at my engineering desk with robotics prototypes and notebooks" class="w-full h-[380px] sm:h-[460px] lg:h-[540px] object-cover object-center transition-transform duration-300 ease-out" data-stitch-original-src="ea0f11ce2438fba6===../../images/hero_maker_portrait.jpg">
+        </section>
+
+        <!-- Floating Summary Card (Floats up over the bottom of the full-width picture on scroll) -->
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-8">
+          <section id="hero-summary-card" aria-label="Introduction and University Details" class="relative z-10 -mt-16 lg:-mt-24 rounded-lg border border-outline-variant bg-surface-card p-6 lg:p-8 shadow-xl transition-transform duration-300 ease-out">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div class="lg:col-span-7 flex flex-col gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm" data-design-text-token="label-sm">
+                    Class of 2026
+                  </span>
+                  <span class="font-label text-label-sm text-secondary uppercase tracking-wider" data-design-text-token="label-sm">
+                    Portfolio &amp; Engineering Diary
+                  </span>
+                </div>
+                <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">
+                  Picture of Me &amp; My Works
+                </h1>
+                <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  B.Eng. Mechatronics &amp; Embedded Systems — Faculty of Engineering. A living archive of autonomous robotics, FPGA signal processing, late-night prototypes, competitions, and life outside the lab.
+                </p>
+                <div class="pt-2 flex flex-wrap items-center gap-4">
+                  <a href="mailto:alex.maker@uni-engineering.edu" class="font-label text-label-lg text-secondary hover:underline" data-design-text-token="label-lg">
+                    alex.maker@uni-engineering.edu
+                  </a>
+                  <a href="#uni-projects" class="nav-band-link inline-flex items-center gap-1.5 px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg transition-colors duration-state-change" data-nav-band="uni-projects" data-design-text-token="label-lg">
+                    <span>Explore Works</span>
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 lg:pt-0 lg:border-l lg:border-outline-variant lg:pl-6">
+                <div class="p-3.5 rounded bg-surface-container-low border border-outline-variant">
+                  <span class="font-label text-label-sm text-on-surface-variant block" data-design-text-token="label-sm">Focus</span>
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Robotics &amp; Firmware</span>
+                </div>
+                <div class="p-3.5 rounded bg-surface-container-low border border-outline-variant">
+                  <span class="font-label text-label-sm text-on-surface-variant block" data-design-text-token="label-sm">Diary Entries</span>
+                  <span id="hero-entry-count" class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">15 Logged Works</span>
+                </div>
+                <div class="sm:col-span-2 p-3.5 rounded bg-tertiary-container border border-outline-variant flex items-center justify-between gap-3">
+                  <div>
+                    <span class="font-label text-label-sm text-on-tertiary-container block" data-design-text-token="label-sm">University &amp; Lab</span>
+                    <span class="font-title text-title-md text-on-tertiary-container" data-design-text-token="title-md">Faculty of Engineering · Mechatronics Lab</span>
+                  </div>
+                  <a href="#filters-bar" aria-label="Scroll to filters" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-card text-secondary hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- FILTER BAR -->
+          <section id="filters-bar" aria-label="Filter projects and diary entries" class="p-5 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Category filter">
+                <button type="button" data-filter-section="all" aria-pressed="true" class="filter-section-btn px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">All Sections</span>
+                </button>
+                <button type="button" data-filter-section="uni" aria-pressed="false" class="filter-section-btn px-4 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">Uni Projects</span>
+                </button>
+                <button type="button" data-filter-section="personal" aria-pressed="false" class="filter-section-btn px-4 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">Personal Projects</span>
+                </button>
+                <button type="button" data-filter-section="competitions" aria-pressed="false" class="filter-section-btn px-4 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">Competitions</span>
+                </button>
+                <button type="button" data-filter-section="experience" aria-pressed="false" class="filter-section-btn px-4 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">Personal Experience</span>
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <select id="filter-state" aria-label="Filter by state" class="rounded border-outline-variant bg-surface text-on-surface font-label text-label-lg py-1.5 pl-3 pr-8 focus:border-secondary focus:ring-secondary">
+                  <option value="all">All States</option>
+                  <option value="Completed">Completed</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Awarded">Awarded</option>
+                  <option value="Logged">Logged</option>
+                </select>
+
+                <select id="filter-period" aria-label="Filter by period" class="rounded border-outline-variant bg-surface text-on-surface font-label text-label-lg py-1.5 pl-3 pr-8 focus:border-secondary focus:ring-secondary">
+                  <option value="all">All Periods</option>
+                  <option value="2026">2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                </select>
+
+                <select id="filter-rating" aria-label="Filter by minimum star rating" class="rounded border-outline-variant bg-surface text-on-surface font-label text-label-lg py-1.5 pl-3 pr-8 focus:border-secondary focus:ring-secondary">
+                  <option value="0">All Ratings</option>
+                  <option value="4.5">4.5+ Stars</option>
+                  <option value="4.0">4.0+ Stars</option>
+                </select>
+
+                <div class="relative">
+                  <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                  <input id="filter-search" type="search" placeholder="Search title or note..." class="rounded border-outline-variant bg-surface text-on-surface placeholder:text-on-surface-variant font-body text-body-md pl-9 pr-3 py-1.5 w-48 focus:border-secondary focus:ring-secondary">
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Smooth Color Transition: Warm Cream -> Midnight Navy -->
+      <div aria-hidden="true" data-transition-band class="w-full h-24 bg-gradient-to-b from-surface to-primary"></div>
+
+      <!-- BAND 1: UNI PROJECTS (Midnight Navy Theme: #00105B, 3-Column Grid + Left Vertical Scrollbar) -->
+      <section id="uni-projects" data-section-group="uni" data-band-theme="navy" data-band-title="Uni Projects · Midnight Navy" class="w-full bg-primary text-on-primary py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center theme-band">
+        <div class="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+          <div class="flex items-center justify-between gap-4 border-b-2 border-tertiary pb-3">
+            <div>
+              <span class="font-label text-label-sm text-tertiary uppercase tracking-wider block" data-design-text-token="label-sm">01 · Academic Builds</span>
+              <h2 class="font-headline text-headline-lg text-on-primary" data-design-text-token="headline-lg">Uni Projects</h2>
+            </div>
+            <span id="count-uni" class="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">6 entries</span>
+          </div>
+
+          <div class="flex flex-col lg:flex-row items-start gap-6">
+            <div class="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[560px] overflow-y-auto pl-4 pr-1 py-2">
+              <div id="grid-uni" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+            <aside class="w-full lg:w-72 shrink-0 rounded-lg border border-tertiary bg-primary p-3 flex flex-col gap-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB3RNobWXZUC0zueGEMnps6UHFQNxCQj-VYll2zh3kLXqrL0jwhYWXQGBVI6iCDolYLD9ICgcKfR64VI5N4geE6COt2r92jY-QRFI75Qu-LOjOlgmNq-UXemhFyKiELrkHmeorUxcY3KmxXjWPktsfGUDLTDzoskNb0UAWlKn4nHRHIH_JrzPfhW5YZ-QfF9k_1Fhr8MmKrmaRt68Wlv4KN67jrypgNW1MLhxmFVZ6PYAPeoyInLnh--w" alt="Pixel art of me in brown hijab and long trench coat at my study table with two motions" class="w-full aspect-video object-cover rounded" data-stitch-original-src="5dd3d397b76fe3ac===../../images/pixel_uni_trench.jpg">
+              <span class="font-label text-label-sm text-tertiary text-center block" data-design-text-token="label-sm">Study Mode · 2 Motions</span>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Smooth Color Transition: Midnight Navy -> Soft Lavender -->
+      <div aria-hidden="true" data-transition-band class="w-full h-24 bg-gradient-to-b from-primary to-tertiary"></div>
+
+      <!-- BAND 2: PERSONAL PROJECTS (Soft Lavender Theme: #C9B5E0, 2-Column Grid + Left Vertical Scrollbar) -->
+      <section id="personal-projects" data-section-group="personal" data-band-theme="lavender" data-band-title="Personal Projects · Soft Lavender" class="w-full bg-tertiary text-on-tertiary py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center theme-band">
+        <div class="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+          <div class="flex items-center justify-between gap-4 border-b-2 border-primary pb-3">
+            <div>
+              <span class="font-label text-label-sm text-primary uppercase tracking-wider block" data-design-text-token="label-sm">02 · Independent Making</span>
+              <h2 class="font-headline text-headline-lg text-on-tertiary" data-design-text-token="headline-lg">Personal Projects</h2>
+            </div>
+            <span id="count-personal" class="px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">4 entries</span>
+          </div>
+
+          <div class="flex flex-col lg:flex-row items-start gap-6">
+            <div class="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[500px] overflow-y-auto pl-4 pr-1 py-2">
+              <div id="grid-personal" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+            <aside class="w-full lg:w-72 shrink-0 rounded-lg border border-primary bg-tertiary p-3 flex flex-col gap-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDTW0hGt_dCl5vZJlGk77TUeO75fBPpbsTusPdYDAOuXk1pWmmpzYtm6j7TvlzzRpshtSjENDCnABhP5lmWZ4thJx2jTI8DSosUGzsLU7Mt77geEkJXUy8ZogMOJJD9bX_A9-2IAXcNd8Jf1NMEryyb19qKbkNO9ucPWFmVmFv7Z7CrB8Qa6Cukv96KGQyKmLpsw9XxBfF1EnQTWcW0q7XjpxDGEmzKr7HwKUhYwyayCuUXYLPZCNQBgjD8ZQbv" alt="Pixel art of me wearing glasses and gloves soldering a circuit board with two motions" class="w-full aspect-video object-cover rounded" data-stitch-original-src="dab5ccb1f8e1b1f1===../../images/pixel_personal_solder.jpg">
+              <span class="font-label text-label-sm text-on-tertiary text-center block" data-design-text-token="label-sm">Soldering Bench · 2 Motions</span>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Smooth Color Transition: Soft Lavender -> Cobalt Blue -->
+      <div aria-hidden="true" data-transition-band class="w-full h-24 bg-gradient-to-b from-tertiary to-secondary"></div>
+
+      <!-- BAND 3: COMPETITIONS (Cobalt Blue Theme: #005A9C, 2-Column Grid + Left Vertical Scrollbar) -->
+      <section id="competitions" data-section-group="competitions" data-band-theme="cobalt" data-band-title="Competitions · Cobalt Blue" class="w-full bg-secondary text-on-secondary py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center theme-band">
+        <div class="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+          <div class="flex items-center justify-between gap-4 border-b-2 border-surface pb-3">
+            <div>
+              <span class="font-label text-label-sm text-secondary-container uppercase tracking-wider block" data-design-text-token="label-sm">03 · Arenas &amp; Hackathons</span>
+              <h2 class="font-headline text-headline-lg text-on-secondary" data-design-text-token="headline-lg">Competitions</h2>
+            </div>
+            <span id="count-competitions" class="px-3 py-1 rounded-full bg-surface text-on-surface font-label text-label-sm tabular-nums" data-design-text-token="label-sm">2 entries</span>
+          </div>
+
+          <div class="flex flex-col lg:flex-row items-start gap-6">
+            <div class="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[460px] overflow-y-auto pl-4 pr-1 py-2">
+              <div id="grid-competitions" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+            <aside class="w-full lg:w-72 shrink-0 rounded-lg border border-surface bg-secondary p-3 flex flex-col gap-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAXy-x2VBgF-64ZVbOQdQ8nS8TgaBig9h97ipa8kP1-YQZRnnM0kNlFe34xXP3unb3eeX0ztsfse7Pr-4S3yiwzLkbiSrSl8inHY7ZVbExf4URgG9hpJ5PS-ETlai7PkY7hGUqAn7ZVC4yHKUzX29F7VPi7i22n51cNwMLd_GG0jfbDJDu_9y2GU7Vc1ha2qvB1HCHGbEBxYBs2pN6z9VESjkvDpov48O3tPzS393LaaKPEsI0nu1dETr9c" alt="Pixel art of me wearing a brown hijab holding a golden competition trophy and award certificate with two motions" class="w-full aspect-video object-cover rounded" data-stitch-original-src="836c88cdeb55f7e0===../../images/pixel_comp_trophy.jpg">
+              <span class="font-label text-label-sm text-on-secondary text-center block" data-design-text-token="label-sm">Award Stage · 2 Motions</span>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Smooth Color Transition: Cobalt Blue -> Warm Cream -->
+      <div aria-hidden="true" data-transition-band class="w-full h-24 bg-gradient-to-b from-secondary to-surface"></div>
+
+      <!-- BAND 4: PERSONAL EXPERIENCE (Warm Cream Theme: #FCF9EC, Motorbike & Archery Horizontal Carousels) -->
+      <section id="personal-experience" data-section-group="experience" data-band-theme="cream" data-band-title="Personal Experience · Warm Cream" class="w-full bg-surface text-on-surface py-14 lg:py-20 min-h-[75vh] flex flex-col justify-center theme-band">
+        <div class="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-10">
+          <div class="flex items-center justify-between gap-4 border-b-2 border-primary pb-3">
+            <div>
+              <span class="font-label text-label-sm text-secondary uppercase tracking-wider block" data-design-text-token="label-sm">04 · Outside the Lab</span>
+              <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Personal Experience</h2>
+            </div>
+            <span id="count-experience" class="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">6 entries</span>
+          </div>
+
+          <!-- Motorbike Horizontal Row + Right Pixel Art -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-4">
+              <h3 class="font-headline text-headline-md text-on-surface underline decoration-secondary decoration-2 underline-offset-4" data-design-text-token="headline-md">
+                Motorbike
+              </h3>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Scroll horizontally →</span>
+            </div>
+            <div class="flex flex-col lg:flex-row items-start gap-6">
+              <div id="row-motorbike" class="flex-1 min-w-0 w-full folio-scroll-x flex gap-6 overflow-x-auto pb-4 snap-x">
+                <!-- Populated by JS -->
+              </div>
+              <aside class="w-full lg:w-72 shrink-0 rounded-lg border border-outline-variant bg-surface p-3 flex flex-col gap-2">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDLxigrTcv_aphRT5AGxWKbIKRznZ4aY83Y3WdvNABqyWwuYcrMzcF6c65gmk7LnTioxeOGKA_iOhcyvnB3l2x9JIfDfKXSbUEVzUzmtwjRa7WNmuybI2I9Isd1n_-AqK-gJlQlz5SgsbF4BgUiCisiQeXY8ICDXHixiWZosbeYCDeGEVzkYFwWBfDvoyAg25SSqO5di6ycz61AJQSXQwG7VwiT_w9sbHTX1VbIsTpZSrklCkGzZDm6u2Wl" alt="Pixel art of me wearing helmet and jeans riding a red and black Keeway cruiser with two motions" class="w-full aspect-video object-cover rounded" data-stitch-original-src="50f699094afec002===../../images/pixel_moto_keeway.jpg">
+                <span class="font-label text-label-sm text-secondary text-center block" data-design-text-token="label-sm">Keeway Cruiser · 2 Motions</span>
+              </aside>
+            </div>
+          </div>
+
+          <!-- Archery Horizontal Row + Right Pixel Art -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-4">
+              <h3 class="font-headline text-headline-md text-on-surface underline decoration-secondary decoration-2 underline-offset-4" data-design-text-token="headline-md">
+                Archery
+              </h3>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Scroll horizontally →</span>
+            </div>
+            <div class="flex flex-col lg:flex-row items-start gap-6">
+              <div id="row-archery" class="flex-1 min-w-0 w-full folio-scroll-x flex gap-6 overflow-x-auto pb-4 snap-x">
+                <!-- Populated by JS -->
+              </div>
+              <aside class="w-full lg:w-72 shrink-0 rounded-lg border border-outline-variant bg-surface p-3 flex flex-col gap-2">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrC2X-BADMldPdIFmiUoqKkac5P-I_nFEn954O2A1lg8bTJpdD6qMC5N36VPsblKXS8ScSAD9S8DyVYgzK1Ne91YZh7Yj6eHg56q1QNxHgDWcH-oVjymwo-1cK1AXX0yoFdmX0pUlbVHNVa432MdAueqDU0DjeiDn8TabWB1iCanrWixSCe09olBYfW8_RadmVnnEhuraDzjYjWUNZeOHQxEXl9O7d6Z88bfk0jsOFd68-sthCugIK1ubrxS" alt="Pixel art of me in white shirt and grey baggy trousers holding archery bow and arrows with two motions" class="w-full aspect-video object-cover rounded" data-stitch-original-src="2a18feda952e1970===../../images/pixel_archery_bow.jpg">
+                <span class="font-label text-label-sm text-secondary text-center block" data-design-text-token="label-sm">Recurve Range · 2 Motions</span>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Friendly Personal Footer -->
+    <footer class="border-t border-outline-variant bg-surface-container-low mt-8">
+      <div class="max-w-7xl mx-auto px-page-margin py-8 flex flex-wrap items-center justify-between gap-4">
+        <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+          Thanks so much for stopping by my little corner of the internet — I hope something here sparks an idea or brings a smile to your day!
+        </p>
+        <p class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">
+          Wishing you a wonderful week ahead — feel free to leave a friendly note anytime.
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- CARD DETAIL MODAL (Matches Sketch Page 2: Period, State, My Rate, Pictures/Video, Describe/Problem/Solution, Cusdis) -->
+  <dialog id="card-detail-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="detail-modal-title" class="w-full max-w-4xl rounded-lg border border-outline-variant bg-surface-card text-on-surface p-0 shadow-2xl">
+    <div class="p-6 lg:p-8 flex flex-col gap-6 max-h-[88vh] overflow-y-auto folio-scroll-y">
+      <!-- Modal Header -->
+      <header class="flex items-start justify-between gap-4 pb-4 border-b border-outline-variant">
+        <div class="flex flex-col gap-1">
+          <span id="detail-modal-category" class="font-label text-label-sm text-secondary uppercase tracking-wider" data-design-text-token="label-sm">Uni Project</span>
+          <h2 id="detail-modal-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Project Title</h2>
+        </div>
+        <button id="close-detail-modal-btn" type="button" aria-label="Close dialog" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container hover:border-secondary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <!-- Period / State / My Rate Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-md bg-surface-container-low border border-outline-variant">
+        <div>
+          <span class="font-label text-label-sm text-on-surface-variant block" data-design-text-token="label-sm">Period</span>
+          <span id="detail-modal-period" class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">Oct – Dec 2025</span>
+        </div>
+        <div>
+          <span class="font-label text-label-sm text-on-surface-variant block" data-design-text-token="label-sm">State</span>
+          <span id="detail-modal-state" class="inline-flex mt-0.5 px-3 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm" data-design-text-token="label-sm">Completed</span>
+        </div>
+        <div>
+          <span class="font-label text-label-sm text-on-surface-variant block" data-design-text-token="label-sm">My Rate &amp; Note</span>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="detail-modal-stars" class="text-secondary flex items-center" aria-hidden="true"></span>
+            <span id="detail-modal-score" class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">4.8 / 5</span>
+          </div>
+          <p id="detail-modal-rate-note" class="font-body text-body-md text-on-surface-variant mt-1" data-design-text-token="body-md"></p>
+        </div>
+      </div>
+
+      <!-- Two-Column Body: Left = Pictures/Certificate & Unlisted Video, Right = Describe / Problem / Solution -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Media Column -->
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Pictures / Certificate &amp; Video</span>
+            <div class="inline-flex rounded border border-outline-variant bg-surface p-0.5">
+              <button id="tab-poster-btn" type="button" class="px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm">Poster</button>
+              <button id="tab-video-btn" type="button" class="px-2.5 py-1 rounded-sm text-on-surface hover:bg-tertiary-container font-label text-label-sm">Unlisted Video</button>
+            </div>
+          </div>
+
+          <!-- Poster View -->
+          <div id="modal-poster-pane" class="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
+            <img id="detail-modal-poster" src alt="Project poster or certificate" class="w-full h-64 object-cover">
+            <div class="p-3 bg-surface-container-low flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Certificate or pic of work</span>
+              <button id="modal-owner-edit-shortcut" type="button" class="hidden font-label text-label-sm text-secondary hover:underline">
+                Edit media
+              </button>
+            </div>
+          </div>
+
+          <!-- Unlisted YouTube View -->
+          <div id="modal-video-pane" class="hidden rounded-md border border-outline-variant bg-surface-container overflow-hidden">
+            <div id="detail-modal-video-container" class="w-full aspect-video bg-primary text-on-primary flex flex-col items-center justify-center p-4 text-center">
+              <!-- Populated by JS -->
+            </div>
+            <div class="p-3 bg-surface-container-low flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Unlisted YouTube Embed</span>
+              <a id="detail-modal-yt-link" href="#" target="_blank" rel="noopener noreferrer" class="font-label text-label-sm text-secondary hover:underline">Open on YouTube</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Text Column: Describe, Problem, Solution -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div class="p-4 rounded-md bg-surface border border-outline-variant">
+            <h3 class="font-title text-title-md text-on-surface mb-1" data-design-text-token="title-md">Describe</h3>
+            <p id="detail-modal-describe" class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md"></p>
+          </div>
+          <div class="p-4 rounded-md bg-surface border border-outline-variant">
+            <h3 class="font-title text-title-md text-error mb-1 flex items-center gap-1.5" data-design-text-token="title-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">report_problem</span>
+              <span>Problem</span>
+            </h3>
+            <p id="detail-modal-problem" class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md"></p>
+          </div>
+          <div class="p-4 rounded-md bg-tertiary-container border border-outline-variant">
+            <h3 class="font-title text-title-md text-on-tertiary-container mb-1 flex items-center gap-1.5" data-design-text-token="title-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+              <span>Solution</span>
+            </h3>
+            <p id="detail-modal-solution" class="font-body text-body-md text-on-tertiary-container text-pretty" data-design-text-token="body-md"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom: Give me your opinion (Cusdis Comments) -->
+      <section aria-label="Cusdis Comments" class="pt-4 border-t border-outline-variant flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Give me your opinion:</h3>
+          <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Cusdis Comments</span>
+        </div>
+
+        <!-- Real Cusdis Embed Container -->
+        <div id="cusdis_thread" data-host="https://cusdis.com" data-app-id="YOUR_CUSDIS_APP_ID" data-page-id data-page-url data-page-title class="hidden"></div>
+
+        <!-- Interactive Cusdis-style Comment Preview & Composer -->
+        <div class="p-4 rounded-md border border-outline-variant bg-surface flex flex-col gap-4">
+          <div id="comments-list" class="flex flex-col gap-3">
+            <!-- Populated by JS -->
+          </div>
+          <form id="comment-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-3 border-t border-outline-variant">
+            <input id="comment-author" type="text" required placeholder="Your name" class="sm:col-span-3 rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary">
+            <input id="comment-body" type="text" required placeholder="Share your opinion on this build or diary entry..." class="sm:col-span-7 rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary">
+            <button type="submit" class="sm:col-span-2 px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Post opinion</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- OWNER-ONLY MEDIA ACCESS DRAWER (Update & Add Posters + Unlisted YouTube Video ONLY) -->
+  <dialog id="owner-studio-modal" data-component-id="modal-drawer" data-component-type="modal" data-component-variant="drawer" aria-labelledby="owner-modal-title" class="w-full max-w-lg rounded-lg border border-outline-variant bg-surface-card text-on-surface p-0 shadow-2xl">
+    <div class="p-6 flex flex-col gap-5">
+      <header class="flex items-start justify-between gap-4 pb-4 border-b border-outline-variant">
+        <div>
+          <h2 id="owner-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Owner Media Access</h2>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Restricted to updating &amp; adding posters and unlisted YouTube videos.
+          </p>
+        </div>
+        <button id="close-owner-modal-btn" type="button" aria-label="Close dialog" class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <!-- Gate: Passcode Unlock -->
+      <div id="owner-lock-screen" class="flex flex-col gap-4">
+        <div class="p-4 rounded-md bg-tertiary-container text-on-tertiary-container">
+          <p class="font-body text-body-md" data-design-text-token="body-md">
+            Enter your owner PIN to unlock poster uploads and unlisted YouTube video links. (Demo PIN: <strong class="font-label">2026</strong>)
+          </p>
+        </div>
+        <form id="owner-unlock-form" class="flex items-center gap-3">
+          <input id="owner-pin-input" type="password" placeholder="Enter owner PIN" required class="flex-1 rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary">
+          <button type="submit" class="px-5 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">Unlock</span>
+          </button>
+        </form>
+        <p id="owner-pin-error" class="hidden font-label text-label-sm text-error">Incorrect PIN. Try 2026.</p>
+      </div>
+
+      <!-- Unlocked: Update Existing Card OR Add New Poster/Video Entry -->
+      <div id="owner-unlocked-panel" class="hidden flex flex-col gap-5">
+        <div class="flex items-center justify-between gap-2 p-3 rounded bg-secondary-container text-on-secondary-container">
+          <span class="font-label text-label-sm flex items-center gap-1.5" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified_user</span>
+            Owner session active
+          </span>
+          <button id="owner-lock-btn" type="button" class="font-label text-label-sm text-secondary hover:underline">Lock access</button>
+        </div>
+
+        <form id="owner-media-form" class="flex flex-col gap-4">
+          <div>
+            <label for="owner-target-card" class="font-label text-label-lg text-on-surface block mb-1">Target Card (or add new poster/video)</label>
+            <select id="owner-target-card" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary">
+              <option value="__new__">+ Add New Poster &amp; Unlisted Video Entry</option>
+            </select>
+          </div>
+
+          <div id="owner-new-entry-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded bg-surface-container-low border border-outline-variant">
+            <input id="owner-new-title" type="text" placeholder="Entry title" class="rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2">
+            <select id="owner-new-section" class="rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2">
+              <option value="uni">Uni Projects</option>
+              <option value="personal">Personal Projects</option>
+              <option value="competitions">Competitions</option>
+              <option value="motorbike">Motorbike</option>
+              <option value="archery">Archery</option>
+            </select>
+            <input id="owner-new-period" type="text" placeholder="Period (e.g. Dec 2026)" class="rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2">
+            <select id="owner-new-state" class="rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2">
+              <option value="Completed">Completed</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Awarded">Awarded</option>
+              <option value="Logged">Logged</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="owner-poster-url" class="font-label text-label-lg text-on-surface block mb-1">Poster / Certificate Image URL or Upload</label>
+            <input id="owner-poster-url" type="text" placeholder="../../images/uni_autonomous_rover.jpg" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 mb-2 focus:border-secondary focus:ring-secondary">
+            <input id="owner-poster-file" type="file" accept="image/*" class="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container">
+          </div>
+
+          <div>
+            <label for="owner-youtube-url" class="font-label text-label-lg text-on-surface block mb-1">Unlisted YouTube Video URL</label>
+            <input id="owner-youtube-url" type="url" placeholder="https://youtu.be/your-unlisted-id" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary">
+            <span class="font-label text-label-sm text-on-surface-variant mt-1 block" data-design-text-token="label-sm">
+              Supports standard, youtu.be, and Shorts unlisted links.
+            </span>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <a href="../admin-media-dashboard/AdminMediaDashboard.html" class="font-label text-label-lg text-secondary hover:underline">
+              Open Full Admin Dashboard →
+            </a>
+            <button type="submit" class="px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Save Poster &amp; Video</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script data-stitch-original-script="b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||48045fea1b001957===../../images/uni_fpga_audio.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||48045fea1b001957===../../images/uni_fpga_audio.jpg|||48045fea1b001957===../../images/uni_fpga_audio.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||1bf844174dbc58aa===../../images/personal_diary_cli.jpg|||1bf844174dbc58aa===../../images/personal_diary_cli.jpg|||8575d22c85aa47bc===../../images/comp_robotics_cert.jpg|||8575d22c85aa47bc===../../images/comp_robotics_cert.jpg|||87dd1e7613d108cb===../../images/exp_motorbike_trip.jpg|||87dd1e7613d108cb===../../images/exp_motorbike_trip.jpg|||87dd1e7613d108cb===../../images/exp_motorbike_trip.jpg|||e0e6ff9cb7109c3d===../../images/exp_archery_range.jpg|||e0e6ff9cb7109c3d===../../images/exp_archery_range.jpg|||e0e6ff9cb7109c3d===../../images/exp_archery_range.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg">
+    (function () {
+      const INITIAL_ENTRIES = [
+        {
+          id: 'uni-rover',
+          section: 'uni',
+          categoryLabel: 'Uni Project',
+          title: 'Autonomous LiDAR Rover',
+          period: 'Oct – Dec 2025',
+          year: '2025',
+          state: 'Completed',
+          rating: 4.8,
+          rateNote: 'Learned PID tuning under tight battery weight limits.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0',
+          youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ',
+          describe: 'Four-wheeled SLAM rover built for the junior mechatronics capstone using ROS 2 and an STM32 motor controller.',
+          problem: 'Wheel slip on smooth lab tiles caused odometry drift and oscillatory turns during tight corridor runs.',
+          solution: 'Fused wheel encoders with a 6-axis IMU via an Extended Kalman Filter and tuned anti-windup PID loops.',
+          comments: [
+            { author: 'Prof. Tan', date: 'Dec 18, 2025', text: 'Clean EKF covariance tuning—great stability on the final corridor demo.' }
+          ]
+        },
+        {
+          id: 'uni-fpga',
+          section: 'uni',
+          categoryLabel: 'Uni Project',
+          title: 'FPGA Polyphonic Audio Synth',
+          period: 'Jan – Mar 2026',
+          year: '2026',
+          state: 'In Progress',
+          rating: 4.5,
+          rateNote: 'Solving DAC clock jitter on custom 4-layer PCB.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrA1qvVZQKX-w6AdYOurIDkXOtAJ77ffqKukyL7fozRB8lkEx0h1xUqQFnayNMVXyWYYQ6UldZ6Vovbt24DndsEDYp7kp-4zmOgOfYgl1oeK7L_FWMHBAlnxVg0HiBP1WoEtpMDcak40KfhvRz-RM3WgZshr_QsuuW2IqtSndknuCMM68Di13xN3E_5qyoudVyRMgTCzh8FPHWXinFvzpw6AfV5qQqF_ElMYRGEgEj8-vFkP6077Wyve',
+          youtubeUrl: 'https://youtu.be/ysz5S6PUM-U',
+          describe: 'Verilog wavetable synthesizer running on an Artix-7 FPGA with hardware envelope generators and rotary encoders.',
+          problem: 'I2S bit-clock phase noise introduced audible high-frequency hiss above 12 kHz.',
+          solution: 'Isolated the analog DAC ground plane and routed a dedicated PLL clock buffer with series damping.',
+          comments: [
+            { author: 'Mei Lin', date: 'Mar 04, 2026', text: 'The rotary filter sweep sounds super warm now!' }
+          ]
+        },
+        {
+          id: 'uni-arm',
+          section: 'uni',
+          categoryLabel: 'Uni Project',
+          title: '6-DOF Kinematics Arm',
+          period: 'Feb – May 2025',
+          year: '2025',
+          state: 'Completed',
+          rating: 4.3,
+          rateNote: 'Inverse kinematics solver runs at 200 Hz.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0',
+          youtubeUrl: '',
+          describe: 'Desktop 3D-printed robotic arm with closed-loop stepper drivers for pick-and-place lab sorting.',
+          problem: 'Backlash in planetary gearboxes caused 4 mm end-effector overshoot.',
+          solution: 'Added dual optical encoders on the wrist joints and implemented backlash compensation in firmware.',
+          comments: []
+        },
+        {
+          id: 'uni-bms',
+          section: 'uni',
+          categoryLabel: 'Uni Project',
+          title: 'Smart 4S Battery Monitor',
+          period: 'Sep – Nov 2024',
+          year: '2024',
+          state: 'Completed',
+          rating: 4.1,
+          rateNote: 'Solid over-current cutoff, needs smaller enclosure.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrA1qvVZQKX-w6AdYOurIDkXOtAJ77ffqKukyL7fozRB8lkEx0h1xUqQFnayNMVXyWYYQ6UldZ6Vovbt24DndsEDYp7kp-4zmOgOfYgl1oeK7L_FWMHBAlnxVg0HiBP1WoEtpMDcak40KfhvRz-RM3WgZshr_QsuuW2IqtSndknuCMM68Di13xN3E_5qyoudVyRMgTCzh8FPHWXinFvzpw6AfV5qQqF_ElMYRGEgEj8-vFkP6077Wyve',
+          youtubeUrl: '',
+          describe: 'CAN-bus battery management board tracking per-cell voltage, temperature, and state-of-charge.',
+          problem: 'MOSFET switching transients tripped false short-circuit faults under motor startup.',
+          solution: 'Added a 150 us hardware blanking filter and snubber network across the sense resistor.',
+          comments: []
+        },
+        {
+          id: 'uni-vision',
+          section: 'uni',
+          categoryLabel: 'Uni Project',
+          title: 'Edge Defect Inspector',
+          period: 'Apr – Jun 2025',
+          year: '2025',
+          state: 'Completed',
+          rating: 4.6,
+          rateNote: '96.4% precision on solder bridge detection.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrA1qvVZQKX-w6AdYOurIDkXOtAJ77ffqKukyL7fozRB8lkEx0h1xUqQFnayNMVXyWYYQ6UldZ6Vovbt24DndsEDYp7kp-4zmOgOfYgl1oeK7L_FWMHBAlnxVg0HiBP1WoEtpMDcak40KfhvRz-RM3WgZshr_QsuuW2IqtSndknuCMM68Di13xN3E_5qyoudVyRMgTCzh8FPHWXinFvzpw6AfV5qQqF_ElMYRGEgEj8-vFkP6077Wyve',
+          youtubeUrl: '',
+          describe: 'Jetson Orin Nano camera rig classifying PCB solder defects in real time on a mini conveyor.',
+          problem: 'Specular reflections on shiny solder pads confused the baseline segmentation model.',
+          solution: 'Built a diffused dome ring light and trained with polarized exposure brackets.',
+          comments: []
+        },
+        {
+          id: 'uni-wind',
+          section: 'uni',
+          categoryLabel: 'Uni Project',
+          title: 'Micro Wind Tunnel Rig',
+          period: 'Jan – Apr 2024',
+          year: '2024',
+          state: 'Completed',
+          rating: 3.9,
+          rateNote: 'Good Pitot calibration, fan noise was loud.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0',
+          youtubeUrl: '',
+          describe: 'Benchtop subsonic wind tunnel with differential pressure sensors for airfoil lift/drag testing.',
+          problem: 'Turbulent swirl from the intake fan skewed angle-of-attack readings.',
+          solution: '3D-printed a 40 mm honeycomb flow straightener and fine mesh screen.',
+          comments: []
+        },
+        {
+          id: 'pers-diary',
+          section: 'personal',
+          categoryLabel: 'Personal Project',
+          title: 'Local-First Lab Notebook CLI',
+          period: 'Feb 2026',
+          year: '2026',
+          state: 'Completed',
+          rating: 4.9,
+          rateNote: 'Use this every day for bench measurements.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDqdg4yK6FiSR5x3WKoDaNMDqWrihLeD2zj_uBV3BOFZTSU6G1jPV192aQzmwoRgXM470jRt-_Ie6grGNWUhQgcsfxBMcJ3bx2W6mA7XHKHkYjgDSzjAHfBLZAlCA6KdANuvVmax04Dt4vyiXxD9o1svGn4OkWFgilF4rg2Cq28NpqFyE58Hvbmv2WvpvfYSgqKtkSgY7NslLvVqgDfYbKA11dqb2aeD52rD0Nc2pPQNfrsAUVKwbM9RU87cg',
+          youtubeUrl: 'https://youtu.be/ysz5S6PUM-U',
+          describe: 'Fast Rust CLI that logs hardware test runs, timestamps oscilloscope screenshots, and exports Markdown.',
+          problem: 'Scattered lab notes across sticky notes and phone photos made debugging regressions painful.',
+          solution: 'Created a single-command capture workflow with git-backed daily logs.',
+          comments: [
+            { author: 'Kenji', date: 'Feb 20, 2026', text: 'The screenshot auto-tagging saved me hours during finals.' }
+          ]
+        },
+        {
+          id: 'pers-keeb',
+          section: 'personal',
+          categoryLabel: 'Personal Project',
+          title: 'Split Ortho Mechanical Keyboard',
+          period: 'Nov 2025',
+          year: '2025',
+          state: 'Completed',
+          rating: 4.7,
+          rateNote: 'Took 2 weeks to relearn typing, worth it.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDqdg4yK6FiSR5x3WKoDaNMDqWrihLeD2zj_uBV3BOFZTSU6G1jPV192aQzmwoRgXM470jRt-_Ie6grGNWUhQgcsfxBMcJ3bx2W6mA7XHKHkYjgDSzjAHfBLZAlCA6KdANuvVmax04Dt4vyiXxD9o1svGn4OkWFgilF4rg2Cq28NpqFyE58Hvbmv2WvpvfYSgqKtkSgY7NslLvVqgDfYbKA11dqb2aeD52rD0Nc2pPQNfrsAUVKwbM9RU87cg',
+          youtubeUrl: '',
+          describe: 'Wireless ZMK split keyboard with custom tenting pucks and low-profile tactile switches.',
+          problem: 'BLE connection dropped whenever the desk lamp ballast turned on.',
+          solution: 'Rerouted the nRF52840 antenna keep-out zone and bumped TX power to +4 dBm.',
+          comments: []
+        },
+        {
+          id: 'comp-drone',
+          section: 'competitions',
+          categoryLabel: 'Competition',
+          title: 'National Autonomous Drone Cup',
+          period: 'Aug 2025',
+          year: '2025',
+          state: 'Awarded',
+          rating: 5.0,
+          rateNote: '1st Place — zero gate collisions in finals.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrBsne-3HZylv604C9cmOJqpd1lv8rYIXQ-ZYiezV1nuJRi62QmA9pyp1VAz8fuDZRG7mh6Fx-FeteAhjr1e2vCmxG7c6IoI6l_nooM63NDk2_5UWVjlFr351cL5dSPq28VO1ssB_ScHBhA8h6RK0tLvSVmtE8IxlY5RRUjtPdvCTD3vhxtZjly4uy1wD3kqmXqEToyzNwtO18xuutjv5SOMlgIBU-OA9caJd1wjDs28oTz1vdLt-1cwAZDQNw',
+          youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ',
+          describe: 'Custom 5-inch carbon quadcopter navigating color-coded indoor gates using optical flow and monocular vision.',
+          problem: 'Arena stage spotlights washed out gate HSV thresholds during the afternoon heat.',
+          solution: 'Switched to adaptive LAB color space thresholding and exposed an automatic gain cap.',
+          comments: [
+            { author: 'Rina', date: 'Aug 29, 2025', text: 'Watching that final lap live was unreal!' }
+          ]
+        },
+        {
+          id: 'comp-hack',
+          section: 'competitions',
+          categoryLabel: 'Competition',
+          title: 'GridFlex Energy Hackathon',
+          period: 'Mar 2025',
+          year: '2025',
+          state: 'Awarded',
+          rating: 4.6,
+          rateNote: 'Best Hardware Hack in 36 hours.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrBsne-3HZylv604C9cmOJqpd1lv8rYIXQ-ZYiezV1nuJRi62QmA9pyp1VAz8fuDZRG7mh6Fx-FeteAhjr1e2vCmxG7c6IoI6l_nooM63NDk2_5UWVjlFr351cL5dSPq28VO1ssB_ScHBhA8h6RK0tLvSVmtE8IxlY5RRUjtPdvCTD3vhxtZjly4uy1wD3kqmXqEToyzNwtO18xuutjv5SOMlgIBU-OA9caJd1wjDs28oTz1vdLt-1cwAZDQNw',
+          youtubeUrl: '',
+          describe: 'Smart relay node that shifts dorm mini-fridge compressor cycles away from peak tariff windows.',
+          problem: 'Compressor inrush current welded our first 10A mechanical relay.',
+          solution: 'Swapped to a zero-crossing solid-state relay with thermal heatsink.',
+          comments: []
+        },
+        {
+          id: 'exp-moto-1',
+          section: 'motorbike',
+          categoryLabel: 'Motorbike',
+          title: 'Coastal Mountain Loop (320 km)',
+          period: 'May 2026',
+          year: '2026',
+          state: 'Logged',
+          rating: 4.8,
+          rateNote: 'Crisp morning fog and smooth hairpin lines.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrADwQ9Qjtqabu0z_Fo391QP4XZiLgCbi8keWEiOna87kTV0gBWgLmpmJhd_QscZJnIkjdp4Yv3AlLALEXnPYDIfjINTvpSyktZFD66YG2LpPC59RzqjaRs0v9CneW8IqmAI7ZU-v9l_xHbTLjIjU3yaXyOLC7tzJgVzH_INo6VDI2jE4B729zLF7WQ-KPQCKsdirwZOCttUnzlg4f-SxpMV2nluC6oidKbRr99MGN9f-zSod8n-mFAMo1od3w',
+          youtubeUrl: 'https://youtu.be/ysz5S6PUM-U',
+          describe: 'Dawn-to-dusk solo ride along the coastal ridge road testing new touring tires and suspension preload.',
+          problem: 'Clutch cable stretched mid-climb, making downshifts stiff into tight switchbacks.',
+          solution: 'Adjusted barrel free-play at the summit turnout and lubricated the pivot.',
+          comments: []
+        },
+        {
+          id: 'exp-moto-2',
+          section: 'motorbike',
+          categoryLabel: 'Motorbike',
+          title: 'Valve Clearance & Carb Sync',
+          period: 'Jan 2026',
+          year: '2026',
+          state: 'Completed',
+          rating: 4.5,
+          rateNote: 'Idle settled right at 1,250 RPM.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrADwQ9Qjtqabu0z_Fo391QP4XZiLgCbi8keWEiOna87kTV0gBWgLmpmJhd_QscZJnIkjdp4Yv3AlLALEXnPYDIfjINTvpSyktZFD66YG2LpPC59RzqjaRs0v9CneW8IqmAI7ZU-v9l_xHbTLjIjU3yaXyOLC7tzJgVzH_INo6VDI2jE4B729zLF7WQ-KPQCKsdirwZOCttUnzlg4f-SxpMV2nluC6oidKbRr99MGN9f-zSod8n-mFAMo1od3w',
+          youtubeUrl: '',
+          describe: 'Weekend garage maintenance session checking intake/exhaust shims and balancing twin carbs.',
+          problem: 'Cold-start hesitation below 3,000 RPM on chilly mornings.',
+          solution: 'Replaced cracked vacuum boot and synchronized throttle plates with a DIY manometer.',
+          comments: []
+        },
+        {
+          id: 'exp-moto-3',
+          section: 'motorbike',
+          categoryLabel: 'Motorbike',
+          title: 'Rainy Night Commute Log',
+          period: 'Nov 2025',
+          year: '2025',
+          state: 'Logged',
+          rating: 4.0,
+          rateNote: 'Pinlock visor insert is mandatory.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrADwQ9Qjtqabu0z_Fo391QP4XZiLgCbi8keWEiOna87kTV0gBWgLmpmJhd_QscZJnIkjdp4Yv3AlLALEXnPYDIfjINTvpSyktZFD66YG2LpPC59RzqjaRs0v9CneW8IqmAI7ZU-v9l_xHbTLjIjU3yaXyOLC7tzJgVzH_INo6VDI2jE4B729zLF7WQ-KPQCKsdirwZOCttUnzlg4f-SxpMV2nluC6oidKbRr99MGN9f-zSod8n-mFAMo1od3w',
+          youtubeUrl: '',
+          describe: 'Testing waterproof riding gear and auxiliary LED fog lights during heavy monsoon rain.',
+          problem: 'Visor misted at every red light.',
+          solution: 'Installed an anti-fog Pinlock lens and adjusted chin vent airflow.',
+          comments: []
+        },
+        {
+          id: 'exp-arch-1',
+          section: 'archery',
+          categoryLabel: 'Archery',
+          title: '70m Outdoor Recurve Tuning',
+          period: 'Apr 2026',
+          year: '2026',
+          state: 'Logged',
+          rating: 4.7,
+          rateNote: 'Tightened 6-arrow group to 18 cm.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDKZn55ZkaeCIeX2exjICEEb0UvLc4DUQl42zl_rAEtBBZ7cwjIh5wWp1isye_9mlZXYx_LmVx1Cuueekcc2YWDfHh9Gh0x23yWPU1iMvrrnYYcziJ0goXntujpgYSwYLIhDbmXki8bJConELXU4prc9rs7yKpZnDzu2aR4uotbl-D8SfbdTFmx0RH4W-4304NdKdCPbhEacBd-zMCN9BtckkOf--PEZYO0Py7KT498KrrdLJFqXiA5kRAE',
+          youtubeUrl: '',
+          describe: 'Sunday morning bare-shaft tuning session dialing in plunger tension and brace height at 70 meters.',
+          problem: 'Crosswind gusts pushed bare shafts 15 cm left of fletched groups.',
+          solution: 'Stiffened plunger spring half a turn and timed release between gusts.',
+          comments: []
+        },
+        {
+          id: 'exp-arch-2',
+          section: 'archery',
+          categoryLabel: 'Archery',
+          title: 'Inter-Uni Indoor 18m Qualifier',
+          period: 'Dec 2025',
+          year: '2025',
+          state: 'Completed',
+          rating: 4.4,
+          rateNote: 'Scored 548/600 — personal best.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDKZn55ZkaeCIeX2exjICEEb0UvLc4DUQl42zl_rAEtBBZ7cwjIh5wWp1isye_9mlZXYx_LmVx1Cuueekcc2YWDfHh9Gh0x23yWPU1iMvrrnYYcziJ0goXntujpgYSwYLIhDbmXki8bJConELXU4prc9rs7yKpZnDzu2aR4uotbl-D8SfbdTFmx0RH4W-4304NdKdCPbhEacBd-zMCN9BtckkOf--PEZYO0Py7KT498KrrdLJFqXiA5kRAE',
+          youtubeUrl: '',
+          describe: '60-arrow indoor qualification round under competition whistle timing.',
+          problem: 'Target panic crept in during the final two ends.',
+          solution: 'Reset shot routine to a strict 3-second clicker expansion count.',
+          comments: []
+        },
+        {
+          id: 'exp-arch-3',
+          section: 'archery',
+          categoryLabel: 'Archery',
+          title: 'Custom Flemish String Build',
+          period: 'Sep 2025',
+          year: '2025',
+          state: 'Completed',
+          rating: 4.6,
+          rateNote: 'Quiet release with beaver-puff silencers.',
+          poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDKZn55ZkaeCIeX2exjICEEb0UvLc4DUQl42zl_rAEtBBZ7cwjIh5wWp1isye_9mlZXYx_LmVx1Cuueekcc2YWDfHh9Gh0x23yWPU1iMvrrnYYcziJ0goXntujpgYSwYLIhDbmXki8bJConELXU4prc9rs7yKpZnDzu2aR4uotbl-D8SfbdTFmx0RH4W-4304NdKdCPbhEacBd-zMCN9BtckkOf--PEZYO0Py7KT498KrrdLJFqXiA5kRAE',
+          youtubeUrl: '',
+          describe: 'Hand-twisted 16-strand D97 bowstring with served center nocking points.',
+          problem: 'Initial brace height crept down 4 mm after 50 shots.',
+          solution: 'Pre-stretched the string overnight under 40 lb load and added 6 twists.',
+          comments: []
+        }
+      ];
+
+      let entries = INITIAL_ENTRIES;
+      let isOwnerUnlocked = false;
+      let activeDetailId = null;
+
+      try {
+        const saved = localStorage.getItem('atelier_folio_entries_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) entries = parsed;
+        }
+        isOwnerUnlocked = localStorage.getItem('atelier_folio_owner_unlocked') === 'true';
+      } catch (e) {}
+
+      function saveEntries() {
+        try {
+          localStorage.setItem('atelier_folio_entries_v1', JSON.stringify(entries));
+        } catch (e) {}
+      }
+
+      function parseYouTubeId(url) {
+        if (!url) return '';
+        const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+        return match ? match[1] : '';
+      }
+
+      function renderStarsHtml(rating) {
+        const full = Math.floor(rating);
+        let html = '';
+        for (let i = 0; i < 5; i++) {
+          const filled = i < full;
+          html += `<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' ${filled ? 1 : 0};">star</span>`;
+        }
+        return html;
+      }
+
+      function stateBadgeClass(state) {
+        if (state === 'Awarded') return 'bg-tertiary text-on-tertiary';
+        if (state === 'In Progress') return 'bg-secondary-container text-on-secondary-container';
+        if (state === 'Logged') return 'bg-tertiary-container text-on-tertiary-container';
+        return 'bg-primary-container text-on-primary-container';
+      }
+
+      function createCardElement(item, isHorizontal) {
+        const card = document.createElement('article');
+        card.setAttribute('data-component-id', 'card-interactive-2');
+        card.setAttribute('data-component-type', 'card');
+        card.setAttribute('data-component-variant', 'interactive');
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.className = `${isHorizontal ? 'min-w-[320px] w-[360px] shrink-0 snap-start' : 'h-full'} bg-surface-card border border-outline-variant hover:border-secondary rounded-md overflow-hidden flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change ease-state-change`;
+
+        const hasYt = Boolean(parseYouTubeId(item.youtubeUrl));
+        card.innerHTML = `
+          <div class="relative bg-surface-container">
+            <img src="${item.poster}" alt="${item.title} poster" class="w-full h-40 object-cover" />
+            ${hasYt ? `
+              <span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">smart_display</span>
+                <span>Video</span>
+              </span>
+            ` : ''}
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">${item.title}</h3>
+                  <p class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">${item.period}</p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm shrink-0 ${stateBadgeClass(item.state)}" data-design-text-token="label-sm">${item.state}</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">${item.rateNote}</p>
+            </div>
+            <div class="pt-2 border-t border-outline-variant flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 text-secondary">
+                ${renderStarsHtml(item.rating)}
+                <span class="font-label text-label-sm text-on-surface ml-1 tabular-nums" data-design-text-token="label-sm">${item.rating.toFixed(1)}/5</span>
+              </div>
+              <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">Open modal →</span>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => openDetailModal(item.id));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openDetailModal(item.id);
+          }
+        });
+        return card;
+      }
+
+      let currentSectionFilter = 'all';
+      function applyFilters() {
+        const stateFilter = document.getElementById('filter-state').value;
+        const periodFilter = document.getElementById('filter-period').value;
+        const ratingFilter = parseFloat(document.getElementById('filter-rating').value || '0');
+        const search = document.getElementById('filter-search').value.trim().toLowerCase();
+
+        const filtered = entries.filter((item) => {
+          if (currentSectionFilter !== 'all') {
+            if (currentSectionFilter === 'experience' && item.section !== 'motorbike' && item.section !== 'archery') return false;
+            if (currentSectionFilter !== 'experience' && item.section !== currentSectionFilter) return false;
+          }
+          if (stateFilter !== 'all' && item.state !== stateFilter) return false;
+          if (periodFilter !== 'all' && !item.period.includes(periodFilter)) return false;
+          if (item.rating < ratingFilter) return false;
+          if (search && !(`${item.title} ${item.rateNote} ${item.describe}`.toLowerCase().includes(search))) return false;
+          return true;
+        });
+
+        const buckets = { uni: [], personal: [], competitions: [], motorbike: [], archery: [] };
+        filtered.forEach((item) => {
+          if (buckets[item.section]) buckets[item.section].push(item);
+        });
+
+        const gridUni = document.getElementById('grid-uni');
+        const gridPersonal = document.getElementById('grid-personal');
+        const gridCompetitions = document.getElementById('grid-competitions');
+        const rowMotorbike = document.getElementById('row-motorbike');
+        const rowArchery = document.getElementById('row-archery');
+
+        [gridUni, gridPersonal, gridCompetitions, rowMotorbike, rowArchery].forEach((el) => { el.innerHTML = ''; });
+
+        buckets.uni.forEach((i) => gridUni.appendChild(createCardElement(i, false)));
+        buckets.personal.forEach((i) => gridPersonal.appendChild(createCardElement(i, false)));
+        buckets.competitions.forEach((i) => gridCompetitions.appendChild(createCardElement(i, false)));
+        buckets.motorbike.forEach((i) => rowMotorbike.appendChild(createCardElement(i, true)));
+        buckets.archery.forEach((i) => rowArchery.appendChild(createCardElement(i, true)));
+
+        document.getElementById('count-uni').textContent = `${buckets.uni.length} entries`;
+        document.getElementById('count-personal').textContent = `${buckets.personal.length} entries`;
+        document.getElementById('count-competitions').textContent = `${buckets.competitions.length} entries`;
+        document.getElementById('count-experience').textContent = `${buckets.motorbike.length + buckets.archery.length} entries`;
+        document.getElementById('hero-entry-count').textContent = `${entries.length} Logged Works`;
+
+        document.querySelectorAll('[data-section-group]').forEach((sec) => {
+          const grp = sec.getAttribute('data-section-group');
+          const show = currentSectionFilter === 'all' || currentSectionFilter === grp;
+          sec.classList.toggle('hidden', !show);
+        });
+        document.querySelectorAll('[data-transition-band]').forEach((band) => {
+          band.classList.toggle('hidden', currentSectionFilter !== 'all');
+        });
+      }
+
+      // Filter events
+      document.querySelectorAll('.filter-section-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentSectionFilter = btn.getAttribute('data-filter-section');
+          document.querySelectorAll('.filter-section-btn').forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.className = active
+              ? 'filter-section-btn px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change'
+              : 'filter-section-btn px-4 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg transition-colors duration-state-change';
+          });
+          applyFilters();
+        });
+      });
+
+      ['filter-state', 'filter-period', 'filter-rating'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', applyFilters);
+      });
+      document.getElementById('filter-search').addEventListener('input', applyFilters);
+
+      // Detail Modal
+      const detailModal = document.getElementById('card-detail-modal');
+      const posterPane = document.getElementById('modal-poster-pane');
+      const videoPane = document.getElementById('modal-video-pane');
+      const tabPosterBtn = document.getElementById('tab-poster-btn');
+      const tabVideoBtn = document.getElementById('tab-video-btn');
+
+      function setMediaTab(mode) {
+        const isPoster = mode === 'poster';
+        posterPane.classList.toggle('hidden', !isPoster);
+        videoPane.classList.toggle('hidden', isPoster);
+        tabPosterBtn.className = isPoster ? 'px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm' : 'px-2.5 py-1 rounded-sm text-on-surface hover:bg-tertiary-container font-label text-label-sm';
+        tabVideoBtn.className = !isPoster ? 'px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm' : 'px-2.5 py-1 rounded-sm text-on-surface hover:bg-tertiary-container font-label text-label-sm';
+      }
+
+      tabPosterBtn.addEventListener('click', () => setMediaTab('poster'));
+      tabVideoBtn.addEventListener('click', () => setMediaTab('video'));
+
+      function renderComments(item) {
+        const list = document.getElementById('comments-list');
+        if (!item.comments || item.comments.length === 0) {
+          list.innerHTML = `<p class="font-body text-body-md text-on-surface-variant">No opinions yet. Be the first to leave a note via Cusdis.</p>`;
+          return;
+        }
+        list.innerHTML = item.comments.map((c) => `
+          <div class="p-3 rounded bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-title text-title-md text-on-surface">${c.author}</span>
+              <span class="font-label text-label-sm text-on-surface-variant">${c.date}</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface-variant">${c.text}</p>
+          </div>
+        `).join('');
+      }
+
+      function openDetailModal(id) {
+        const item = entries.find((e) => e.id === id);
+        if (!item) return;
+        activeDetailId = id;
+
+        document.getElementById('detail-modal-category').textContent = item.categoryLabel;
+        document.getElementById('detail-modal-title').textContent = item.title;
+        document.getElementById('detail-modal-period').textContent = item.period;
+        const stateEl = document.getElementById('detail-modal-state');
+        stateEl.textContent = item.state;
+        stateEl.className = `inline-flex mt-0.5 px-3 py-0.5 rounded-full font-label text-label-sm ${stateBadgeClass(item.state)}`;
+        document.getElementById('detail-modal-stars').innerHTML = renderStarsHtml(item.rating);
+        document.getElementById('detail-modal-score').textContent = `${item.rating.toFixed(1)} / 5`;
+        document.getElementById('detail-modal-rate-note').textContent = item.rateNote;
+        document.getElementById('detail-modal-poster').src = item.poster;
+        document.getElementById('detail-modal-describe').textContent = item.describe;
+        document.getElementById('detail-modal-problem').textContent = item.problem;
+        document.getElementById('detail-modal-solution').textContent = item.solution;
+
+        const ytId = parseYouTubeId(item.youtubeUrl);
+        const videoContainer = document.getElementById('detail-modal-video-container');
+        const ytLink = document.getElementById('detail-modal-yt-link');
+        if (ytId) {
+          videoContainer.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube-nocookie.com/embed/${ytId}" title="${item.title} unlisted video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+          ytLink.href = item.youtubeUrl;
+          ytLink.classList.remove('hidden');
+        } else {
+          videoContainer.innerHTML = `<span class="material-symbols-outlined text-[32px] mb-2" aria-hidden="true">videocam_off</span><p class="font-body text-body-md">No unlisted YouTube video attached yet.</p>`;
+          ytLink.classList.add('hidden');
+        }
+
+        const cusdisEl = document.getElementById('cusdis_thread');
+        cusdisEl.setAttribute('data-page-id', item.id);
+        cusdisEl.setAttribute('data-page-title', item.title);
+        renderComments(item);
+
+        const shortcut = document.getElementById('modal-owner-edit-shortcut');
+        shortcut.classList.toggle('hidden', !isOwnerUnlocked);
+
+        setMediaTab('poster');
+        detailModal.showModal();
+      }
+
+      document.getElementById('close-detail-modal-btn').addEventListener('click', () => detailModal.close());
+      document.getElementById('modal-owner-edit-shortcut').addEventListener('click', () => {
+        detailModal.close();
+        openOwnerModal(activeDetailId);
+      });
+
+      document.getElementById('comment-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const item = entries.find((x) => x.id === activeDetailId);
+        if (!item) return;
+        const author = document.getElementById('comment-author').value.trim();
+        const text = document.getElementById('comment-body').value.trim();
+        if (!author || !text) return;
+        item.comments = item.comments || [];
+        item.comments.push({ author, date: 'Just now', text });
+        saveEntries();
+        renderComments(item);
+        document.getElementById('comment-form').reset();
+      });
+
+      // Owner-Only Media Studio
+      const ownerModal = document.getElementById('owner-studio-modal');
+      const ownerLockScreen = document.getElementById('owner-lock-screen');
+      const ownerUnlockedPanel = document.getElementById('owner-unlocked-panel');
+      const ownerTargetSelect = document.getElementById('owner-target-card');
+      const ownerNewFields = document.getElementById('owner-new-entry-fields');
+      const ownerStatusPill = document.getElementById('owner-status-pill');
+
+      function syncOwnerUI() {
+        ownerLockScreen.classList.toggle('hidden', isOwnerUnlocked);
+        ownerUnlockedPanel.classList.toggle('hidden', !isOwnerUnlocked);
+        ownerStatusPill.innerHTML = isOwnerUnlocked
+          ? `<span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock_open</span><span data-design-text-token="label-sm">Owner Unlocked</span>`
+          : `<span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span><span data-design-text-token="label-sm">Visitor View</span>`;
+      }
+
+      function populateOwnerSelect(preselectId) {
+        ownerTargetSelect.innerHTML = `<option value="__new__">+ Add New Poster &amp; Unlisted Video Entry</option>`;
+        entries.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = `${item.categoryLabel}: ${item.title}`;
+          ownerTargetSelect.appendChild(opt);
+        });
+        if (preselectId) ownerTargetSelect.value = preselectId;
+        handleTargetChange();
+      }
+
+      function handleTargetChange() {
+        const val = ownerTargetSelect.value;
+        const isNew = val === '__new__';
+        ownerNewFields.classList.toggle('hidden', !isNew);
+        if (!isNew) {
+          const found = entries.find((e) => e.id === val);
+          document.getElementById('owner-poster-url').value = found ? found.poster : '';
+          document.getElementById('owner-youtube-url').value = found ? (found.youtubeUrl || '') : '';
+        } else {
+          document.getElementById('owner-poster-url').value = 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0';
+          document.getElementById('owner-youtube-url').value = '';
+        }
+      }
+
+      function openOwnerModal(preselectId) {
+        syncOwnerUI();
+        populateOwnerSelect(preselectId);
+        ownerModal.showModal();
+      }
+
+      document.getElementById('open-owner-studio-btn').addEventListener('click', () => openOwnerModal());
+      document.getElementById('close-owner-modal-btn').addEventListener('click', () => ownerModal.close());
+      ownerTargetSelect.addEventListener('change', handleTargetChange);
+
+      document.getElementById('owner-unlock-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pin = document.getElementById('owner-pin-input').value.trim();
+        if (pin === '2026') {
+          isOwnerUnlocked = true;
+          try { localStorage.setItem('atelier_folio_owner_unlocked', 'true'); } catch (err) {}
+          document.getElementById('owner-pin-error').classList.add('hidden');
+          document.getElementById('owner-pin-input').value = '';
+          syncOwnerUI();
+        } else {
+          document.getElementById('owner-pin-error').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('owner-lock-btn').addEventListener('click', () => {
+        isOwnerUnlocked = false;
+        try { localStorage.setItem('atelier_folio_owner_unlocked', 'false'); } catch (err) {}
+        syncOwnerUI();
+      });
+
+      document.getElementById('owner-poster-file').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('owner-poster-url').value = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('owner-media-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const target = ownerTargetSelect.value;
+        const poster = document.getElementById('owner-poster-url').value.trim() || 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0';
+        const yt = document.getElementById('owner-youtube-url').value.trim();
+
+        if (target === '__new__') {
+          const title = document.getElementById('owner-new-title').value.trim() || 'New Poster & Video Entry';
+          const section = document.getElementById('owner-new-section').value;
+          const period = document.getElementById('owner-new-period').value.trim() || 'Dec 2026';
+          const state = document.getElementById('owner-new-state').value;
+          const labelMap = { uni: 'Uni Project', personal: 'Personal Project', competitions: 'Competition', motorbike: 'Motorbike', archery: 'Archery' };
+          entries.unshift({
+            id: 'entry-' + Date.now(),
+            section,
+            categoryLabel: labelMap[section] || 'Project',
+            title,
+            period,
+            year: period.match(/\d{4}/)?.[0] || '2026',
+            state,
+            rating: 4.5,
+            rateNote: 'Added via Owner Media Access.',
+            poster,
+            youtubeUrl: yt,
+            describe: 'Poster and unlisted YouTube demonstration added by owner.',
+            problem: 'Initial prototype setup documented in video.',
+            solution: 'Verified solution and uploaded poster.',
+            comments: []
+          });
+        } else {
+          const item = entries.find((x) => x.id === target);
+          if (item) {
+            item.poster = poster;
+            item.youtubeUrl = yt;
+          }
+        }
+        saveEntries();
+        applyFilters();
+        ownerModal.close();
+      });
+
+      syncOwnerUI();
+      applyFilters();
+
+      // Scroll-linked color animation & section theme tracking
+      const siteHeader = document.getElementById('site-header');
+      const activeBandLabel = document.getElementById('active-band-label');
+      const scrollProgressBar = document.getElementById('scroll-progress-bar');
+      const bands = document.querySelectorAll('[data-band-theme]');
+
+      const themeStyles = {
+        cream: { bar: 'bg-secondary', header: 'bg-surface border-outline-variant' },
+        navy: { bar: 'bg-primary', header: 'bg-surface border-primary' },
+        lavender: { bar: 'bg-tertiary', header: 'bg-surface border-tertiary' },
+        cobalt: { bar: 'bg-secondary', header: 'bg-surface border-secondary' }
+      };
+
+      function activateBandTheme(band) {
+        const themeKey = band.getAttribute('data-band-theme') || 'cream';
+        const bandTitle = band.getAttribute('data-band-title') || 'Portfolio & Engineering Diary';
+        const bandId = band.getAttribute('id');
+        const style = themeStyles[themeKey] || themeStyles.cream;
+
+        if (activeBandLabel) activeBandLabel.textContent = bandTitle;
+        if (scrollProgressBar) {
+          scrollProgressBar.className = `h-full transition-colors duration-state-change ${style.bar}`;
+        }
+        if (siteHeader) {
+          siteHeader.className = `sticky top-0 z-30 border-b theme-band ${style.header}`;
+        }
+        document.querySelectorAll('.nav-band-link').forEach((link) => {
+          const isMatch = link.getAttribute('data-nav-band') === bandId;
+          link.classList.toggle('text-secondary', isMatch);
+          link.classList.toggle('underline', isMatch);
+          link.classList.toggle('underline-offset-4', isMatch);
+        });
+      }
+
+      if ('IntersectionObserver' in window && bands.length > 0) {
+        const observer = new IntersectionObserver((entriesList) => {
+          entriesList.forEach((entry) => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.3) {
+              activateBandTheme(entry.target);
+            }
+          });
+        }, { threshold: [0.3, 0.55] });
+        bands.forEach((b) => observer.observe(b));
+      }
+
+      const heroSummaryCard = document.getElementById('hero-summary-card');
+      const heroBannerImg = document.getElementById('hero-banner-img');
+
+      document.querySelectorAll('.nav-band-link').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const targetId = link.getAttribute('data-nav-band') || (link.getAttribute('href') || '').replace('#', '');
+          const targetBand = document.getElementById(targetId);
+          if (!targetBand) return;
+          e.preventDefault();
+
+          if (targetBand.classList.contains('hidden')) {
+            currentSectionFilter = 'all';
+            document.querySelectorAll('.filter-section-btn').forEach((b) => {
+              const active = b.getAttribute('data-filter-section') === 'all';
+              b.setAttribute('aria-pressed', active ? 'true' : 'false');
+              b.className = active
+                ? 'filter-section-btn px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change'
+                : 'filter-section-btn px-4 py-1.5 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg transition-colors duration-state-change';
+            });
+            applyFilters();
+          }
+
+          activateBandTheme(targetBand);
+          const headerOffset = siteHeader ? siteHeader.offsetHeight + 8 : 72;
+          const top = Math.max(0, targetBand.getBoundingClientRect().top + window.scrollY - headerOffset);
+          window.scrollTo({ top, behavior: 'smooth' });
+        });
+      });
+
+      window.addEventListener('scroll', () => {
+        if (heroSummaryCard) {
+          const floatUp = Math.min(40, Math.round(window.scrollY * 0.16));
+          heroSummaryCard.style.transform = `translateY(-${floatUp}px)`;
+        }
+        if (heroBannerImg) {
+          const driftDown = Math.min(24, Math.round(window.scrollY * 0.08));
+          heroBannerImg.style.transform = `translateY(${driftDown}px)`;
+        }
+        if (!scrollProgressBar) return;
+        const doc = document.documentElement;
+        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(8, Math.round((window.scrollY / maxScroll) * 100)));
+        scrollProgressBar.style.width = `${pct}%`;
+      }, { passive: true });
+    })();
+  </script>
+
+
+</body></html>

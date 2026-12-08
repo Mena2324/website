@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Folio — Portfolio & Engineering Diary",
+  "description": "A living engineering portfolio and personal diary featuring multi-band visual themes, project modals with unlisted YouTube demos, visitor comments, and an owner-only media studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1023 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFolio } from '../context/FolioContext';
+import {
+  getStateBadgeClass,
+  HERO_BANNER_IMAGE,
+  parseYouTubeId,
+  PIXEL_ART_COMPANIONS,
+} from '../data/initialEntries';
+import type { BandTheme, FilterSection, FolioEntry, SectionId } from '../types/folio';
+import {
+  BAND_PALETTES,
+  interpolateBandPalette,
+  lerpHex,
+  type BandPalette,
+} from '../utils/scrollColor';
+import { DetailModal } from './DetailModal';
+import { OwnerStudioModal } from './OwnerStudioModal';
+import { PixelSprite } from './PixelSprite';
+import { PWAInstallButton } from './PWAInstallButton';
+import { ResilientImage } from './ResilientImage';
+import { StarRating } from './StarRating';
+
+function entryMatchesSkill(entry: FolioEntry, skill: string): boolean {
+  const haystack = `${entry.title} ${entry.rateNote} ${entry.describe} ${entry.problem} ${entry.solution} ${entry.categoryLabel}`.toLowerCase();
+  const normalized = skill.trim().toLowerCase();
+  if (!normalized) return true;
+  if (haystack.includes(normalized)) return true;
+  const tokens = normalized
+    .split(/[\s/&,+·-]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+  if (tokens.length === 0) return true;
+  return tokens.some((token) => haystack.includes(token));
+}
+
+function ProjectCard({
+  item,
+  isHorizontal,
+  onSelect,
+}: {
+  item: FolioEntry;
+  isHorizontal?: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const hasYt = Boolean(parseYouTubeId(item.youtubeUrl));
+
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(item.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(item.id);
+        }
+      }}
+      className={`${
+        isHorizontal ? 'min-w-[320px] w-[360px] shrink-0 snap-start' : 'h-full'
+      } bg-surface-card border border-outline-variant hover:border-secondary rounded-md overflow-hidden flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors`}
+    >
+      <div className="relative bg-surface-container">
+        <ResilientImage
+          src={item.poster}
+          alt={`${item.title} poster`}
+          fallbackLabel={item.title}
+          className="w-full h-40 object-cover"
+        />
+        {hasYt && (
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              smart_display
+            </span>
+            <span>Video</span>
+          </span>
+        )}
+      </div>
+
+      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-title text-title-md text-on-surface">{item.title}</h3>
+              <p className="font-label text-label-sm text-on-surface-variant tabular-nums">{item.period}</p>
+            </div>
+            <span
+              className={`px-2.5 py-0.5 rounded-full font-label text-label-sm shrink-0 ${getStateBadgeClass(item.state)}`}
+            >
+              {item.state}
+            </span>
+          </div>
+          <p className="font-body text-body-md text-on-surface-variant text-pretty">{item.rateNote}</p>
+        </div>
+
+        <div className="pt-2 border-t border-outline-variant flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 text-secondary">
+            <StarRating rating={item.rating} />
+            <span className="font-label text-label-sm text-on-surface ml-1 tabular-nums">
+              {item.rating.toFixed(1)}/5
+            </span>
+          </div>
+          <span className="font-label text-label-sm text-secondary whitespace-nowrap">Open modal →</span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function PortfolioView() {
+  const { entries, skills, isOwnerUnlocked, setActiveView } = useFolio();
+
+  const [sectionFilter, setSectionFilter] = useState<FilterSection>('all');
+  const [stateFilter, setStateFilter] = useState<string>('all');
+  const [periodFilter, setPeriodFilter] = useState<string>('all');
+  const [ratingFilter, setRatingFilter] = useState<number>(0);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
+
+  const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
+  const [ownerModalOpen, setOwnerModalOpen] = useState(false);
+  const [ownerPreselectId, setOwnerPreselectId] = useState<string | null>(null);
+
+  const [activeBand, setActiveBand] = useState<{ theme: BandTheme; title: string }>({
+    theme: 'cream',
+    title: 'Overview · Warm Cream',
+  });
+  const [scrollPalette, setScrollPalette] = useState<BandPalette>(BAND_PALETTES.cream);
+  const [scrollPct, setScrollPct] = useState<number>(12);
+  const [heroFloatOffset, setHeroFloatOffset] = useState<number>(0);
+  const [heroImgDrift, setHeroImgDrift] = useState<number>(0);
+
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return entries.filter((item) => {
+      if (sectionFilter !== 'all') {
+        if (sectionFilter === 'experience' && item.section !== 'motorbike' && item.section !== 'archery') {
+          return false;
+        }
+        if (sectionFilter !== 'experience' && item.section !== sectionFilter) {
+          return false;
+        }
+      }
+      if (stateFilter !== 'all' && item.state !== stateFilter) return false;
+      if (periodFilter !== 'all' && !item.period.includes(periodFilter)) return false;
+      if (item.rating < ratingFilter) return false;
+      if (selectedSkill && !entryMatchesSkill(item, selectedSkill)) return false;
+      if (q && !`${item.title} ${item.rateNote} ${item.describe}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [entries, sectionFilter, stateFilter, periodFilter, ratingFilter, selectedSkill, searchQuery]);
+
+  const buckets = useMemo(() => {
+    return {
+      uni: filteredEntries.filter((e) => e.section === 'uni'),
+      personal: filteredEntries.filter((e) => e.section === 'personal'),
+      competitions: filteredEntries.filter((e) => e.section === 'competitions'),
+      motorbike: filteredEntries.filter((e) => e.section === 'motorbike'),
+      archery: filteredEntries.filter((e) => e.section === 'archery'),
+    };
+  }, [filteredEntries]);
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let rafId = 0;
+
+    const computeScrollLinkedState = () => {
+      const y = window.scrollY;
+      if (!prefersReducedMotion) {
+        setHeroFloatOffset(Math.min(40, Math.round(y * 0.16)));
+        setHeroImgDrift(Math.min(24, Math.round(y * 0.08)));
+      }
+
+      const doc = document.documentElement;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(8, Math.round((y / maxScroll) * 100)));
+      setScrollPct(pct);
+
+      const bandEls = Array.from(document.querySelectorAll<HTMLElement>('[data-band-theme]'));
+      if (bandEls.length === 0) return;
+
+      const viewportFocalY = y + window.innerHeight * 0.42;
+
+      const bands = bandEls.map((el) => {
+        const rect = el.getBoundingClientRect();
+        const top = rect.top + y;
+        const height = rect.height;
+        const theme = (el.getAttribute('data-band-theme') as BandTheme) || 'cream';
+        const title = el.getAttribute('data-band-title') || 'Portfolio & Engineering Diary';
+        return { top, bottom: top + height, height, theme, title };
+      });
+
+      // Determine active band title for header label
+      let currentIdx = 0;
+      for (let i = 0; i < bands.length; i++) {
+        if (viewportFocalY >= bands[i].top) {
+          currentIdx = i;
+        }
+      }
+      const active = bands[currentIdx];
+      setActiveBand((prev) =>
+        prev.theme === active.theme && prev.title === active.title
+          ? prev
+          : { theme: active.theme, title: active.title },
+      );
+
+      if (prefersReducedMotion || bands.length === 1) {
+        setScrollPalette(BAND_PALETTES[active.theme]);
+        return;
+      }
+
+      // Smoothly interpolate across the boundary zones between consecutive bands
+      let palette: BandPalette = BAND_PALETTES[bands[0].theme];
+      if (viewportFocalY <= bands[0].bottom - Math.min(220, bands[0].height * 0.35)) {
+        palette = BAND_PALETTES[bands[0].theme];
+      } else {
+        let matched = false;
+        for (let i = 0; i < bands.length - 1; i++) {
+          const curr = bands[i];
+          const next = bands[i + 1];
+          const transitionStart = curr.bottom - Math.min(240, curr.height * 0.35);
+          const transitionEnd = next.top + Math.min(240, next.height * 0.35);
+
+          if (viewportFocalY >= transitionStart && viewportFocalY <= transitionEnd) {
+            const span = Math.max(1, transitionEnd - transitionStart);
+            const t = (viewportFocalY - transitionStart) / span;
+            palette = interpolateBandPalette(curr.theme, next.theme, t);
+            matched = true;
+            break;
+          }
+          if (viewportFocalY > transitionEnd && i + 1 === bands.length - 1) {
+            palette = BAND_PALETTES[next.theme];
+            matched = true;
+            break;
+          }
+          if (
+            viewportFocalY > transitionEnd &&
+            viewportFocalY < next.bottom - Math.min(240, next.height * 0.35)
+          ) {
+            palette = BAND_PALETTES[next.theme];
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) {
+          palette = BAND_PALETTES[bands[bands.length - 1].theme];
+        }
+      }
+      setScrollPalette(palette);
+    };
+
+    const onScrollOrResize = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(computeScrollLinkedState);
+    };
+
+    computeScrollLinkedState();
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [sectionFilter, filteredEntries.length]);
+
+  const scrollToSection = (id: string) => {
+    if (sectionFilter !== 'all') {
+      setSectionFilter('all');
+    }
+    requestAnimationFrame(() => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      const offset = headerRef.current ? headerRef.current.offsetHeight + 8 : 72;
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+      window.scrollTo({ top, behavior: 'smooth' });
+    });
+  };
+
+  const activeEntry = useMemo(
+    () => entries.find((e) => e.id === activeDetailId) || null,
+    [entries, activeDetailId],
+  );
+
+  const sectionButtons: { id: FilterSection; label: string }[] = [
+    { id: 'all', label: 'All Sections' },
+    { id: 'uni', label: 'Uni Projects' },
+    { id: 'personal', label: 'Personal Projects' },
+    { id: 'competitions', label: 'Competitions' },
+    { id: 'experience', label: 'Personal Experience' },
+  ];
+
+  const handleSkillClick = (skill: string) => {
+    setSelectedSkill((prev) => (prev === skill ? null : skill));
+  };
+
+  const headerBgTint = lerpHex('#FCF9EC', scrollPalette.bg, 0.08);
+
+  return (
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ backgroundColor: scrollPalette.bg, color: scrollPalette.ink }}
+    >
+      {/* Top Utility Bar */}
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-30 border-b backdrop-blur-sm"
+        style={{ backgroundColor: headerBgTint, borderColor: scrollPalette.accent }}
+      >
+        <div className="max-w-7xl mx-auto px-page-margin py-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  auto_stories
+                </span>
+              </div>
+              <div>
+                <span className="font-headline text-headline-md text-on-surface block whitespace-nowrap">
+                  MENATALLA ZAKY
+                </span>
+                <span className="font-label text-label-sm text-on-surface-variant block whitespace-nowrap">
+                  {activeBand.title}
+                </span>
+              </div>
+            </div>
+
+            {/* Pixel Art Motion Stage on the right of the logo section */}
+            <div
+              className="flex items-center gap-1.5 sm:pl-3 sm:ml-1 sm:border-l border-outline-variant shrink-0"
+              aria-label="Animated pixel companions"
+            >
+              {(
+                [
+                  { key: 'uni', target: 'uni-projects', label: 'Uni Study Mode' },
+                  { key: 'personal', target: 'personal-projects', label: 'Soldering Bench' },
+                  { key: 'competitions', target: 'competitions', label: 'Award Stage' },
+                  { key: 'motorbike', target: 'personal-experience', label: 'Keeway Cruiser' },
+                  { key: 'archery', target: 'personal-experience', label: 'Recurve Range' },
+                ] as { key: SectionId; target: string; label: string }[]
+              ).map((sprite, idx) => {
+                const isActive =
+                  (activeBand.theme === 'navy' && sprite.key === 'uni') ||
+                  (activeBand.theme === 'lavender' && sprite.key === 'personal') ||
+                  (activeBand.theme === 'cobalt' && sprite.key === 'competitions') ||
+                  (activeBand.theme === 'cream' && sprite.key === 'uni' && idx === 0);
+                return (
+                  <button
+                    key={sprite.key}
+                    type="button"
+                    onClick={() => scrollToSection(sprite.target)}
+                    title={`${sprite.label} — Jump to section`}
+                    aria-label={`${sprite.label} — Jump to section`}
+                    className={`inline-flex w-8 h-8 sm:w-10 sm:h-10 rounded overflow-hidden border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
+                      isActive
+                        ? 'border-secondary ring-1 ring-secondary/50 bg-tertiary-container'
+                        : 'border-outline-variant bg-surface-card hover:border-secondary'
+                    }`}
+                  >
+                    <PixelSprite companionKey={sprite.key} compact className="w-full h-full" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm whitespace-nowrap">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                {isOwnerUnlocked ? 'lock_open' : 'lock'}
+              </span>
+              <span>{isOwnerUnlocked ? 'Owner Unlocked' : 'Visitor View'}</span>
+            </span>
+
+            <PWAInstallButton />
+
+            {isOwnerUnlocked && (
+              <button
+                type="button"
+                onClick={() => setActiveView('admin')}
+                className="hidden md:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg whitespace-nowrap transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  dashboard
+                </span>
+                <span>Admin Dashboard</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setOwnerPreselectId(null);
+                setOwnerModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary whitespace-nowrap transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                video_library
+              </span>
+              <span className="font-label text-label-lg">Owner Media Access</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Scroll-linked color progress bar */}
+        <div className="w-full h-1.5 bg-surface-container">
+          <div
+            className="h-full"
+            style={{
+              width: `${scrollPct}%`,
+              background: `linear-gradient(90deg, ${BAND_PALETTES.cream.accent}, ${scrollPalette.accent})`,
+            }}
+          />
+        </div>
+      </header>
+
+      <main className="flex-1 w-full flex flex-col">
+        {/* BAND 0: FULL-WIDTH HERO IMAGE + FLOATING SUMMARY + FILTER BAR (Warm Cream Theme) */}
+        <div
+          id="band-hero"
+          data-band-theme="cream"
+          data-band-title="Overview · Warm Cream"
+          className="w-full text-on-surface pb-10 lg:pb-14"
+        >
+          {/* Full-Width Top Hero Picture */}
+          <section aria-label="Picture of Me and My Works" className="w-full relative overflow-hidden bg-primary">
+            <ResilientImage
+              src={HERO_BANNER_IMAGE}
+              alt="Me working at my engineering desk with robotics prototypes and notebooks"
+              fallbackLabel="MENATALLA ZAKY Engineering Workbench"
+              style={{ transform: `translateY(${heroImgDrift}px)` }}
+              className="w-full h-[380px] sm:h-[460px] lg:h-[540px] object-cover object-center transition-transform duration-300 ease-out"
+            />
+          </section>
+
+          {/* Floating Summary Card */}
+          <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-8">
+            <section
+              id="hero-summary-card"
+              aria-label="Introduction and University Details"
+              style={{ transform: `translateY(-${heroFloatOffset}px)` }}
+              className="relative z-10 -mt-16 lg:-mt-24 rounded-lg border border-outline-variant bg-surface-card p-6 lg:p-8 shadow-xl transition-transform duration-300 ease-out"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-7 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm">
+                      Class of 2026
+                    </span>
+                    <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
+                      Portfolio &amp; Engineering Diary
+                    </span>
+                  </div>
+
+                  <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">
+                    Picture of Me &amp; My Works
+                  </h1>
+
+                  <p className="font-body text-body-md text-on-surface-variant text-pretty">
+                    B.Eng. Mechatronics &amp; Embedded Systems — Faculty of Engineering. A living archive of autonomous
+                    robotics, FPGA signal processing, late-night prototypes, competitions, and life outside the lab.
+                  </p>
+
+                  {/* Skills Buttons in Summary */}
+                  <div className="pt-2 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">
+                        Core Skills
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {selectedSkill && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSkill(null)}
+                            className="font-label text-label-sm text-secondary hover:underline"
+                          >
+                            Clear skill filter ({selectedSkill})
+                          </button>
+                        )}
+                        {isOwnerUnlocked && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveView('admin')}
+                            className="inline-flex items-center gap-1 font-label text-label-sm text-secondary hover:underline"
+                          >
+                            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                              edit
+                            </span>
+                            <span>Edit skills</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {skills.length === 0 ? (
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        No skills listed yet. Add skills from the Admin Dashboard.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by skill">
+                        {skills.map((skill) => {
+                          const isActive = selectedSkill === skill;
+                          return (
+                            <button
+                              key={skill}
+                              type="button"
+                              aria-pressed={isActive}
+                              onClick={() => handleSkillClick(skill)}
+                              className={`px-3 py-1.5 rounded border font-label text-label-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
+                                isActive
+                                  ? 'bg-primary text-on-primary border-primary'
+                                  : 'bg-surface-container-low text-on-surface border-outline-variant hover:bg-tertiary-container hover:border-secondary'
+                              }`}
+                            >
+                              {skill}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center gap-4">
+                    <a
+                      href="mailto:alex.maker@uni-engineering.edu"
+                      className="font-label text-label-lg text-secondary hover:underline"
+                    >
+                      alex.maker@uni-engineering.edu
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('uni-projects')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
+                    >
+                      <span>Explore Works</span>
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        arrow_downward
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 lg:pt-0 lg:border-l lg:border-outline-variant lg:pl-6">
+                  <div className="p-3.5 rounded bg-surface-container-low border border-outline-variant">
+                    <span className="font-label text-label-sm text-on-surface-variant block">Focus</span>
+                    <span className="font-title text-title-md text-on-surface">Robotics &amp; Firmware</span>
+                  </div>
+                  <div className="p-3.5 rounded bg-surface-container-low border border-outline-variant">
+                    <span className="font-label text-label-sm text-on-surface-variant block">Diary Entries</span>
+                    <span className="font-title text-title-md text-on-surface tabular-nums">
+                      {entries.length} Logged Works
+                    </span>
+                  </div>
+                  <div className="sm:col-span-2 p-3.5 rounded bg-tertiary-container border border-outline-variant flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-label text-label-sm text-on-tertiary-container block">
+                        University &amp; Lab
+                      </span>
+                      <span className="font-title text-title-md text-on-tertiary-container">
+                        Faculty of Engineering · Mechatronics Lab
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('filters-bar')}
+                      aria-label="Scroll to filters"
+                      className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-card text-secondary hover:bg-secondary hover:text-on-secondary transition-colors shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        arrow_downward
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* FILTER BAR */}
+            <section
+              id="filters-bar"
+              aria-label="Filter projects and diary entries"
+              className="p-5 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Category filter">
+                  {sectionButtons.map((btn) => {
+                    const active = sectionFilter === btn.id;
+                    return (
+                      <button
+                        key={btn.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSectionFilter(btn.id)}
+                        className={`px-4 py-1.5 rounded-full font-label text-label-lg whitespace-nowrap transition-colors ${
+                          active
+                            ? 'bg-primary text-on-primary'
+                            : 'border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container'
+                        }`}
+                      >
+                        {btn.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    aria-label="Filter by state"
+                    value={stateFilter}
+                    onChange={(e) => setStateFilter(e.target.value)}
+                    className="rounded border border-outline-variant bg-surface text-on-surface font-label text-label-lg py-1.5 pl-3 pr-8 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  >
+                    <option value="all">All States</option>
+                    <option value="Completed">Completed</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Awarded">Awarded</option>
+                    <option value="Logged">Logged</option>
+                  </select>
+
+                  <select
+                    aria-label="Filter by period"
+                    value={periodFilter}
+                    onChange={(e) => setPeriodFilter(e.target.value)}
+                    className="rounded border border-outline-variant bg-surface text-on-surface font-label text-label-lg py-1.5 pl-3 pr-8 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  >
+                    <option value="all">All Periods</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                  </select>
+
+                  <select
+                    aria-label="Filter by minimum star rating"
+                    value={ratingFilter}
+                    onChange={(e) => setRatingFilter(parseFloat(e.target.value || '0'))}
+                    className="rounded border border-outline-variant bg-surface text-on-surface font-label text-label-lg py-1.5 pl-3 pr-8 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  >
+                    <option value={0}>All Ratings</option>
+                    <option value={4.5}>4.5+ Stars</option>
+                    <option value={4.0}>4.0+ Stars</option>
+                  </select>
+
+                  <div className="relative">
+                    <span
+                      className="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      search
+                    </span>
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search title or note..."
+                      className="rounded border border-outline-variant bg-surface text-on-surface placeholder:text-on-surface-variant font-body text-body-md pl-9 pr-3 py-1.5 w-48 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {selectedSkill && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                  <span className="font-label text-label-sm text-secondary">
+                    Showing entries matching skill: <strong>{selectedSkill}</strong> ({filteredEntries.length} matched)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSkill(null)}
+                    className="px-3 py-1 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-sm"
+                  >
+                    Reset Skill Filter
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+
+        {/* Smooth Scroll-Linked Spacer */}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+
+        {/* BAND 1: UNI PROJECTS (Midnight Navy Theme) */}
+        {(sectionFilter === 'all' || sectionFilter === 'uni') && (
+          <section
+            id="uni-projects"
+            data-band-theme="navy"
+            data-band-title="Uni Projects · Midnight Navy"
+            className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
+            style={{ color: scrollPalette.ink }}
+          >
+            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+              <div
+                className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                style={{ borderColor: scrollPalette.border }}
+              >
+                <div>
+                  <span
+                    className="font-label text-label-sm uppercase tracking-wider block"
+                    style={{ color: scrollPalette.kicker }}
+                  >
+                    01 · Academic Builds
+                  </span>
+                  <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                    Uni Projects
+                  </h2>
+                </div>
+                <span
+                  className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                  style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                >
+                  {buckets.uni.length} {buckets.uni.length === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+
+              <div className="flex flex-col lg:flex-row items-start gap-6">
+                <div className="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[560px] overflow-y-auto pl-4 pr-1 py-2">
+                  {buckets.uni.length === 0 ? (
+                    <div className="p-8 rounded-md border border-tertiary/40 bg-primary text-primary-container text-center">
+                      No university projects match your current filters.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                      {buckets.uni.map((item) => (
+                        <ProjectCard key={item.id} item={item} onSelect={setActiveDetailId} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <aside className="w-40 shrink-0 rounded-lg border border-tertiary bg-primary p-2 flex flex-col gap-1.5 self-end lg:self-start">
+                  <PixelSprite
+                    companionKey="uni"
+                    className="w-full aspect-square border border-tertiary/40 bg-surface"
+                  />
+                  <span className="font-label text-label-sm text-tertiary text-center block">
+                    {PIXEL_ART_COMPANIONS.uni.caption}
+                  </span>
+                </aside>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Smooth Scroll-Linked Spacer */}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+
+        {/* BAND 2: PERSONAL PROJECTS (Soft Lavender Theme) */}
+        {(sectionFilter === 'all' || sectionFilter === 'personal') && (
+          <section
+            id="personal-projects"
+            data-band-theme="lavender"
+            data-band-title="Personal Projects · Soft Lavender"
+            className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
+            style={{ color: scrollPalette.ink }}
+          >
+            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+              <div
+                className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                style={{ borderColor: scrollPalette.border }}
+              >
+                <div>
+                  <span
+                    className="font-label text-label-sm uppercase tracking-wider block"
+                    style={{ color: scrollPalette.kicker }}
+                  >
+                    02 · Independent Making
+                  </span>
+                  <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                    Personal Projects
+                  </h2>
+                </div>
+                <span
+                  className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                  style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                >
+                  {buckets.personal.length} {buckets.personal.length === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+
+              <div className="flex flex-col lg:flex-row items-start gap-6">
+                <div className="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[500px] overflow-y-auto pl-4 pr-1 py-2">
+                  {buckets.personal.length === 0 ? (
+                    <div className="p-8 rounded-md border border-primary/30 bg-tertiary-container text-on-tertiary-container text-center">
+                      No personal projects match your current filters.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                      {buckets.personal.map((item) => (
+                        <ProjectCard key={item.id} item={item} onSelect={setActiveDetailId} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <aside className="w-40 shrink-0 rounded-lg border border-primary bg-tertiary p-2 flex flex-col gap-1.5 self-end lg:self-start">
+                  <PixelSprite
+                    companionKey="personal"
+                    className="w-full aspect-square border border-primary/30 bg-surface"
+                  />
+                  <span className="font-label text-label-sm text-on-tertiary text-center block">
+                    {PIXEL_ART_COMPANIONS.personal.caption}
+                  </span>
+                </aside>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Smooth Scroll-Linked Spacer */}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+
+        {/* BAND 3: COMPETITIONS (Cobalt Blue Theme) */}
+        {(sectionFilter === 'all' || sectionFilter === 'competitions') && (
+          <section
+            id="competitions"
+            data-band-theme="cobalt"
+            data-band-title="Competitions · Cobalt Blue"
+            className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
+            style={{ color: scrollPalette.ink }}
+          >
+            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-6">
+              <div
+                className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                style={{ borderColor: scrollPalette.border }}
+              >
+                <div>
+                  <span
+                    className="font-label text-label-sm uppercase tracking-wider block"
+                    style={{ color: scrollPalette.kicker }}
+                  >
+                    03 · Arenas &amp; Hackathons
+                  </span>
+                  <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                    Competitions
+                  </h2>
+                </div>
+                <span
+                  className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                  style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                >
+                  {buckets.competitions.length} {buckets.competitions.length === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+
+              <div className="flex flex-col lg:flex-row items-start gap-6">
+                <div className="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[460px] overflow-y-auto pl-4 pr-1 py-2">
+                  {buckets.competitions.length === 0 ? (
+                    <div className="p-8 rounded-md border border-surface/40 bg-secondary text-secondary-container text-center">
+                      No competition entries match your current filters.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                      {buckets.competitions.map((item) => (
+                        <ProjectCard key={item.id} item={item} onSelect={setActiveDetailId} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <aside className="w-40 shrink-0 rounded-lg border border-surface bg-secondary p-2 flex flex-col gap-1.5 self-end lg:self-start">
+                  <PixelSprite
+                    companionKey="competitions"
+                    className="w-full aspect-square border border-surface/40 bg-surface"
+                  />
+                  <span className="font-label text-label-sm text-on-secondary text-center block">
+                    {PIXEL_ART_COMPANIONS.competitions.caption}
+                  </span>
+                </aside>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Smooth Scroll-Linked Spacer */}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+
+        {/* BAND 4: PERSONAL EXPERIENCE (Warm Cream Theme) */}
+        {(sectionFilter === 'all' || sectionFilter === 'experience') && (
+          <section
+            id="personal-experience"
+            data-band-theme="cream"
+            data-band-title="Personal Experience · Warm Cream"
+            className="w-full py-14 lg:py-20 min-h-[75vh] flex flex-col justify-center"
+            style={{ color: scrollPalette.ink }}
+          >
+            <div className="max-w-7xl mx-auto px-page-margin w-full flex flex-col gap-10">
+              <div
+                className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                style={{ borderColor: scrollPalette.border }}
+              >
+                <div>
+                  <span
+                    className="font-label text-label-sm uppercase tracking-wider block"
+                    style={{ color: scrollPalette.kicker }}
+                  >
+                    04 · Outside the Lab
+                  </span>
+                  <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                    Personal Experience
+                  </h2>
+                </div>
+                <span
+                  className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                  style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                >
+                  {buckets.motorbike.length + buckets.archery.length}{' '}
+                  {buckets.motorbike.length + buckets.archery.length === 1 ? 'entry' : 'entries'}
+                </span>
+              </div>
+
+              {/* Motorbike Horizontal Row + Right Pixel Art */}
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-4">
+                  <h3
+                    className="font-headline text-headline-md underline decoration-2 underline-offset-4"
+                    style={{ color: scrollPalette.ink, textDecorationColor: scrollPalette.kicker }}
+                  >
+                    Motorbike
+                  </h3>
+                  <span className="font-label text-label-sm" style={{ color: scrollPalette.kicker }}>
+                    Scroll horizontally →
+                  </span>
+                </div>
+                <div className="flex flex-col lg:flex-row items-start gap-6">
+                  <div className="flex-1 min-w-0 w-full folio-scroll-x flex gap-6 overflow-x-auto pb-4 snap-x">
+                    {buckets.motorbike.length === 0 ? (
+                      <div className="w-full p-8 rounded-md border border-outline-variant bg-surface-card text-on-surface-variant text-center">
+                        No motorbike logs match your current filters.
+                      </div>
+                    ) : (
+                      buckets.motorbike.map((item) => (
+                        <ProjectCard key={item.id} item={item} isHorizontal onSelect={setActiveDetailId} />
+                      ))
+                    )}
+                  </div>
+                  <aside className="w-40 shrink-0 rounded-lg border border-outline-variant bg-surface p-2 flex flex-col gap-1.5 self-end lg:self-start">
+                    <PixelSprite
+                      companionKey="motorbike"
+                      className="w-full aspect-square border border-outline-variant bg-surface-card"
+                    />
+                    <span className="font-label text-label-sm text-secondary text-center block">
+                      {PIXEL_ART_COMPANIONS.motorbike.caption}
+                    </span>
+                  </aside>
+                </div>
+              </div>
+
+              {/* Archery Horizontal Row + Right Pixel Art */}
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-4">
+                  <h3
+                    className="font-headline text-headline-md underline decoration-2 underline-offset-4"
+                    style={{ color: scrollPalette.ink, textDecorationColor: scrollPalette.kicker }}
+                  >
+                    Archery
+                  </h3>
+                  <span className="font-label text-label-sm" style={{ color: scrollPalette.kicker }}>
+                    Scroll horizontally →
+                  </span>
+                </div>
+                <div className="flex flex-col lg:flex-row items-start gap-6">
+                  <div className="flex-1 min-w-0 w-full folio-scroll-x flex gap-6 overflow-x-auto pb-4 snap-x">
+                    {buckets.archery.length === 0 ? (
+                      <div className="w-full p-8 rounded-md border border-outline-variant bg-surface-card text-on-surface-variant text-center">
+                        No archery logs match your current filters.
+                      </div>
+                    ) : (
+                      buckets.archery.map((item) => (
+                        <ProjectCard key={item.id} item={item} isHorizontal onSelect={setActiveDetailId} />
+                      ))
+                    )}
+                  </div>
+                  <aside className="w-40 shrink-0 rounded-lg border border-outline-variant bg-surface p-2 flex flex-col gap-1.5 self-end lg:self-start">
+                    <PixelSprite
+                      companionKey="archery"
+                      className="w-full aspect-square border border-outline-variant bg-surface-card"
+                    />
+                    <span className="font-label text-label-sm text-secondary text-center block">
+                      {PIXEL_ART_COMPANIONS.archery.caption}
+                    </span>
+                  </aside>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Friendly Personal Footer */}
+      <footer className="border-t border-outline-variant bg-surface-container-low mt-8">
+        <div className="max-w-7xl mx-auto px-page-margin py-8 flex flex-wrap items-center justify-between gap-4">
+          <p className="font-body text-body-md text-on-surface text-pretty">
+            Thanks so much for stopping by my little corner of the internet — I hope something here sparks an idea or
+            brings a smile to your day!
+          </p>
+          <p className="font-label text-label-sm text-secondary">
+            Wishing you a wonderful week ahead — feel free to leave a friendly note anytime.
+          </p>
+        </div>
+      </footer>
+
+      {/* Card Detail Modal */}
+      <DetailModal
+        entry={activeEntry}
+        onClose={() => setActiveDetailId(null)}
+        onOpenOwnerEdit={(entryId) => {
+          setOwnerPreselectId(entryId);
+          setOwnerModalOpen(true);
+        }}
+      />
+
+      {/* Owner Media Access Modal */}
+      <OwnerStudioModal
+        isOpen={ownerModalOpen}
+        preselectId={ownerPreselectId}
+        onClose={() => setOwnerModalOpen(false)}
+        onOpenFullDashboard={() => setActiveView('admin')}
+      />
+    </div>
+  );
+}

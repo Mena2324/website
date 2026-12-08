@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#00105B" />
+  <rect x="44" y="44" width="424" height="424" rx="64" fill="none" stroke="#C9B5E0" stroke-width="10" opacity="0.45" />
+  <rect x="76" y="76" width="360" height="360" rx="44" fill="#005A9C" opacity="0.35" />
+  <!-- Open Diary / Blueprint Emblem + MZ Monogram -->
+  <path
+    d="M124 176 L248 192 L248 344 L124 328 Z M264 192 L388 176 L388 328 L264 344 Z"
+    fill="#FCF9EC"
+    opacity="0.16"
+  />
+  <path
+    d="M124 176 L248 192 L248 344 L124 328 Z M264 192 L388 176 L388 328 L264 344 Z"
+    fill="none"
+    stroke="#FCF9EC"
+    stroke-width="14"
+    stroke-linejoin="round"
+  />
+  <text
+    x="256"
+    y="286"
+    text-anchor="middle"
+    font-family="Georgia, serif"
+    font-weight="700"
+    font-size="118"
+    letter-spacing="4"
+    fill="#FCF9EC"
+  >
+    MZ
+  </text>
+  <rect x="152" y="366" width="208" height="10" rx="5" fill="#C9B5E0" />
+</svg>

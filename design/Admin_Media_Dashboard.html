@@ -1,0 +1,803 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Media Dashboard — Atelier Folio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="065656cb6eef8a80===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#00105B',
+        'cobalt-blue': '#005A9C',
+        'soft-lavender': '#C9B5E0',
+        'warm-cream': '#FCF9EC',
+        'primary': '#00105B',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DEE0FF',
+        'on-primary-container': '#00105B',
+        'secondary': '#005A9C',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D2E4FF',
+        'on-secondary-container': '#001C37',
+        'tertiary': '#C9B5E0',
+        'on-tertiary': '#231436',
+        'tertiary-container': '#EDDCFF',
+        'on-tertiary-container': '#231436',
+        'surface': '#FCF9EC',
+        'on-surface': '#00105B',
+        'surface-container-low': '#F4F1E4',
+        'surface-container': '#ECE9DC',
+        'surface-container-high': '#E5E3D6',
+        'surface-card': '#FEFCF6',
+        'on-surface-variant': '#48473E',
+        'outline': '#79776D',
+        'outline-variant': '#C9C7BB',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'warning': '#8C5000',
+        'on-warning': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@600;700&amp;family=Red+Hat+Text:wght@400;500;600&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .folio-scroll-y::-webkit-scrollbar { width: 8px; }
+    .folio-scroll-y::-webkit-scrollbar-track { background: #ECE9DC; border-radius: 9999px; }
+    .folio-scroll-y::-webkit-scrollbar-thumb { background: #005A9C; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Shared Top Bar -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-page-margin py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_stories</span>
+          </div>
+          <div>
+            <span class="font-headline text-headline-md text-on-surface block" data-design-text-token="headline-md">Atelier Folio</span>
+            <span class="font-label text-label-sm text-on-surface-variant block" data-design-text-token="label-sm">Owner Admin · Posters &amp; Unlisted Videos</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="admin-auth-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified_user</span>
+            <span>Owner Access Active</span>
+          </span>
+
+          <button id="toggle-lock-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">lock</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Lock Admin</span>
+          </button>
+
+          <a href="../portfolio-diary/PortfolioAndDiary.html" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary hover:bg-secondary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Back to Portfolio</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-page-margin py-8 flex flex-col gap-8">
+
+      <!-- Page Heading + Summary Metrics -->
+      <section aria-label="Admin Overview" class="flex flex-col gap-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-primary pb-4">
+          <div>
+            <span class="font-label text-label-sm text-secondary uppercase tracking-wider block" data-design-text-token="label-sm">Owner-Only Media Studio</span>
+            <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface" data-design-text-token="display-lg">
+              Poster &amp; Unlisted Video Dashboard
+            </h1>
+            <p class="font-body text-body-md text-on-surface-variant mt-1 text-pretty" data-design-text-token="body-md">
+              Add new project posters or update existing cards with unlisted YouTube demonstration links. All other portfolio fields remain locked.
+            </p>
+          </div>
+          <button id="new-entry-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_photo_alternate</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">New Poster &amp; Video</span>
+          </button>
+        </div>
+
+        <!-- 4 Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Total Diary Entries</span>
+            <span id="stat-total" class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">16</span>
+          </div>
+          <div class="p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Posters Attached</span>
+            <span id="stat-posters" class="font-headline text-headline-lg text-secondary tabular-nums" data-design-text-token="headline-lg">16</span>
+          </div>
+          <div class="p-4 rounded-md border border-outline-variant bg-tertiary-container flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-tertiary-container" data-design-text-token="label-sm">Unlisted YouTube Linked</span>
+            <span id="stat-videos" class="font-headline text-headline-lg text-on-tertiary-container tabular-nums" data-design-text-token="headline-lg">5</span>
+          </div>
+          <div class="p-4 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Awaiting Video Link</span>
+            <span id="stat-missing" class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">11</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Locked Gate (shown only when locked) -->
+      <section id="admin-lock-gate" class="hidden p-8 rounded-lg border border-outline-variant bg-surface-card max-w-lg mx-auto w-full flex flex-col gap-4 text-center">
+        <div class="w-12 h-12 rounded-full bg-tertiary-container text-on-tertiary-container mx-auto flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock</span>
+        </div>
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Owner Access Locked</h2>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+          Enter your owner PIN to add or update posters and unlisted YouTube videos. (Demo PIN: <strong class="font-label">2026</strong>)
+        </p>
+        <form id="admin-unlock-form" class="flex items-center gap-3 mt-2">
+          <input id="admin-pin-input" type="password" required placeholder="Enter owner PIN" class="flex-1 rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary">
+          <button type="submit" class="px-5 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg">
+            <span data-design-text-token="label-lg">Unlock</span>
+          </button>
+        </form>
+        <p id="admin-pin-error" class="hidden font-label text-label-sm text-error">Incorrect PIN. Try 2026.</p>
+      </section>
+
+      <!-- Main Admin Workspace: 2 Horizontal Section Tabs + Active Section Content -->
+      <section id="admin-workspace" class="flex flex-col gap-6">
+
+        <!-- 2 Horizontal Section Tabs -->
+        <div role="tablist" aria-label="Media Studio Sections" class="grid grid-cols-2 gap-3 p-1.5 rounded-lg border border-outline-variant bg-surface-container">
+          <button id="tab-make-new" role="tab" type="button" aria-selected="true" aria-controls="section-make-new" class="flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_photo_alternate</span>
+            <span data-design-text-token="label-lg">Make New Media</span>
+          </button>
+          <button id="tab-update-media" role="tab" type="button" aria-selected="false" aria-controls="section-update-media" class="flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-surface-card text-on-surface hover:bg-tertiary-container font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_square</span>
+            <span data-design-text-token="label-lg">Update Media</span>
+          </button>
+        </div>
+
+        <!-- SECTION 1: MAKE NEW MEDIA -->
+        <section id="section-make-new" role="tabpanel" aria-labelledby="tab-make-new" class="rounded-lg border border-outline-variant bg-surface-card p-6 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+            <div>
+              <span class="font-label text-label-sm text-secondary uppercase tracking-wider block" data-design-text-token="label-sm">Section 01</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Make New Media</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm" data-design-text-token="label-sm">
+              Create New Entry
+            </span>
+          </div>
+
+          <form id="make-new-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 flex flex-col gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                  <label for="new-title" class="font-label text-label-lg text-on-surface block mb-1">Entry Title</label>
+                  <input id="new-title" type="text" required placeholder="e.g. Solar Telemetry Node" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary">
+                </div>
+                <div>
+                  <label for="new-section" class="font-label text-label-lg text-on-surface block mb-1">Section</label>
+                  <select id="new-section" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2">
+                    <option value="uni">Uni Projects</option>
+                    <option value="personal">Personal Projects</option>
+                    <option value="competitions">Competitions</option>
+                    <option value="motorbike">Motorbike</option>
+                    <option value="archery">Archery</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="new-period" class="font-label text-label-lg text-on-surface block mb-1">Period</label>
+                  <input id="new-period" type="text" placeholder="Dec 2026" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2">
+                </div>
+              </div>
+
+              <div>
+                <label for="new-poster-url" class="font-label text-label-lg text-on-surface block mb-1">Poster / Certificate Image</label>
+                <input id="new-poster-url" type="text" value="../../images/uni_autonomous_rover.jpg" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 mb-2">
+                <input id="new-poster-file" type="file" accept="image/*" class="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container">
+              </div>
+
+              <div>
+                <label for="new-description-input" class="font-label text-label-lg text-on-surface block mb-1">Description / Experience Note</label>
+                <textarea id="new-description-input" rows="4" placeholder="Write your experience, lessons learned, or context..." class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:border-secondary focus:ring-secondary"></textarea>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 flex flex-col gap-4">
+              <div>
+                <label for="new-youtube-url" class="font-label text-label-lg text-on-surface block mb-1">Unlisted YouTube Video URL</label>
+                <input id="new-youtube-url" type="url" placeholder="https://youtu.be/your-unlisted-video-id" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 mb-2 focus:border-secondary focus:ring-secondary">
+                <div id="new-video-preview" class="w-full aspect-video rounded-md border border-outline-variant bg-primary text-on-primary flex flex-col items-center justify-center p-4 text-center overflow-hidden">
+                  <span class="material-symbols-outlined text-[28px] mb-1" aria-hidden="true">smart_display</span>
+                  <p class="font-body text-body-md text-primary-container" data-design-text-token="body-md">Paste an unlisted YouTube link to preview</p>
+                </div>
+              </div>
+
+              <div id="new-save-toast" class="hidden p-3 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                <span>Created new poster, unlisted video &amp; experience entry.</span>
+              </div>
+
+              <div class="flex items-center justify-end pt-2">
+                <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg">Create New Media</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- SECTION 2: UPDATE MEDIA (Hidden until Update Media tab selected) -->
+        <section id="section-update-media" role="tabpanel" aria-labelledby="tab-update-media" class="hidden rounded-lg border border-outline-variant bg-surface-card p-6 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+            <div>
+              <span class="font-label text-label-sm text-secondary uppercase tracking-wider block" data-design-text-token="label-sm">Section 02</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Update Media</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Click Update Media on any card to open its poster, unlisted YouTube, and experience editor.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="inventory-section-filter" aria-label="Filter inventory by section" class="rounded border-outline-variant bg-surface text-on-surface font-label text-label-sm py-1.5 pl-3 pr-8">
+                <option value="all">All Sections</option>
+                <option value="uni">Uni Projects</option>
+                <option value="personal">Personal Projects</option>
+                <option value="competitions">Competitions</option>
+                <option value="motorbike">Motorbike</option>
+                <option value="archery">Archery</option>
+              </select>
+              <select id="inventory-video-filter" aria-label="Filter inventory by video status" class="rounded border-outline-variant bg-surface text-on-surface font-label text-label-sm py-1.5 pl-3 pr-8">
+                <option value="all">All Media</option>
+                <option value="has-video">Has Unlisted Video</option>
+                <option value="no-video">Missing Video</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Hidden-by-default Update Media Editor (Revealed ONLY when clicking "Update Media") -->
+          <div id="update-editor-panel" class="hidden rounded-lg border-2 border-secondary bg-surface p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+              <div>
+                <span class="font-label text-label-sm text-secondary block" data-design-text-token="label-sm">Updating Existing Entry</span>
+                <h3 id="update-editor-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Selected Card</h3>
+              </div>
+              <button id="close-update-editor-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                <span>Close</span>
+              </button>
+            </div>
+
+            <form id="admin-media-form" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-6 flex flex-col gap-3">
+                <div>
+                  <label for="poster-url-input" class="font-label text-label-lg text-on-surface block mb-1">Poster / Certificate Image</label>
+                  <input id="poster-url-input" type="text" class="w-full rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 mb-2">
+                  <input id="poster-file-input" type="file" accept="image/*" class="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm">
+                </div>
+                <div class="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
+                  <img id="live-poster-preview" src="https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0" alt="Live poster preview" class="w-full h-44 object-cover" data-stitch-original-src="b99a967c45d8140e===../../images/uni_autonomous_rover.jpg">
+                </div>
+              </div>
+
+              <div class="lg:col-span-6 flex flex-col gap-3">
+                <div>
+                  <label for="youtube-url-input" class="font-label text-label-lg text-on-surface block mb-1">Unlisted YouTube Video URL</label>
+                  <input id="youtube-url-input" type="url" placeholder="https://youtu.be/..." class="w-full rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 mb-2">
+                  <div id="live-video-preview" class="w-full aspect-video rounded-md border border-outline-variant bg-primary text-on-primary flex flex-col items-center justify-center p-4 text-center overflow-hidden"></div>
+                </div>
+                <div>
+                  <label for="media-description-input" class="font-label text-label-lg text-on-surface block mb-1">Description / Experience Note</label>
+                  <textarea id="media-description-input" rows="3" class="w-full rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"></textarea>
+                </div>
+                <div id="save-toast" class="hidden p-3 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                  <span>Updated poster, unlisted video &amp; experience note.</span>
+                </div>
+                <div class="flex items-center justify-end gap-3">
+                  <button type="submit" class="px-6 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg">
+                    <span data-design-text-token="label-lg">Save Update</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto folio-scroll-y pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Full-Width Row (12 cols): Visitor Responses & Cusdis Messages Inbox -->
+        <div class="lg:col-span-12 rounded-lg border border-outline-variant bg-surface-card p-6 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+            <div class="flex items-center gap-3">
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Visitor Responses &amp; Messages</h2>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Incoming Cusdis opinions and replies on your posters, videos, and diary entries.</p>
+              </div>
+              <span id="unread-messages-badge" class="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                4 unread
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="messages-filter" aria-label="Filter visitor messages" class="rounded border-outline-variant bg-surface text-on-surface font-label text-label-sm py-1.5 pl-3 pr-8">
+                <option value="all">All Messages</option>
+                <option value="unread">Unread Only</option>
+              </select>
+              <button id="mark-all-read-btn" type="button" class="px-3.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-sm transition-colors duration-state-change">
+                Mark all read
+              </button>
+            </div>
+          </div>
+
+          <div id="messages-inbox-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script data-stitch-original-script="b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||48045fea1b001957===../../images/uni_fpga_audio.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||48045fea1b001957===../../images/uni_fpga_audio.jpg|||48045fea1b001957===../../images/uni_fpga_audio.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||1bf844174dbc58aa===../../images/personal_diary_cli.jpg|||1bf844174dbc58aa===../../images/personal_diary_cli.jpg|||8575d22c85aa47bc===../../images/comp_robotics_cert.jpg|||8575d22c85aa47bc===../../images/comp_robotics_cert.jpg|||87dd1e7613d108cb===../../images/exp_motorbike_trip.jpg|||87dd1e7613d108cb===../../images/exp_motorbike_trip.jpg|||87dd1e7613d108cb===../../images/exp_motorbike_trip.jpg|||e0e6ff9cb7109c3d===../../images/exp_archery_range.jpg|||e0e6ff9cb7109c3d===../../images/exp_archery_range.jpg|||e0e6ff9cb7109c3d===../../images/exp_archery_range.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg|||b99a967c45d8140e===../../images/uni_autonomous_rover.jpg">
+    (function () {
+      const DEFAULT_ENTRIES = [
+        { id: 'uni-rover', section: 'uni', categoryLabel: 'Uni Project', title: 'Autonomous LiDAR Rover', period: 'Oct – Dec 2025', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0', youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ', describe: 'Four-wheeled SLAM rover built for the junior mechatronics capstone using ROS 2 and an STM32 motor controller.' },
+        { id: 'uni-fpga', section: 'uni', categoryLabel: 'Uni Project', title: 'FPGA Polyphonic Audio Synth', period: 'Jan – Mar 2026', state: 'In Progress', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrA1qvVZQKX-w6AdYOurIDkXOtAJ77ffqKukyL7fozRB8lkEx0h1xUqQFnayNMVXyWYYQ6UldZ6Vovbt24DndsEDYp7kp-4zmOgOfYgl1oeK7L_FWMHBAlnxVg0HiBP1WoEtpMDcak40KfhvRz-RM3WgZshr_QsuuW2IqtSndknuCMM68Di13xN3E_5qyoudVyRMgTCzh8FPHWXinFvzpw6AfV5qQqF_ElMYRGEgEj8-vFkP6077Wyve', youtubeUrl: 'https://youtu.be/ysz5S6PUM-U', describe: 'Verilog wavetable synthesizer running on an Artix-7 FPGA with hardware envelope generators.' },
+        { id: 'uni-arm', section: 'uni', categoryLabel: 'Uni Project', title: '6-DOF Kinematics Arm', period: 'Feb – May 2025', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0', youtubeUrl: '', describe: 'Desktop 3D-printed robotic arm with closed-loop stepper drivers for pick-and-place lab sorting.' },
+        { id: 'uni-bms', section: 'uni', categoryLabel: 'Uni Project', title: 'Smart 4S Battery Monitor', period: 'Sep – Nov 2024', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrA1qvVZQKX-w6AdYOurIDkXOtAJ77ffqKukyL7fozRB8lkEx0h1xUqQFnayNMVXyWYYQ6UldZ6Vovbt24DndsEDYp7kp-4zmOgOfYgl1oeK7L_FWMHBAlnxVg0HiBP1WoEtpMDcak40KfhvRz-RM3WgZshr_QsuuW2IqtSndknuCMM68Di13xN3E_5qyoudVyRMgTCzh8FPHWXinFvzpw6AfV5qQqF_ElMYRGEgEj8-vFkP6077Wyve', youtubeUrl: '', describe: 'CAN-bus battery management board tracking per-cell voltage, temperature, and state-of-charge.' },
+        { id: 'uni-vision', section: 'uni', categoryLabel: 'Uni Project', title: 'Edge Defect Inspector', period: 'Apr – Jun 2025', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrA1qvVZQKX-w6AdYOurIDkXOtAJ77ffqKukyL7fozRB8lkEx0h1xUqQFnayNMVXyWYYQ6UldZ6Vovbt24DndsEDYp7kp-4zmOgOfYgl1oeK7L_FWMHBAlnxVg0HiBP1WoEtpMDcak40KfhvRz-RM3WgZshr_QsuuW2IqtSndknuCMM68Di13xN3E_5qyoudVyRMgTCzh8FPHWXinFvzpw6AfV5qQqF_ElMYRGEgEj8-vFkP6077Wyve', youtubeUrl: '', describe: 'Jetson Orin Nano camera rig classifying PCB solder defects in real time on a mini conveyor.' },
+        { id: 'uni-wind', section: 'uni', categoryLabel: 'Uni Project', title: 'Micro Wind Tunnel Rig', period: 'Jan – Apr 2024', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0', youtubeUrl: '', describe: 'Benchtop subsonic wind tunnel with differential pressure sensors for airfoil lift/drag testing.' },
+        { id: 'pers-diary', section: 'personal', categoryLabel: 'Personal Project', title: 'Local-First Lab Notebook CLI', period: 'Feb 2026', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDqdg4yK6FiSR5x3WKoDaNMDqWrihLeD2zj_uBV3BOFZTSU6G1jPV192aQzmwoRgXM470jRt-_Ie6grGNWUhQgcsfxBMcJ3bx2W6mA7XHKHkYjgDSzjAHfBLZAlCA6KdANuvVmax04Dt4vyiXxD9o1svGn4OkWFgilF4rg2Cq28NpqFyE58Hvbmv2WvpvfYSgqKtkSgY7NslLvVqgDfYbKA11dqb2aeD52rD0Nc2pPQNfrsAUVKwbM9RU87cg', youtubeUrl: 'https://youtu.be/ysz5S6PUM-U', describe: 'Fast Rust CLI that logs hardware test runs, timestamps oscilloscope screenshots, and exports Markdown.' },
+        { id: 'pers-keeb', section: 'personal', categoryLabel: 'Personal Project', title: 'Split Ortho Mechanical Keyboard', period: 'Nov 2025', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDqdg4yK6FiSR5x3WKoDaNMDqWrihLeD2zj_uBV3BOFZTSU6G1jPV192aQzmwoRgXM470jRt-_Ie6grGNWUhQgcsfxBMcJ3bx2W6mA7XHKHkYjgDSzjAHfBLZAlCA6KdANuvVmax04Dt4vyiXxD9o1svGn4OkWFgilF4rg2Cq28NpqFyE58Hvbmv2WvpvfYSgqKtkSgY7NslLvVqgDfYbKA11dqb2aeD52rD0Nc2pPQNfrsAUVKwbM9RU87cg', youtubeUrl: '', describe: 'Wireless ZMK split keyboard with custom tenting pucks and low-profile tactile switches.' },
+        { id: 'comp-drone', section: 'competitions', categoryLabel: 'Competition', title: 'National Autonomous Drone Cup', period: 'Aug 2025', state: 'Awarded', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrBsne-3HZylv604C9cmOJqpd1lv8rYIXQ-ZYiezV1nuJRi62QmA9pyp1VAz8fuDZRG7mh6Fx-FeteAhjr1e2vCmxG7c6IoI6l_nooM63NDk2_5UWVjlFr351cL5dSPq28VO1ssB_ScHBhA8h6RK0tLvSVmtE8IxlY5RRUjtPdvCTD3vhxtZjly4uy1wD3kqmXqEToyzNwtO18xuutjv5SOMlgIBU-OA9caJd1wjDs28oTz1vdLt-1cwAZDQNw', youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ', describe: 'Custom 5-inch carbon quadcopter navigating color-coded indoor gates using optical flow and monocular vision.' },
+        { id: 'comp-hack', section: 'competitions', categoryLabel: 'Competition', title: 'GridFlex Energy Hackathon', period: 'Mar 2025', state: 'Awarded', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrBsne-3HZylv604C9cmOJqpd1lv8rYIXQ-ZYiezV1nuJRi62QmA9pyp1VAz8fuDZRG7mh6Fx-FeteAhjr1e2vCmxG7c6IoI6l_nooM63NDk2_5UWVjlFr351cL5dSPq28VO1ssB_ScHBhA8h6RK0tLvSVmtE8IxlY5RRUjtPdvCTD3vhxtZjly4uy1wD3kqmXqEToyzNwtO18xuutjv5SOMlgIBU-OA9caJd1wjDs28oTz1vdLt-1cwAZDQNw', youtubeUrl: '', describe: 'Smart relay node that shifts dorm mini-fridge compressor cycles away from peak tariff windows.' },
+        { id: 'exp-moto-1', section: 'motorbike', categoryLabel: 'Motorbike', title: 'Coastal Mountain Loop (320 km)', period: 'May 2026', state: 'Logged', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrADwQ9Qjtqabu0z_Fo391QP4XZiLgCbi8keWEiOna87kTV0gBWgLmpmJhd_QscZJnIkjdp4Yv3AlLALEXnPYDIfjINTvpSyktZFD66YG2LpPC59RzqjaRs0v9CneW8IqmAI7ZU-v9l_xHbTLjIjU3yaXyOLC7tzJgVzH_INo6VDI2jE4B729zLF7WQ-KPQCKsdirwZOCttUnzlg4f-SxpMV2nluC6oidKbRr99MGN9f-zSod8n-mFAMo1od3w', youtubeUrl: 'https://youtu.be/ysz5S6PUM-U', describe: 'Dawn-to-dusk solo ride along the coastal ridge road testing new touring tires and suspension preload.' },
+        { id: 'exp-moto-2', section: 'motorbike', categoryLabel: 'Motorbike', title: 'Valve Clearance & Carb Sync', period: 'Jan 2026', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrADwQ9Qjtqabu0z_Fo391QP4XZiLgCbi8keWEiOna87kTV0gBWgLmpmJhd_QscZJnIkjdp4Yv3AlLALEXnPYDIfjINTvpSyktZFD66YG2LpPC59RzqjaRs0v9CneW8IqmAI7ZU-v9l_xHbTLjIjU3yaXyOLC7tzJgVzH_INo6VDI2jE4B729zLF7WQ-KPQCKsdirwZOCttUnzlg4f-SxpMV2nluC6oidKbRr99MGN9f-zSod8n-mFAMo1od3w', youtubeUrl: '', describe: 'Weekend garage maintenance session checking intake/exhaust shims and balancing twin carbs.' },
+        { id: 'exp-moto-3', section: 'motorbike', categoryLabel: 'Motorbike', title: 'Rainy Night Commute Log', period: 'Nov 2025', state: 'Logged', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrADwQ9Qjtqabu0z_Fo391QP4XZiLgCbi8keWEiOna87kTV0gBWgLmpmJhd_QscZJnIkjdp4Yv3AlLALEXnPYDIfjINTvpSyktZFD66YG2LpPC59RzqjaRs0v9CneW8IqmAI7ZU-v9l_xHbTLjIjU3yaXyOLC7tzJgVzH_INo6VDI2jE4B729zLF7WQ-KPQCKsdirwZOCttUnzlg4f-SxpMV2nluC6oidKbRr99MGN9f-zSod8n-mFAMo1od3w', youtubeUrl: '', describe: 'Testing waterproof riding gear and auxiliary LED fog lights during heavy monsoon rain.' },
+        { id: 'exp-arch-1', section: 'archery', categoryLabel: 'Archery', title: '70m Outdoor Recurve Tuning', period: 'Apr 2026', state: 'Logged', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDKZn55ZkaeCIeX2exjICEEb0UvLc4DUQl42zl_rAEtBBZ7cwjIh5wWp1isye_9mlZXYx_LmVx1Cuueekcc2YWDfHh9Gh0x23yWPU1iMvrrnYYcziJ0goXntujpgYSwYLIhDbmXki8bJConELXU4prc9rs7yKpZnDzu2aR4uotbl-D8SfbdTFmx0RH4W-4304NdKdCPbhEacBd-zMCN9BtckkOf--PEZYO0Py7KT498KrrdLJFqXiA5kRAE', youtubeUrl: '', describe: 'Sunday morning bare-shaft tuning session dialing in plunger tension and brace height at 70 meters.' },
+        { id: 'exp-arch-2', section: 'archery', categoryLabel: 'Archery', title: 'Inter-Uni Indoor 18m Qualifier', period: 'Dec 2025', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDKZn55ZkaeCIeX2exjICEEb0UvLc4DUQl42zl_rAEtBBZ7cwjIh5wWp1isye_9mlZXYx_LmVx1Cuueekcc2YWDfHh9Gh0x23yWPU1iMvrrnYYcziJ0goXntujpgYSwYLIhDbmXki8bJConELXU4prc9rs7yKpZnDzu2aR4uotbl-D8SfbdTFmx0RH4W-4304NdKdCPbhEacBd-zMCN9BtckkOf--PEZYO0Py7KT498KrrdLJFqXiA5kRAE', youtubeUrl: '', describe: '60-arrow indoor qualification round under competition whistle timing.' },
+        { id: 'exp-arch-3', section: 'archery', categoryLabel: 'Archery', title: 'Custom Flemish String Build', period: 'Sep 2025', state: 'Completed', poster: 'https://lh3.googleusercontent.com/aida/ALJJyrDKZn55ZkaeCIeX2exjICEEb0UvLc4DUQl42zl_rAEtBBZ7cwjIh5wWp1isye_9mlZXYx_LmVx1Cuueekcc2YWDfHh9Gh0x23yWPU1iMvrrnYYcziJ0goXntujpgYSwYLIhDbmXki8bJConELXU4prc9rs7yKpZnDzu2aR4uotbl-D8SfbdTFmx0RH4W-4304NdKdCPbhEacBd-zMCN9BtckkOf--PEZYO0Py7KT498KrrdLJFqXiA5kRAE', youtubeUrl: '', describe: 'Hand-twisted 16-strand D97 bowstring with served center nocking points.' }
+      ];
+
+      let entries = DEFAULT_ENTRIES;
+      let isLocked = false;
+
+      try {
+        const saved = localStorage.getItem('atelier_folio_entries_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) entries = parsed;
+        }
+      } catch (e) {}
+
+      function saveEntries() {
+        try { localStorage.setItem('atelier_folio_entries_v1', JSON.stringify(entries)); } catch (e) {}
+      }
+
+      function parseYouTubeId(url) {
+        if (!url) return '';
+        const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+        return m ? m[1] : '';
+      }
+
+      let activeEditId = null;
+      const updatePanel = document.getElementById('update-editor-panel');
+      const updateTitle = document.getElementById('update-editor-title');
+      const posterInput = document.getElementById('poster-url-input');
+      const posterPreview = document.getElementById('live-poster-preview');
+      const ytInput = document.getElementById('youtube-url-input');
+      const ytPreview = document.getElementById('live-video-preview');
+      const descInput = document.getElementById('media-description-input');
+
+      const newYtInput = document.getElementById('new-youtube-url');
+      const newYtPreview = document.getElementById('new-video-preview');
+
+      function renderPreviewInto(el, url, emptyMsg) {
+        const id = parseYouTubeId(url);
+        if (id) {
+          el.innerHTML = `
+            <div class="w-full h-full flex flex-col items-center justify-center gap-2 p-4 bg-primary text-on-primary">
+              <div class="w-12 h-12 rounded-full bg-secondary text-on-secondary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[28px]" aria-hidden="true">play_arrow</span>
+              </div>
+              <span class="font-title text-title-md text-on-primary">Unlisted YouTube Linked</span>
+              <span class="font-label text-label-sm text-primary-container tabular-nums">Video ID: ${id}</span>
+              <a href="${url}" target="_blank" rel="noopener noreferrer" class="mt-1 px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm hover:bg-tertiary-container">
+                Open Unlisted Video ↗
+              </a>
+            </div>
+          `;
+        } else {
+          el.innerHTML = `<span class="material-symbols-outlined text-[28px] mb-1" aria-hidden="true">smart_display</span><p class="font-body text-body-md text-primary-container">${emptyMsg}</p>`;
+        }
+      }
+
+      function openUpdateEditor(itemId) {
+        const item = entries.find((e) => e.id === itemId);
+        if (!item) return;
+        activeEditId = itemId;
+        updateTitle.textContent = `${item.categoryLabel}: ${item.title}`;
+        posterInput.value = item.poster || '';
+        posterPreview.src = item.poster || 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0';
+        ytInput.value = item.youtubeUrl || '';
+        descInput.value = item.describe || '';
+        renderPreviewInto(ytPreview, item.youtubeUrl || '', 'Paste an unlisted YouTube link to preview');
+        updatePanel.classList.remove('hidden');
+        updatePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      document.getElementById('close-update-editor-btn').addEventListener('click', () => {
+        activeEditId = null;
+        updatePanel.classList.add('hidden');
+      });
+
+      function renderStatsAndInventory() {
+        const total = entries.length;
+        const withPosters = entries.filter((e) => Boolean(e.poster)).length;
+        const withVideos = entries.filter((e) => Boolean(parseYouTubeId(e.youtubeUrl))).length;
+        document.getElementById('stat-total').textContent = String(total);
+        document.getElementById('stat-posters').textContent = String(withPosters);
+        document.getElementById('stat-videos').textContent = String(withVideos);
+        document.getElementById('stat-missing').textContent = String(total - withVideos);
+
+        const secFilter = document.getElementById('inventory-section-filter').value;
+        const vidFilter = document.getElementById('inventory-video-filter').value;
+        const filtered = entries.filter((item) => {
+          if (secFilter !== 'all' && item.section !== secFilter) return false;
+          const hasVid = Boolean(parseYouTubeId(item.youtubeUrl));
+          if (vidFilter === 'has-video' && !hasVid) return false;
+          if (vidFilter === 'no-video' && hasVid) return false;
+          return true;
+        });
+
+        const list = document.getElementById('inventory-list');
+        list.innerHTML = '';
+        filtered.forEach((item) => {
+          const hasVid = Boolean(parseYouTubeId(item.youtubeUrl));
+          const row = document.createElement('div');
+          row.className = 'p-3.5 rounded-md border border-outline-variant bg-surface flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 hover:border-secondary transition-colors duration-state-change';
+          row.innerHTML = `
+            <div class="flex items-center gap-3.5 min-w-0">
+              <img src="${item.poster}" alt="${item.title} poster" class="w-20 h-14 rounded object-cover shrink-0 border border-outline-variant" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">${item.categoryLabel}</span>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">${item.period}</span>
+                </div>
+                <h3 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">${item.title}</h3>
+                <p class="font-body text-body-md text-on-surface-variant truncate" data-design-text-token="body-md">${item.describe || 'No experience description yet.'}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm ${hasVid ? 'bg-tertiary text-on-tertiary' : 'bg-surface-container text-on-surface-variant'}" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">${hasVid ? 'smart_display' : 'videocam_off'}</span>
+                <span>${hasVid ? 'Unlisted YT' : 'No Video'}</span>
+              </span>
+              <button type="button" class="edit-row-btn px-3 py-1.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-sm transition-colors duration-state-change">
+                Update Media
+              </button>
+            </div>
+          `;
+          row.querySelector('.edit-row-btn').addEventListener('click', () => openUpdateEditor(item.id));
+          list.appendChild(row);
+        });
+      }
+
+      posterInput.addEventListener('input', () => { posterPreview.src = posterInput.value.trim() || 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0'; });
+      ytInput.addEventListener('input', () => renderPreviewInto(ytPreview, ytInput.value.trim(), 'Paste an unlisted YouTube link to preview'));
+      newYtInput.addEventListener('input', () => renderPreviewInto(newYtPreview, newYtInput.value.trim(), 'Paste an unlisted YouTube link to preview'));
+
+      document.getElementById('poster-file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          posterInput.value = reader.result;
+          posterPreview.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('new-poster-file').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { document.getElementById('new-poster-url').value = reader.result; };
+        reader.readAsDataURL(file);
+      });
+
+      const tabMakeNew = document.getElementById('tab-make-new');
+      const tabUpdateMedia = document.getElementById('tab-update-media');
+      const sectionMakeNew = document.getElementById('section-make-new');
+      const sectionUpdateMedia = document.getElementById('section-update-media');
+
+      function switchAdminSection(activeTab) {
+        const isMakeNew = activeTab === 'make-new';
+        sectionMakeNew.classList.toggle('hidden', !isMakeNew);
+        sectionUpdateMedia.classList.toggle('hidden', isMakeNew);
+        tabMakeNew.setAttribute('aria-selected', String(isMakeNew));
+        tabUpdateMedia.setAttribute('aria-selected', String(!isMakeNew));
+
+        tabMakeNew.classList.toggle('bg-primary', isMakeNew);
+        tabMakeNew.classList.toggle('text-on-primary', isMakeNew);
+        tabMakeNew.classList.toggle('bg-surface-card', !isMakeNew);
+        tabMakeNew.classList.toggle('text-on-surface', !isMakeNew);
+        tabMakeNew.classList.toggle('hover:bg-tertiary-container', !isMakeNew);
+
+        tabUpdateMedia.classList.toggle('bg-primary', !isMakeNew);
+        tabUpdateMedia.classList.toggle('text-on-primary', !isMakeNew);
+        tabUpdateMedia.classList.toggle('bg-surface-card', isMakeNew);
+        tabUpdateMedia.classList.toggle('text-on-surface', isMakeNew);
+        tabUpdateMedia.classList.toggle('hover:bg-tertiary-container', isMakeNew);
+      }
+
+      tabMakeNew.addEventListener('click', () => switchAdminSection('make-new'));
+      tabUpdateMedia.addEventListener('click', () => switchAdminSection('update-media'));
+
+      document.getElementById('new-entry-btn').addEventListener('click', () => {
+        switchAdminSection('make-new');
+        sectionMakeNew.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('new-title').focus();
+      });
+
+      document.getElementById('make-new-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('new-title').value.trim() || 'New Poster & Video Entry';
+        const section = document.getElementById('new-section').value;
+        const period = document.getElementById('new-period').value.trim() || 'Dec 2026';
+        const poster = document.getElementById('new-poster-url').value.trim() || 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0';
+        const yt = newYtInput.value.trim();
+        const describe = document.getElementById('new-description-input').value.trim() || 'Poster and unlisted YouTube demonstration added by owner.';
+        const labelMap = { uni: 'Uni Project', personal: 'Personal Project', competitions: 'Competition', motorbike: 'Motorbike', archery: 'Archery' };
+
+        entries.unshift({
+          id: 'entry-' + Date.now(),
+          section,
+          categoryLabel: labelMap[section] || 'Project',
+          title,
+          period,
+          year: period.match(/\d{4}/)?.[0] || '2026',
+          state: 'Completed',
+          rating: 4.5,
+          rateNote: 'Added via Owner Media Dashboard.',
+          poster,
+          youtubeUrl: yt,
+          describe,
+          problem: 'Initial prototype setup documented in video.',
+          solution: 'Verified solution and uploaded poster.',
+          comments: []
+        });
+        saveEntries();
+        renderStatsAndInventory();
+        document.getElementById('make-new-form').reset();
+        renderPreviewInto(newYtPreview, '', 'Paste an unlisted YouTube link to preview');
+        const newToast = document.getElementById('new-save-toast');
+        newToast.classList.remove('hidden');
+        setTimeout(() => newToast.classList.add('hidden'), 2600);
+      });
+
+      document.getElementById('admin-media-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!activeEditId) return;
+        const item = entries.find((x) => x.id === activeEditId);
+        if (item) {
+          item.poster = posterInput.value.trim() || 'https://lh3.googleusercontent.com/aida/ALJJyrDrdkfHbbEwTxM5s9D3fN0bS6Jyg5hDKZJhYYAqpIFDMHdzU_yFEo9mPVPzal6T0Mrv8ME30AEIWK6dY93krqm6Dgxe8YYwBHyAcB58cS0eRWRdgs_5OX_gsolQgD1Cgwa5tGUXV6kwmWO-31hn9R4yCDpQzyL8sSl0rb43xxF2T0b3e2w2eNZEmEelhpJnFQC75KZJEh5uQS4tYn2SZIZa8EXBTLG-HPOe4lTvY-dlJhEhP9ERNOAgOstIuzR0';
+          item.youtubeUrl = ytInput.value.trim();
+          item.describe = descInput.value.trim() || item.describe;
+          saveEntries();
+        }
+        renderStatsAndInventory();
+        const toast = document.getElementById('save-toast');
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2600);
+      });
+
+      ['inventory-section-filter', 'inventory-video-filter'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', renderStatsAndInventory);
+      });
+
+      // Lock / Unlock Gate
+      const lockGate = document.getElementById('admin-lock-gate');
+      const workspace = document.getElementById('admin-workspace');
+      const toggleLockBtn = document.getElementById('toggle-lock-btn');
+      const authBadge = document.getElementById('admin-auth-badge');
+
+      function syncLockState() {
+        lockGate.classList.toggle('hidden', !isLocked);
+        workspace.classList.toggle('hidden', isLocked);
+        toggleLockBtn.classList.toggle('hidden', isLocked);
+        authBadge.innerHTML = isLocked
+          ? `<span class="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span><span>Locked</span>`
+          : `<span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified_user</span><span>Owner Access Active</span>`;
+      }
+
+      toggleLockBtn.addEventListener('click', () => {
+        isLocked = true;
+        syncLockState();
+      });
+
+      document.getElementById('admin-unlock-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (document.getElementById('admin-pin-input').value.trim() === '2026') {
+          isLocked = false;
+          document.getElementById('admin-pin-error').classList.add('hidden');
+          document.getElementById('admin-pin-input').value = '';
+          syncLockState();
+        } else {
+          document.getElementById('admin-pin-error').classList.remove('hidden');
+        }
+      });
+
+      function ensureSeededComments() {
+        const seedMap = {
+          'uni-rover': [{ author: 'Prof. Tan', date: 'Dec 18, 2025', text: 'Clean EKF covariance tuning—great stability on the final corridor demo.', unread: true }],
+          'uni-fpga': [{ author: 'Mei Lin', date: 'Mar 04, 2026', text: 'The rotary filter sweep sounds super warm now! Any schematic link?', unread: true }],
+          'pers-diary': [{ author: 'Kenji', date: 'Feb 20, 2026', text: 'The screenshot auto-tagging saved me hours during finals.', unread: true }],
+          'comp-drone': [{ author: 'Rina', date: 'Aug 29, 2025', text: 'Watching that final lap live was unreal!', unread: false }]
+        };
+        entries.forEach((item) => {
+          if (!Array.isArray(item.comments) || item.comments.length === 0) {
+            item.comments = seedMap[item.id] ? JSON.parse(JSON.stringify(seedMap[item.id])) : [];
+          }
+        });
+      }
+
+      function renderMessagesInbox() {
+        ensureSeededComments();
+        const filterMode = document.getElementById('messages-filter').value;
+        const container = document.getElementById('messages-inbox-list');
+        const unreadBadge = document.getElementById('unread-messages-badge');
+        const allMessages = [];
+
+        entries.forEach((item) => {
+          (item.comments || []).forEach((c, idx) => {
+            allMessages.push({ entry: item, comment: c, idx });
+          });
+        });
+
+        const unreadCount = allMessages.filter((m) => m.comment.unread !== false).length;
+        unreadBadge.textContent = `${unreadCount} unread`;
+
+        const visible = filterMode === 'unread'
+          ? allMessages.filter((m) => m.comment.unread !== false)
+          : allMessages;
+
+        container.innerHTML = '';
+        if (visible.length === 0) {
+          container.innerHTML = `<p class="font-body text-body-md text-on-surface-variant col-span-full" data-design-text-token="body-md">No visitor messages matching this filter.</p>`;
+          return;
+        }
+
+        visible.forEach(({ entry, comment, idx }) => {
+          const isUnread = comment.unread !== false;
+          const card = document.createElement('article');
+          card.className = `p-4 rounded-md border ${isUnread ? 'border-secondary bg-tertiary-container' : 'border-outline-variant bg-surface'} flex flex-col gap-3`;
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">${comment.author}</span>
+                  ${isUnread ? `<span class="px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-label text-label-sm">New</span>` : ''}
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">On: ${entry.title} · ${comment.date}</span>
+              </div>
+              <button type="button" class="mark-read-btn font-label text-label-sm text-secondary hover:underline shrink-0">
+                ${isUnread ? 'Mark read' : 'Read'}
+              </button>
+            </div>
+            <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">${comment.text}</p>
+            ${comment.ownerReply ? `
+              <div class="p-2.5 rounded bg-surface-card border border-outline-variant">
+                <span class="font-label text-label-sm text-secondary block">Your reply:</span>
+                <p class="font-body text-body-md text-on-surface-variant">${comment.ownerReply}</p>
+              </div>
+            ` : `
+              <form class="reply-form flex items-center gap-2 pt-1">
+                <input type="text" required placeholder="Write a reply..." class="flex-1 rounded border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5" />
+                <button type="submit" class="px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm">Reply</button>
+              </form>
+            `}
+          `;
+
+          card.querySelector('.mark-read-btn').addEventListener('click', () => {
+            entry.comments[idx].unread = false;
+            saveEntries();
+            renderMessagesInbox();
+          });
+
+          const replyForm = card.querySelector('.reply-form');
+          if (replyForm) {
+            replyForm.addEventListener('submit', (e) => {
+              e.preventDefault();
+              const replyText = replyForm.querySelector('input').value.trim();
+              if (!replyText) return;
+              entry.comments[idx].ownerReply = replyText;
+              entry.comments[idx].unread = false;
+              saveEntries();
+              renderMessagesInbox();
+            });
+          }
+
+          container.appendChild(card);
+        });
+      }
+
+      document.getElementById('messages-filter').addEventListener('change', renderMessagesInbox);
+      document.getElementById('mark-all-read-btn').addEventListener('click', () => {
+        entries.forEach((item) => {
+          (item.comments || []).forEach((c) => { c.unread = false; });
+        });
+        saveEntries();
+        renderMessagesInbox();
+      });
+
+      renderStatsAndInventory();
+      renderMessagesInbox();
+      syncLockState();
+    })();
+  </script>
+
+
+</body></html>
