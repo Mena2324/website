@@ -25,6 +25,10 @@ export interface HeroFraming {
   posX: number;
   posY: number;
   fit: 'cover' | 'contain';
+  align: 'left' | 'center' | 'right';
+  showHeroText: boolean;
+  heroTitle: string;
+  heroSubtitle: string;
 }
 
 export interface CustomSection {

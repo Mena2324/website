@@ -240,9 +240,46 @@ html[data-site-theme='night'] body {
   animation: pixelBob 0.85s steps(1, end) infinite;
 }
 
+@keyframes cloudDriftSlow {
+  0%,
+  100% {
+    transform: translateX(0px) translateY(0px);
+  }
+  50% {
+    transform: translateX(18px) translateY(-6px);
+  }
+}
+
+@keyframes nightAuraPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.hero-cloud-drift {
+  animation: cloudDriftSlow 16s ease-in-out infinite;
+}
+
+.hero-cloud-drift-reverse {
+  animation: cloudDriftSlow 21s ease-in-out infinite reverse;
+}
+
+.hero-night-aura {
+  animation: nightAuraPulse 9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pixel-sprite-sheet,
-  .pixel-sprite-bob {
+  .pixel-sprite-bob,
+  .hero-cloud-drift,
+  .hero-cloud-drift-reverse,
+  .hero-night-aura {
     animation: none;
   }
 }

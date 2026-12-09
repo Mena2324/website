@@ -4,6 +4,7 @@ import { DEFAULT_POSTER_FALLBACK, HERO_BANNER_IMAGE, PIXEL_ART_COMPANIONS, parse
 import type { BuiltinSectionId, FolioComment, FolioEntry, SectionId } from '../types/folio';
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
+import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { PixelSprite } from './PixelSprite';
 import { ResilientImage } from './ResilientImage';
 
@@ -1073,20 +1074,81 @@ export function AdminDashboardView() {
                         </div>
                       </div>
                       <div className="sm:col-span-5 flex flex-col gap-3">
-                        <div className="rounded-md border border-outline-variant bg-primary overflow-hidden h-36 relative">
-                          <ResilientImage
-                            src={heroUrlDraft || heroImage}
-                            alt="Front hero image preview"
-                            fallbackLabel="Front Hero Preview"
-                            style={{
-                              objectFit: heroFraming.fit,
-                              objectPosition: `${heroFraming.posX}% ${heroFraming.posY}%`,
-                              transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
-                              transform: `scale(${heroFraming.zoom})`,
-                            }}
-                            className="w-full h-full"
-                          />
+                        <div className="rounded-md border border-outline-variant overflow-hidden h-40 relative flex items-center justify-center px-3 py-2 bg-[#070B24]/90">
+                          <HeroAtmosphereBackdrop isNight={siteTheme === 'night'} />
+                          <div
+                            className={`relative z-10 w-full h-full flex items-center gap-2 ${
+                              heroFraming.fit === 'cover'
+                                ? 'justify-center'
+                                : heroFraming.showHeroText
+                                  ? 'justify-between'
+                                  : heroFraming.align === 'left'
+                                    ? 'justify-start'
+                                    : heroFraming.align === 'right'
+                                      ? 'justify-end'
+                                      : 'justify-center'
+                            }`}
+                          >
+                            {heroFraming.fit === 'contain' ? (
+                              <>
+                                <div
+                                  className={`h-full max-w-[65%] inline-flex items-center justify-center overflow-hidden rounded-lg border ${
+                                    siteTheme === 'night' ? 'border-white/25' : 'border-white/85'
+                                  } ${
+                                    heroFraming.showHeroText && heroFraming.align !== 'left' ? 'order-2' : 'order-1'
+                                  }`}
+                                >
+                                  <ResilientImage
+                                    src={heroUrlDraft || heroImage}
+                                    alt="Front hero image preview"
+                                    fallbackLabel="Front Hero Preview"
+                                    style={{
+                                      transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                                      transform: `scale(${Math.max(1, heroFraming.zoom)})`,
+                                    }}
+                                    className="h-full w-auto max-w-full object-contain block"
+                                  />
+                                </div>
+                                {heroFraming.showHeroText && (
+                                  <div
+                                    className={`flex-1 min-w-0 flex flex-col gap-0.5 ${
+                                      heroFraming.align === 'left' ? 'order-2' : 'order-1'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`font-display text-xs font-bold truncate ${
+                                        siteTheme === 'night' ? 'text-white' : 'text-[#00105B]'
+                                      }`}
+                                    >
+                                      {heroFraming.heroTitle || 'MENATALLA ZAKY'}
+                                    </span>
+                                    <span
+                                      className={`font-body text-[10px] line-clamp-2 ${
+                                        siteTheme === 'night' ? 'text-[#DCE8FF]' : 'text-[#1E3A6D]'
+                                      }`}
+                                    >
+                                      {heroFraming.heroSubtitle}
+                                    </span>
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <ResilientImage
+                                src={heroUrlDraft || heroImage}
+                                alt="Front hero image preview"
+                                fallbackLabel="Front Hero Preview"
+                                style={{
+                                  objectFit: 'cover',
+                                  objectPosition: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                                  transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                                  transform: `scale(${Math.max(1, heroFraming.zoom)})`,
+                                }}
+                                className="absolute inset-0 w-full h-full object-cover"
+                              />
+                            )}
+                          </div>
                         </div>
+
                         <div className="grid grid-cols-2 gap-2 p-2.5 rounded border border-outline-variant bg-surface">
                           <label className="flex flex-col gap-0.5 font-label text-[11px]">
                             <span>Height: {heroFraming.heightPx}px</span>
@@ -1101,19 +1163,19 @@ export function AdminDashboardView() {
                             />
                           </label>
                           <label className="flex flex-col gap-0.5 font-label text-[11px]">
-                            <span>Size: {Math.round(heroFraming.zoom * 100)}%</span>
+                            <span>Focus Zoom: {Math.round(Math.max(1, heroFraming.zoom) * 100)}%</span>
                             <input
                               type="range"
-                              min={50}
-                              max={250}
+                              min={100}
+                              max={280}
                               step={5}
-                              value={Math.round(heroFraming.zoom * 100)}
+                              value={Math.round(Math.max(1, heroFraming.zoom) * 100)}
                               onChange={(e) => updateHeroFraming({ zoom: Number(e.target.value) / 100 })}
                               className="w-full accent-secondary"
                             />
                           </label>
                           <label className="flex flex-col gap-0.5 font-label text-[11px]">
-                            <span>Move X: {heroFraming.posX}%</span>
+                            <span>Focus X: {heroFraming.posX}%</span>
                             <input
                               type="range"
                               min={0}
@@ -1124,7 +1186,7 @@ export function AdminDashboardView() {
                             />
                           </label>
                           <label className="flex flex-col gap-0.5 font-label text-[11px]">
-                            <span>Move Y: {heroFraming.posY}%</span>
+                            <span>Focus Y: {heroFraming.posY}%</span>
                             <input
                               type="range"
                               min={0}
@@ -1134,19 +1196,9 @@ export function AdminDashboardView() {
                               className="w-full accent-secondary"
                             />
                           </label>
-                          <div className="col-span-2 flex items-center justify-between gap-2 pt-1">
+
+                          <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1">
                             <div className="inline-flex rounded border border-outline-variant overflow-hidden">
-                              <button
-                                type="button"
-                                onClick={() => updateHeroFraming({ fit: 'cover' })}
-                                className={`px-2 py-0.5 font-label text-[11px] ${
-                                  heroFraming.fit === 'cover'
-                                    ? 'bg-primary text-on-primary'
-                                    : 'bg-surface-card text-on-surface'
-                                }`}
-                              >
-                                Fill
-                              </button>
                               <button
                                 type="button"
                                 onClick={() => updateHeroFraming({ fit: 'contain' })}
@@ -1156,16 +1208,79 @@ export function AdminDashboardView() {
                                     : 'bg-surface-card text-on-surface'
                                 }`}
                               >
-                                Full Fit
+                                Fit &amp; Focus
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateHeroFraming({ fit: 'cover' })}
+                                className={`px-2 py-0.5 font-label text-[11px] ${
+                                  heroFraming.fit === 'cover'
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface-card text-on-surface'
+                                }`}
+                              >
+                                Fill Width
                               </button>
                             </div>
-                            <button
-                              type="button"
-                              onClick={resetHeroFraming}
-                              className="font-label text-[11px] text-secondary hover:underline"
-                            >
-                              Reset framing
-                            </button>
+
+                            <div className="inline-flex rounded border border-outline-variant overflow-hidden">
+                              {(['left', 'center', 'right'] as const).map((pos) => (
+                                <button
+                                  key={pos}
+                                  type="button"
+                                  onClick={() => updateHeroFraming({ align: pos })}
+                                  className={`px-2 py-0.5 font-label text-[11px] capitalize ${
+                                    heroFraming.align === pos
+                                      ? 'bg-primary text-on-primary'
+                                      : 'bg-surface-card text-on-surface'
+                                  }`}
+                                >
+                                  {pos}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="col-span-2 pt-1.5 border-t border-outline-variant flex flex-col gap-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="flex items-center gap-1.5 cursor-pointer font-label text-[11px] text-on-surface">
+                                <input
+                                  type="checkbox"
+                                  checked={heroFraming.showHeroText}
+                                  onChange={(e) => updateHeroFraming({ showHeroText: e.target.checked })}
+                                  className="w-3.5 h-3.5 accent-secondary rounded"
+                                />
+                                <span>Big Front Text Beside Image</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={resetHeroFraming}
+                                className="font-label text-[11px] text-secondary hover:underline"
+                              >
+                                Reset framing
+                              </button>
+                            </div>
+
+                            {heroFraming.showHeroText && (
+                              <div className="grid grid-cols-1 gap-1.5 pt-0.5">
+                                <input
+                                  type="text"
+                                  aria-label="Big front headline"
+                                  value={heroFraming.heroTitle}
+                                  onChange={(e) => updateHeroFraming({ heroTitle: e.target.value })}
+                                  placeholder="Big front headline..."
+                                  className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2 py-1 focus:outline-none focus:border-secondary"
+                                />
+                                <input
+                                  type="text"
+                                  aria-label="Front subtitle"
+                                  value={heroFraming.heroSubtitle}
+                                  onChange={(e) => updateHeroFraming({ heroSubtitle: e.target.value })}
+                                  placeholder="Subtitle beside image..."
+                                  className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2 py-1 focus:outline-none focus:border-secondary"
+                                />
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>

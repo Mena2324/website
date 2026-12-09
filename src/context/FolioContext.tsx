@@ -27,11 +27,15 @@ const CUSTOM_SECTIONS_STORAGE_KEY = 'atelier_folio_custom_sections_v1';
 const PROFILE_STORAGE_KEY = 'atelier_folio_profile_v1';
 
 export const DEFAULT_HERO_FRAMING: HeroFraming = {
-  heightPx: 480,
+  heightPx: 460,
   zoom: 1,
   posX: 50,
-  posY: 50,
-  fit: 'cover',
+  posY: 25,
+  fit: 'contain',
+  align: 'center',
+  showHeroText: false,
+  heroTitle: 'MENATALLA ZAKY',
+  heroSubtitle: 'Robotics · Embedded Systems · Creative Engineering',
 };
 
 export const DEFAULT_OWNER_PROFILE: OwnerProfile = {
@@ -205,7 +209,7 @@ function hydrateHeroFraming(): HeroFraming {
               : DEFAULT_HERO_FRAMING.heightPx,
           zoom:
             typeof parsed.zoom === 'number'
-              ? Math.min(2.5, Math.max(0.5, parsed.zoom))
+              ? Math.min(2.8, Math.max(0.6, parsed.zoom))
               : DEFAULT_HERO_FRAMING.zoom,
           posX:
             typeof parsed.posX === 'number'
@@ -215,7 +219,18 @@ function hydrateHeroFraming(): HeroFraming {
             typeof parsed.posY === 'number'
               ? Math.min(100, Math.max(0, parsed.posY))
               : DEFAULT_HERO_FRAMING.posY,
-          fit: parsed.fit === 'contain' ? 'contain' : 'cover',
+          fit: parsed.fit === 'cover' ? 'cover' : 'contain',
+          align:
+            parsed.align === 'left' || parsed.align === 'right' || parsed.align === 'center'
+              ? parsed.align
+              : DEFAULT_HERO_FRAMING.align,
+          showHeroText: Boolean(parsed.showHeroText),
+          heroTitle:
+            typeof parsed.heroTitle === 'string' ? parsed.heroTitle : DEFAULT_HERO_FRAMING.heroTitle,
+          heroSubtitle:
+            typeof parsed.heroSubtitle === 'string'
+              ? parsed.heroSubtitle
+              : DEFAULT_HERO_FRAMING.heroSubtitle,
         };
       }
     }
@@ -346,10 +361,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     setHeroFraming((prev) => ({
       heightPx:
         updates.heightPx !== undefined ? Math.min(720, Math.max(220, updates.heightPx)) : prev.heightPx,
-      zoom: updates.zoom !== undefined ? Math.min(2.5, Math.max(0.5, updates.zoom)) : prev.zoom,
+      zoom: updates.zoom !== undefined ? Math.min(2.8, Math.max(0.6, updates.zoom)) : prev.zoom,
       posX: updates.posX !== undefined ? Math.min(100, Math.max(0, updates.posX)) : prev.posX,
       posY: updates.posY !== undefined ? Math.min(100, Math.max(0, updates.posY)) : prev.posY,
       fit: updates.fit !== undefined ? updates.fit : prev.fit,
+      align: updates.align !== undefined ? updates.align : prev.align,
+      showHeroText: updates.showHeroText !== undefined ? updates.showHeroText : prev.showHeroText,
+      heroTitle: updates.heroTitle !== undefined ? updates.heroTitle : prev.heroTitle,
+      heroSubtitle: updates.heroSubtitle !== undefined ? updates.heroSubtitle : prev.heroSubtitle,
     }));
   }, []);
 

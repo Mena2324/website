@@ -17,6 +17,7 @@ import {
   type BandPalette,
 } from '../utils/scrollColor';
 import { DetailModal } from './DetailModal';
+import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { OwnerStudioModal } from './OwnerStudioModal';
 import { PixelSprite } from './PixelSprite';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -536,11 +537,12 @@ export function PortfolioView() {
           data-band-title={isNight ? 'Overview · Grand Spiral' : 'Overview · Warm Cream'}
           className="w-full text-on-surface pb-10 lg:pb-14"
         >
-          {/* Full-Width Top Hero Picture (Engineering Workbench) */}
-          <section
-            aria-label="Picture of Me and My Works"
-            style={{ height: `${heroFraming.heightPx}px` }}
-            onPointerDown={(e) => {
+          {/* Top Hero Picture (Engineering Workbench) */}
+          {(() => {
+            const isFitFocus = heroFraming.fit === 'contain';
+            const heroFocusZoom = Math.max(1, heroFraming.zoom);
+
+            const startHeroDrag = (e: React.PointerEvent<HTMLElement>) => {
               if (!adjustingHero || !isOwnerUnlocked) return;
               if ((e.target as HTMLElement).closest('[data-hero-controls="true"]')) return;
               const rect = e.currentTarget.getBoundingClientRect();
@@ -553,8 +555,9 @@ export function PortfolioView() {
                 width: Math.max(1, rect.width),
                 height: Math.max(1, rect.height),
               };
-            }}
-            onPointerMove={(e) => {
+            };
+
+            const moveHeroDrag = (e: React.PointerEvent<HTMLElement>) => {
               if (!heroDragRef.current || !adjustingHero) return;
               const dx = e.clientX - heroDragRef.current.startX;
               const dy = e.clientY - heroDragRef.current.startY;
@@ -564,8 +567,9 @@ export function PortfolioView() {
                 posX: Math.round(Math.min(100, Math.max(0, nextX))),
                 posY: Math.round(Math.min(100, Math.max(0, nextY))),
               });
-            }}
-            onPointerUp={(e) => {
+            };
+
+            const endHeroDrag = (e: React.PointerEvent<HTMLElement>) => {
               if (heroDragRef.current) {
                 try {
                   e.currentTarget.releasePointerCapture(e.pointerId);
@@ -574,199 +578,401 @@ export function PortfolioView() {
                 }
                 heroDragRef.current = null;
               }
-            }}
-            onPointerCancel={() => {
+            };
+
+            const cancelHeroDrag = () => {
               heroDragRef.current = null;
-            }}
-            className={`w-full relative overflow-hidden bg-primary ${
-              adjustingHero ? 'cursor-grab active:cursor-grabbing touch-none select-none' : ''
-            }`}
-          >
-            <ResilientImage
-              src={heroImage}
-              alt="Me working at my engineering desk with robotics prototypes and notebooks"
-              fallbackLabel="MENATALLA ZAKY Engineering Workbench"
-              style={{
-                objectFit: heroFraming.fit,
-                objectPosition: `${heroFraming.posX}% ${heroFraming.posY}%`,
-                transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
-                transform: `translateY(${heroImgDrift}px) scale(${heroFraming.zoom})`,
-              }}
-              className="w-full h-full transition-transform duration-150 ease-out pointer-events-none"
-            />
+            };
 
-            {isOwnerUnlocked && (
-              <div
-                data-hero-controls="true"
-                className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2 max-w-[calc(100%-2rem)]"
+            const hasHeroCustomization =
+              heroImage !== HERO_BANNER_IMAGE ||
+              heroFraming.heightPx !== DEFAULT_HERO_FRAMING.heightPx ||
+              heroFraming.zoom !== DEFAULT_HERO_FRAMING.zoom ||
+              heroFraming.posX !== DEFAULT_HERO_FRAMING.posX ||
+              heroFraming.posY !== DEFAULT_HERO_FRAMING.posY ||
+              heroFraming.fit !== DEFAULT_HERO_FRAMING.fit ||
+              heroFraming.align !== DEFAULT_HERO_FRAMING.align ||
+              heroFraming.showHeroText !== DEFAULT_HERO_FRAMING.showHeroText ||
+              heroFraming.heroTitle !== DEFAULT_HERO_FRAMING.heroTitle ||
+              heroFraming.heroSubtitle !== DEFAULT_HERO_FRAMING.heroSubtitle;
+
+            const justifyHeroClass = heroFraming.showHeroText
+              ? 'justify-between'
+              : heroFraming.align === 'left'
+                ? 'justify-start'
+                : heroFraming.align === 'right'
+                  ? 'justify-end'
+                  : 'justify-center';
+
+            const photoOrderClass = heroFraming.showHeroText
+              ? heroFraming.align === 'left'
+                ? 'lg:order-1'
+                : 'lg:order-2'
+              : '';
+
+            const textOrderClass = heroFraming.align === 'left' ? 'lg:order-2' : 'lg:order-1';
+
+            return (
+              <section
+                aria-label="Picture of Me and My Works"
+                style={
+                  isFitFocus
+                    ? { minHeight: `${Math.max(320, heroFraming.heightPx + 112)}px` }
+                    : { height: `${heroFraming.heightPx}px` }
+                }
+                onPointerDown={!isFitFocus ? startHeroDrag : undefined}
+                onPointerMove={!isFitFocus ? moveHeroDrag : undefined}
+                onPointerUp={!isFitFocus ? endHeroDrag : undefined}
+                onPointerCancel={!isFitFocus ? cancelHeroDrag : undefined}
+                className={`w-full relative overflow-hidden ${
+                  !isFitFocus && adjustingHero ? 'cursor-grab active:cursor-grabbing touch-none select-none' : ''
+                }`}
               >
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface hover:border-secondary hover:bg-tertiary-container shadow-lg cursor-pointer font-label text-label-sm transition-colors">
-                    <span className="material-symbols-outlined text-[17px] text-secondary" aria-hidden="true">
-                      photo_camera
-                    </span>
-                    <span>Upload Photo of Me</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const dataUrl = await resizeImageFileToDataUrl(file, 1600, 0.85);
-                          setHeroImage(dataUrl);
-                          setAdjustingHero(true);
-                        } catch {
-                          // Ignore unreadable file
-                        }
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
+                <HeroAtmosphereBackdrop isNight={isNight} />
 
-                  <button
-                    type="button"
-                    onClick={() => setAdjustingHero((prev) => !prev)}
-                    aria-pressed={adjustingHero}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border shadow-lg font-label text-label-sm transition-colors backdrop-blur-md ${
-                      adjustingHero
-                        ? 'border-secondary bg-primary text-on-primary'
-                        : 'border-outline-variant bg-surface-card/95 text-on-surface hover:border-secondary hover:bg-tertiary-container'
-                    }`}
+                {isFitFocus ? (
+                  <div
+                    className={`relative z-10 max-w-7xl mx-auto px-page-margin md:pl-24 ${
+                      isOwnerUnlocked ? 'pt-16 lg:pt-16' : 'pt-8 lg:pt-10'
+                    } pb-24 lg:pb-28 flex flex-col lg:flex-row items-center gap-8 lg:gap-12 ${justifyHeroClass}`}
                   >
-                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-                      open_with
-                    </span>
-                    <span>{adjustingHero ? 'Done Adjusting' : 'Size & Move'}</span>
-                  </button>
-
-                  {(heroImage !== HERO_BANNER_IMAGE ||
-                    heroFraming.heightPx !== DEFAULT_HERO_FRAMING.heightPx ||
-                    heroFraming.zoom !== DEFAULT_HERO_FRAMING.zoom ||
-                    heroFraming.posX !== DEFAULT_HERO_FRAMING.posX ||
-                    heroFraming.posY !== DEFAULT_HERO_FRAMING.posY ||
-                    heroFraming.fit !== DEFAULT_HERO_FRAMING.fit) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        resetHeroImage();
-                        resetHeroFraming();
-                      }}
-                      title="Restore default banner & framing"
-                      aria-label="Restore default banner & framing"
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface hover:border-secondary hover:bg-tertiary-container shadow-lg font-label text-label-sm transition-colors"
+                    <div
+                      onPointerDown={startHeroDrag}
+                      onPointerMove={moveHeroDrag}
+                      onPointerUp={endHeroDrag}
+                      onPointerCancel={cancelHeroDrag}
+                      style={{ transform: `translateY(${heroImgDrift}px)` }}
+                      className={`relative inline-flex items-center justify-center overflow-hidden rounded-2xl transition-transform duration-150 ease-out ${photoOrderClass} ${
+                        heroFraming.showHeroText ? 'max-w-full lg:max-w-[54%]' : 'max-w-full'
+                      } ${
+                        isNight
+                          ? 'border border-white/25 shadow-[0_24px_65px_rgba(0,0,0,0.65),0_0_48px_rgba(125,211,252,0.24)]'
+                          : 'border-2 border-white/90 shadow-[0_24px_55px_rgba(0,48,135,0.16),0_0_44px_rgba(255,255,255,0.75)]'
+                      } ${
+                        adjustingHero
+                          ? 'cursor-grab active:cursor-grabbing touch-none select-none ring-2 ring-secondary ring-offset-2 ring-offset-transparent'
+                          : ''
+                      }`}
                     >
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                        restore
-                      </span>
-                      <span>Reset</span>
-                    </button>
-                  )}
-                </div>
+                      <ResilientImage
+                        src={heroImage}
+                        alt="Me working at my engineering desk with robotics prototypes and notebooks"
+                        fallbackLabel="MENATALLA ZAKY Engineering Workbench"
+                        style={{
+                          maxHeight: `${heroFraming.heightPx}px`,
+                          width: 'auto',
+                          height: 'auto',
+                          transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                          transform: `scale(${heroFocusZoom})`,
+                        }}
+                        className="block max-w-full object-contain transition-transform duration-150 ease-out pointer-events-none select-none"
+                      />
+                    </div>
 
-                {adjustingHero && (
-                  <div className="w-72 sm:w-80 p-3.5 rounded-xl border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface shadow-2xl flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-outline-variant">
-                      <span className="font-label text-label-sm text-secondary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                          drag_pan
-                        </span>
-                        <span>Drag photo or slide below</span>
-                      </span>
-                      <div className="inline-flex rounded border border-outline-variant overflow-hidden">
-                        <button
-                          type="button"
-                          onClick={() => updateHeroFraming({ fit: 'cover' })}
-                          className={`px-2 py-0.5 font-label text-[11px] ${
-                            heroFraming.fit === 'cover'
-                              ? 'bg-primary text-on-primary'
-                              : 'bg-surface text-on-surface'
+                    {heroFraming.showHeroText && (
+                      <div className={`flex-1 min-w-0 flex flex-col gap-3 text-left ${textOrderClass}`}>
+                        {profile.jobTitle && (
+                          <span
+                            className={`font-label text-label-sm uppercase tracking-[0.16em] ${
+                              isNight ? 'text-[#93C5FD]' : 'text-[#004785]'
+                            }`}
+                          >
+                            {profile.jobTitle}
+                          </span>
+                        )}
+                        <h2
+                          className={`font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-balance ${
+                            isNight
+                              ? 'text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.6)]'
+                              : 'text-[#00105B] drop-shadow-[0_2px_14px_rgba(255,255,255,0.92)]'
                           }`}
                         >
-                          Fill
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => updateHeroFraming({ fit: 'contain' })}
-                          className={`px-2 py-0.5 font-label text-[11px] ${
-                            heroFraming.fit === 'contain'
-                              ? 'bg-primary text-on-primary'
-                              : 'bg-surface text-on-surface'
-                          }`}
-                        >
-                          Full Fit
-                        </button>
+                          {heroFraming.heroTitle || 'MENATALLA ZAKY'}
+                        </h2>
+                        {heroFraming.heroSubtitle && (
+                          <p
+                            className={`font-body text-base sm:text-lg lg:text-xl max-w-xl leading-relaxed text-pretty ${
+                              isNight ? 'text-[#DCE8FF]' : 'text-[#1E3A6D]'
+                            }`}
+                          >
+                            {heroFraming.heroSubtitle}
+                          </p>
+                        )}
                       </div>
-                    </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <ResilientImage
+                      src={heroImage}
+                      alt="Me working at my engineering desk with robotics prototypes and notebooks"
+                      fallbackLabel="MENATALLA ZAKY Engineering Workbench"
+                      style={{
+                        objectFit: 'cover',
+                        objectPosition: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                        transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                        transform: `translateY(${heroImgDrift}px) scale(${heroFocusZoom})`,
+                      }}
+                      className="w-full h-full object-cover transition-transform duration-150 ease-out pointer-events-none select-none relative z-0"
+                    />
+                    {heroFraming.showHeroText && (
+                      <div
+                        className={`pointer-events-none absolute inset-0 z-10 flex items-center pb-16 lg:pb-24 ${
+                          heroFraming.align === 'left'
+                            ? 'justify-end bg-gradient-to-l from-[#070B24]/80 via-[#070B24]/35 to-transparent'
+                            : 'justify-start bg-gradient-to-r from-[#070B24]/80 via-[#070B24]/35 to-transparent'
+                        }`}
+                      >
+                        <div className="max-w-7xl w-full mx-auto px-page-margin md:pl-24 flex flex-col gap-2">
+                          <div
+                            className={`max-w-xl flex flex-col gap-2 ${
+                              heroFraming.align === 'left' ? 'ml-auto text-right items-end' : 'text-left items-start'
+                            }`}
+                          >
+                            {profile.jobTitle && (
+                              <span className="font-label text-label-sm uppercase tracking-[0.16em] text-[#93C5FD]">
+                                {profile.jobTitle}
+                              </span>
+                            )}
+                            <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)] text-balance">
+                              {heroFraming.heroTitle || 'MENATALLA ZAKY'}
+                            </h2>
+                            {heroFraming.heroSubtitle && (
+                              <p className="font-body text-base sm:text-lg text-[#E6EEFF] leading-relaxed text-pretty">
+                                {heroFraming.heroSubtitle}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
 
-                    <label className="flex flex-col gap-1 font-label text-label-sm">
-                      <span className="flex justify-between">
-                        <span>Banner Height</span>
-                        <span className="tabular-nums text-secondary">{heroFraming.heightPx}px</span>
-                      </span>
-                      <input
-                        type="range"
-                        min={240}
-                        max={700}
-                        step={10}
-                        value={heroFraming.heightPx}
-                        onChange={(e) => updateHeroFraming({ heightPx: Number(e.target.value) })}
-                        className="w-full accent-secondary"
-                      />
-                    </label>
-
-                    <label className="flex flex-col gap-1 font-label text-label-sm">
-                      <span className="flex justify-between">
-                        <span>Photo Size (Zoom)</span>
-                        <span className="tabular-nums text-secondary">{Math.round(heroFraming.zoom * 100)}%</span>
-                      </span>
-                      <input
-                        type="range"
-                        min={50}
-                        max={250}
-                        step={5}
-                        value={Math.round(heroFraming.zoom * 100)}
-                        onChange={(e) => updateHeroFraming({ zoom: Number(e.target.value) / 100 })}
-                        className="w-full accent-secondary"
-                      />
-                    </label>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex flex-col gap-1 font-label text-[11px]">
-                        <span className="flex justify-between">
-                          <span>Move Left/Right</span>
-                          <span className="tabular-nums text-secondary">{heroFraming.posX}%</span>
+                {isOwnerUnlocked && (
+                  <div
+                    data-hero-controls="true"
+                    className="absolute top-4 right-4 z-30 flex flex-col items-end gap-2 max-w-[calc(100%-2rem)]"
+                  >
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface hover:border-secondary hover:bg-tertiary-container shadow-lg cursor-pointer font-label text-label-sm transition-colors">
+                        <span className="material-symbols-outlined text-[17px] text-secondary" aria-hidden="true">
+                          photo_camera
                         </span>
+                        <span>Upload Photo of Me</span>
                         <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={heroFraming.posX}
-                          onChange={(e) => updateHeroFraming({ posX: Number(e.target.value) })}
-                          className="w-full accent-secondary"
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              const dataUrl = await resizeImageFileToDataUrl(file, 1600, 0.85);
+                              setHeroImage(dataUrl);
+                              setAdjustingHero(true);
+                            } catch {
+                              // Ignore unreadable file
+                            }
+                            e.target.value = '';
+                          }}
                         />
                       </label>
-                      <label className="flex flex-col gap-1 font-label text-[11px]">
-                        <span className="flex justify-between">
-                          <span>Move Up/Down</span>
-                          <span className="tabular-nums text-secondary">{heroFraming.posY}%</span>
+
+                      <button
+                        type="button"
+                        onClick={() => setAdjustingHero((prev) => !prev)}
+                        aria-pressed={adjustingHero}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border shadow-lg font-label text-label-sm transition-colors backdrop-blur-md ${
+                          adjustingHero
+                            ? 'border-secondary bg-primary text-on-primary'
+                            : 'border-outline-variant bg-surface-card/95 text-on-surface hover:border-secondary hover:bg-tertiary-container'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                          open_with
                         </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={heroFraming.posY}
-                          onChange={(e) => updateHeroFraming({ posY: Number(e.target.value) })}
-                          className="w-full accent-secondary"
-                        />
-                      </label>
+                        <span>{adjustingHero ? 'Done Adjusting' : 'Size & Move'}</span>
+                      </button>
+
+                      {hasHeroCustomization && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resetHeroImage();
+                            resetHeroFraming();
+                          }}
+                          title="Restore default banner & framing"
+                          aria-label="Restore default banner & framing"
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface hover:border-secondary hover:bg-tertiary-container shadow-lg font-label text-label-sm transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            restore
+                          </span>
+                          <span>Reset</span>
+                        </button>
+                      )}
                     </div>
+
+                    {adjustingHero && (
+                      <div className="w-80 sm:w-[340px] max-h-[75vh] overflow-y-auto p-3.5 rounded-xl border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface shadow-2xl flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-outline-variant">
+                          <span className="font-label text-label-sm text-secondary flex items-center gap-1">
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              drag_pan
+                            </span>
+                            <span>Drag photo or slide</span>
+                          </span>
+                          <div className="inline-flex rounded border border-outline-variant overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => updateHeroFraming({ fit: 'contain' })}
+                              className={`px-2 py-0.5 font-label text-[11px] ${
+                                heroFraming.fit === 'contain'
+                                  ? 'bg-primary text-on-primary'
+                                  : 'bg-surface text-on-surface'
+                              }`}
+                            >
+                              Fit &amp; Focus
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateHeroFraming({ fit: 'cover' })}
+                              className={`px-2 py-0.5 font-label text-[11px] ${
+                                heroFraming.fit === 'cover'
+                                  ? 'bg-primary text-on-primary'
+                                  : 'bg-surface text-on-surface'
+                              }`}
+                            >
+                              Fill Width
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-label text-[11px] text-on-surface-variant">Photo Placement</span>
+                          <div className="inline-flex rounded border border-outline-variant overflow-hidden">
+                            {(['left', 'center', 'right'] as const).map((pos) => (
+                              <button
+                                key={pos}
+                                type="button"
+                                onClick={() => updateHeroFraming({ align: pos })}
+                                className={`px-2.5 py-0.5 font-label text-[11px] capitalize ${
+                                  heroFraming.align === pos
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface text-on-surface'
+                                }`}
+                              >
+                                {pos}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <label className="flex flex-col gap-1 font-label text-label-sm">
+                          <span className="flex justify-between">
+                            <span>Photo Height</span>
+                            <span className="tabular-nums text-secondary">{heroFraming.heightPx}px</span>
+                          </span>
+                          <input
+                            type="range"
+                            min={240}
+                            max={700}
+                            step={10}
+                            value={heroFraming.heightPx}
+                            onChange={(e) => updateHeroFraming({ heightPx: Number(e.target.value) })}
+                            className="w-full accent-secondary"
+                          />
+                        </label>
+
+                        <label className="flex flex-col gap-1 font-label text-label-sm">
+                          <span className="flex justify-between">
+                            <span>Focus Zoom (Inspect Part)</span>
+                            <span className="tabular-nums text-secondary">{Math.round(heroFocusZoom * 100)}%</span>
+                          </span>
+                          <input
+                            type="range"
+                            min={100}
+                            max={280}
+                            step={5}
+                            value={Math.round(heroFocusZoom * 100)}
+                            onChange={(e) => updateHeroFraming({ zoom: Number(e.target.value) / 100 })}
+                            className="w-full accent-secondary"
+                          />
+                        </label>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="flex flex-col gap-1 font-label text-[11px]">
+                            <span className="flex justify-between">
+                              <span>Focus Left/Right</span>
+                              <span className="tabular-nums text-secondary">{heroFraming.posX}%</span>
+                            </span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={heroFraming.posX}
+                              onChange={(e) => updateHeroFraming({ posX: Number(e.target.value) })}
+                              className="w-full accent-secondary"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 font-label text-[11px]">
+                            <span className="flex justify-between">
+                              <span>Focus Up/Down</span>
+                              <span className="tabular-nums text-secondary">{heroFraming.posY}%</span>
+                            </span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={heroFraming.posY}
+                              onChange={(e) => updateHeroFraming({ posY: Number(e.target.value) })}
+                              className="w-full accent-secondary"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="pt-2 border-t border-outline-variant flex flex-col gap-2">
+                          <label className="flex items-center justify-between gap-2 cursor-pointer">
+                            <span className="font-label text-label-sm text-on-surface">
+                              Big Front Text Beside Image
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={heroFraming.showHeroText}
+                              onChange={(e) => updateHeroFraming({ showHeroText: e.target.checked })}
+                              className="w-4 h-4 accent-secondary rounded"
+                            />
+                          </label>
+
+                          {heroFraming.showHeroText && (
+                            <div className="flex flex-col gap-2 pt-1">
+                              <input
+                                type="text"
+                                aria-label="Big front headline"
+                                value={heroFraming.heroTitle}
+                                onChange={(e) => updateHeroFraming({ heroTitle: e.target.value })}
+                                placeholder="Big front headline..."
+                                className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-xs px-2.5 py-1.5 focus:outline-none focus:border-secondary"
+                              />
+                              <input
+                                type="text"
+                                aria-label="Front subtitle"
+                                value={heroFraming.heroSubtitle}
+                                onChange={(e) => updateHeroFraming({ heroSubtitle: e.target.value })}
+                                placeholder="Subtitle beside image..."
+                                className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-xs px-2.5 py-1.5 focus:outline-none focus:border-secondary"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
-              </div>
-            )}
-          </section>
+              </section>
+            );
+          })()}
 
           {/* Floating Summary Card */}
           <div className="max-w-7xl mx-auto px-page-margin md:pl-24 flex flex-col gap-8">
