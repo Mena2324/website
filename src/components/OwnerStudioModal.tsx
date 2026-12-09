@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useFolio } from '../context/FolioContext';
 import { DEFAULT_POSTER_FALLBACK } from '../data/initialEntries';
 import type { EntryState, SectionId } from '../types/folio';
+import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 
 interface OwnerStudioModalProps {
   isOpen: boolean;
@@ -81,16 +82,15 @@ export function OwnerStudioModal({
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPosterUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 1200, 0.84);
+      setPosterUrl(dataUrl);
+    } catch {
+      // Ignore unreadable file
+    }
   };
 
   const handleSaveMedia = (e: React.FormEvent) => {

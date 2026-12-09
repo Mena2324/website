@@ -11,6 +11,7 @@ import type {
   BuiltinSectionId,
   CustomSection,
   FolioEntry,
+  HeroFraming,
   NewEntryPayload,
   OwnerProfile,
   SiteTheme,
@@ -21,8 +22,17 @@ const SKILLS_STORAGE_KEY = 'atelier_folio_skills_v1';
 const OWNER_UNLOCK_KEY = 'atelier_folio_owner_unlocked_v2';
 const THEME_STORAGE_KEY = 'atelier_folio_theme_v1';
 const HERO_IMAGE_STORAGE_KEY = 'atelier_folio_hero_image_v1';
+const HERO_FRAMING_STORAGE_KEY = 'atelier_folio_hero_framing_v1';
 const CUSTOM_SECTIONS_STORAGE_KEY = 'atelier_folio_custom_sections_v1';
 const PROFILE_STORAGE_KEY = 'atelier_folio_profile_v1';
+
+export const DEFAULT_HERO_FRAMING: HeroFraming = {
+  heightPx: 480,
+  zoom: 1,
+  posX: 50,
+  posY: 50,
+  fit: 'cover',
+};
 
 export const DEFAULT_OWNER_PROFILE: OwnerProfile = {
   jobTitle: 'Mechatronics & Embedded Systems Engineer',
@@ -39,6 +49,7 @@ interface FolioContextValue {
   skills: string[];
   siteTheme: SiteTheme;
   heroImage: string;
+  heroFraming: HeroFraming;
   customSections: CustomSection[];
   profile: OwnerProfile;
   isOwnerUnlocked: boolean;
@@ -47,6 +58,8 @@ interface FolioContextValue {
   setSiteTheme: (theme: SiteTheme) => void;
   setHeroImage: (url: string) => void;
   resetHeroImage: () => void;
+  updateHeroFraming: (updates: Partial<HeroFraming>) => void;
+  resetHeroFraming: () => void;
   updateProfile: (updates: Partial<OwnerProfile>) => void;
   addCustomSection: (payload: Omit<CustomSection, 'id'>) => CustomSection;
   updateCustomSection: (id: string, updates: Partial<Omit<CustomSection, 'id'>>) => void;
@@ -179,11 +192,45 @@ function hydrateProfile(): OwnerProfile {
   return DEFAULT_OWNER_PROFILE;
 }
 
+function hydrateHeroFraming(): HeroFraming {
+  try {
+    const saved = localStorage.getItem(HERO_FRAMING_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          heightPx:
+            typeof parsed.heightPx === 'number'
+              ? Math.min(720, Math.max(220, parsed.heightPx))
+              : DEFAULT_HERO_FRAMING.heightPx,
+          zoom:
+            typeof parsed.zoom === 'number'
+              ? Math.min(2.5, Math.max(0.5, parsed.zoom))
+              : DEFAULT_HERO_FRAMING.zoom,
+          posX:
+            typeof parsed.posX === 'number'
+              ? Math.min(100, Math.max(0, parsed.posX))
+              : DEFAULT_HERO_FRAMING.posX,
+          posY:
+            typeof parsed.posY === 'number'
+              ? Math.min(100, Math.max(0, parsed.posY))
+              : DEFAULT_HERO_FRAMING.posY,
+          fit: parsed.fit === 'contain' ? 'contain' : 'cover',
+        };
+      }
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return DEFAULT_HERO_FRAMING;
+}
+
 export function FolioProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = useState<FolioEntry[]>(hydrateEntries);
   const [skills, setSkills] = useState<string[]>(hydrateSkills);
   const [siteTheme, setSiteThemeState] = useState<SiteTheme>(hydrateTheme);
   const [heroImage, setHeroImageState] = useState<string>(hydrateHeroImage);
+  const [heroFraming, setHeroFraming] = useState<HeroFraming>(hydrateHeroFraming);
   const [customSections, setCustomSections] = useState<CustomSection[]>(hydrateCustomSections);
   const [profile, setProfile] = useState<OwnerProfile>(hydrateProfile);
   const [isOwnerUnlocked, setIsOwnerUnlocked] = useState<boolean>(hydrateOwnerUnlocked);
@@ -225,6 +272,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage error
     }
   }, [heroImage]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HERO_FRAMING_STORAGE_KEY, JSON.stringify(heroFraming));
+    } catch {
+      // Ignore storage error
+    }
+  }, [heroFraming]);
 
   useEffect(() => {
     try {
@@ -285,6 +340,21 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
 
   const resetHeroImage = useCallback(() => {
     setHeroImageState(HERO_BANNER_IMAGE);
+  }, []);
+
+  const updateHeroFraming = useCallback((updates: Partial<HeroFraming>) => {
+    setHeroFraming((prev) => ({
+      heightPx:
+        updates.heightPx !== undefined ? Math.min(720, Math.max(220, updates.heightPx)) : prev.heightPx,
+      zoom: updates.zoom !== undefined ? Math.min(2.5, Math.max(0.5, updates.zoom)) : prev.zoom,
+      posX: updates.posX !== undefined ? Math.min(100, Math.max(0, updates.posX)) : prev.posX,
+      posY: updates.posY !== undefined ? Math.min(100, Math.max(0, updates.posY)) : prev.posY,
+      fit: updates.fit !== undefined ? updates.fit : prev.fit,
+    }));
+  }, []);
+
+  const resetHeroFraming = useCallback(() => {
+    setHeroFraming(DEFAULT_HERO_FRAMING);
   }, []);
 
   const updateProfile = useCallback((updates: Partial<OwnerProfile>) => {
@@ -490,6 +560,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         skills,
         siteTheme,
         heroImage,
+        heroFraming,
         customSections,
         profile,
         isOwnerUnlocked,
@@ -498,6 +569,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         setSiteTheme,
         setHeroImage,
         resetHeroImage,
+        updateHeroFraming,
+        resetHeroFraming,
         updateProfile,
         addCustomSection,
         updateCustomSection,

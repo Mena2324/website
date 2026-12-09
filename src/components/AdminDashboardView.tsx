@@ -3,6 +3,7 @@ import { OWNER_PIN, useFolio } from '../context/FolioContext';
 import { DEFAULT_POSTER_FALLBACK, HERO_BANNER_IMAGE, PIXEL_ART_COMPANIONS, parseYouTubeId } from '../data/initialEntries';
 import type { BuiltinSectionId, FolioComment, FolioEntry, SectionId } from '../types/folio';
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
+import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 import { PixelSprite } from './PixelSprite';
 import { ResilientImage } from './ResilientImage';
 
@@ -57,6 +58,7 @@ export function AdminDashboardView() {
     skills,
     siteTheme,
     heroImage,
+    heroFraming,
     customSections,
     profile,
     isOwnerUnlocked,
@@ -66,6 +68,8 @@ export function AdminDashboardView() {
     setSiteTheme,
     setHeroImage,
     resetHeroImage,
+    updateHeroFraming,
+    resetHeroFraming,
     updateProfile,
     addCustomSection,
     updateCustomSection,
@@ -84,7 +88,9 @@ export function AdminDashboardView() {
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'make-new' | 'update-media' | 'design-studio'>('make-new');
+  const [activeTab, setActiveTab] = useState<'make-new' | 'update-media' | 'design-studio' | 'visitor-responses'>(
+    'make-new',
+  );
 
   // Make New Media form state
   const [newTitle, setNewTitle] = useState('');
@@ -204,15 +210,18 @@ export function AdminDashboardView() {
     }
   };
 
-  const handleFileToDataUrl = (file: File | undefined, onLoaded: (dataUrl: string) => void) => {
+  const handleFileToDataUrl = async (
+    file: File | undefined,
+    onLoaded: (dataUrl: string) => void,
+    maxDimension = 1200,
+  ) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onLoaded(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, maxDimension, 0.84);
+      onLoaded(dataUrl);
+    } catch {
+      // Ignore unreadable file
+    }
   };
 
   const handleMakeNewSubmit = (e: React.FormEvent) => {
@@ -448,11 +457,11 @@ export function AdminDashboardView() {
           </section>
         ) : (
           <section className="flex flex-col gap-6">
-            {/* 3 Horizontal Section Tabs */}
+            {/* 4 Horizontal Section Tabs */}
             <div
               role="tablist"
               aria-label="Media Studio Sections"
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 p-1 sm:p-1.5 rounded-lg border border-outline-variant bg-surface-container"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 p-1 sm:p-1.5 rounded-lg border border-outline-variant bg-surface-container"
             >
               <button
                 role="tab"
@@ -501,6 +510,33 @@ export function AdminDashboardView() {
                   palette
                 </span>
                 <span>Theme, Hero &amp; Sections</span>
+              </button>
+              <button
+                role="tab"
+                type="button"
+                aria-selected={activeTab === 'visitor-responses'}
+                onClick={() => setActiveTab('visitor-responses')}
+                className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-md font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors ${
+                  activeTab === 'visitor-responses'
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-card text-on-surface hover:bg-tertiary-container'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px] sm:text-[20px]" aria-hidden="true">
+                  forum
+                </span>
+                <span>Visitor Responses</span>
+                {unreadCount > 0 && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-label text-[11px] tabular-nums ${
+                      activeTab === 'visitor-responses'
+                        ? 'bg-tertiary text-on-tertiary'
+                        : 'bg-secondary text-on-secondary'
+                    }`}
+                  >
+                    {unreadCount}
+                  </span>
+                )}
               </button>
             </div>
 
@@ -1006,12 +1042,16 @@ export function AdminDashboardView() {
                           type="file"
                           accept="image/*"
                           onChange={(e) =>
-                            handleFileToDataUrl(e.target.files?.[0], (dataUrl) => {
-                              setHeroUrlDraft(dataUrl);
-                              setHeroImage(dataUrl);
-                              setHeroToast('Updated front hero image.');
-                              setTimeout(() => setHeroToast(null), 2400);
-                            })
+                            void handleFileToDataUrl(
+                              e.target.files?.[0],
+                              (dataUrl) => {
+                                setHeroUrlDraft(dataUrl);
+                                setHeroImage(dataUrl);
+                                setHeroToast('Updated Engineering Workbench photo.');
+                                setTimeout(() => setHeroToast(null), 2400);
+                              },
+                              1600,
+                            )
                           }
                           className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container"
                         />
@@ -1032,13 +1072,102 @@ export function AdminDashboardView() {
                           )}
                         </div>
                       </div>
-                      <div className="sm:col-span-5 rounded-md border border-outline-variant bg-surface-container overflow-hidden">
-                        <ResilientImage
-                          src={heroUrlDraft || heroImage}
-                          alt="Front hero image preview"
-                          fallbackLabel="Front Hero Preview"
-                          className="w-full h-36 object-cover"
-                        />
+                      <div className="sm:col-span-5 flex flex-col gap-3">
+                        <div className="rounded-md border border-outline-variant bg-primary overflow-hidden h-36 relative">
+                          <ResilientImage
+                            src={heroUrlDraft || heroImage}
+                            alt="Front hero image preview"
+                            fallbackLabel="Front Hero Preview"
+                            style={{
+                              objectFit: heroFraming.fit,
+                              objectPosition: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                              transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                              transform: `scale(${heroFraming.zoom})`,
+                            }}
+                            className="w-full h-full"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 p-2.5 rounded border border-outline-variant bg-surface">
+                          <label className="flex flex-col gap-0.5 font-label text-[11px]">
+                            <span>Height: {heroFraming.heightPx}px</span>
+                            <input
+                              type="range"
+                              min={240}
+                              max={700}
+                              step={10}
+                              value={heroFraming.heightPx}
+                              onChange={(e) => updateHeroFraming({ heightPx: Number(e.target.value) })}
+                              className="w-full accent-secondary"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-0.5 font-label text-[11px]">
+                            <span>Size: {Math.round(heroFraming.zoom * 100)}%</span>
+                            <input
+                              type="range"
+                              min={50}
+                              max={250}
+                              step={5}
+                              value={Math.round(heroFraming.zoom * 100)}
+                              onChange={(e) => updateHeroFraming({ zoom: Number(e.target.value) / 100 })}
+                              className="w-full accent-secondary"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-0.5 font-label text-[11px]">
+                            <span>Move X: {heroFraming.posX}%</span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={heroFraming.posX}
+                              onChange={(e) => updateHeroFraming({ posX: Number(e.target.value) })}
+                              className="w-full accent-secondary"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-0.5 font-label text-[11px]">
+                            <span>Move Y: {heroFraming.posY}%</span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={heroFraming.posY}
+                              onChange={(e) => updateHeroFraming({ posY: Number(e.target.value) })}
+                              className="w-full accent-secondary"
+                            />
+                          </label>
+                          <div className="col-span-2 flex items-center justify-between gap-2 pt-1">
+                            <div className="inline-flex rounded border border-outline-variant overflow-hidden">
+                              <button
+                                type="button"
+                                onClick={() => updateHeroFraming({ fit: 'cover' })}
+                                className={`px-2 py-0.5 font-label text-[11px] ${
+                                  heroFraming.fit === 'cover'
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface-card text-on-surface'
+                                }`}
+                              >
+                                Fill
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateHeroFraming({ fit: 'contain' })}
+                                className={`px-2 py-0.5 font-label text-[11px] ${
+                                  heroFraming.fit === 'contain'
+                                    ? 'bg-primary text-on-primary'
+                                    : 'bg-surface-card text-on-surface'
+                                }`}
+                              >
+                                Full Fit
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={resetHeroFraming}
+                              className="font-label text-[11px] text-secondary hover:underline"
+                            >
+                              Reset framing
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1257,22 +1386,87 @@ export function AdminDashboardView() {
               </section>
             )}
 
-            {/* JOB TITLE & CONTACT EDITOR */}
+            {/* UNIFIED OWNER PROFILE, WORKBENCH PHOTO & SUMMARY SKILLS EDITOR */}
             <section
-              aria-label="Job Title and Contact Editor"
-              className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-5"
+              id="owner-profile-editor"
+              aria-label="Owner Profile, Workbench Photo and Summary Skills"
+              className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
                 <div>
                   <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
-                    Owner Profile &amp; Contact
+                    Edit Profile
                   </span>
                   <h2 className="font-headline text-headline-md text-on-surface">
-                    Job Title, About Me &amp; Contact
+                    Profile, Workbench Photo &amp; Summary Skills
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant">
-                    Edit your role, About Me bio, and contact details displayed on the front of your portfolio anytime.
+                    Update your photo for the Engineering Workbench banner, job title, About Me text, contact info, and
+                    profile skills.
                   </p>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums whitespace-nowrap">
+                  {skills.length} skills
+                </span>
+              </div>
+
+              {/* Photo of Myself for Engineering Workbench */}
+              <div className="p-4 rounded-md border border-outline-variant bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <ResilientImage
+                    src={heroImage}
+                    alt="Engineering Workbench preview"
+                    fallbackLabel="Engineering Workbench"
+                    className="w-24 h-16 rounded object-cover border border-outline-variant shrink-0 bg-primary"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="font-title text-title-md text-on-surface">
+                      Photo of Myself (Engineering Workbench)
+                    </h3>
+                    <p className="font-body text-body-md text-on-surface-variant">
+                      Upload a photo from your phone or computer for the main banner at the top of your portfolio.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary cursor-pointer font-label text-label-sm whitespace-nowrap transition-colors">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      photo_camera
+                    </span>
+                    <span>Upload Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        void handleFileToDataUrl(
+                          e.target.files?.[0],
+                          (dataUrl) => {
+                            setHeroUrlDraft(dataUrl);
+                            setHeroImage(dataUrl);
+                            setProfileToast('Updated Engineering Workbench photo.');
+                            setTimeout(() => setProfileToast(null), 2600);
+                          },
+                          1600,
+                        );
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {heroImage !== HERO_BANNER_IMAGE && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetHeroImage();
+                        setHeroUrlDraft(HERO_BANNER_IMAGE);
+                        setProfileToast('Restored default workbench banner.');
+                        setTimeout(() => setProfileToast(null), 2600);
+                      }}
+                      className="px-3 py-2 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container font-label text-label-sm whitespace-nowrap"
+                    >
+                      Reset
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1368,268 +1562,267 @@ export function AdminDashboardView() {
                   </button>
                 </div>
               </form>
-            </section>
 
-            {/* SUMMARY SKILLS EDITOR */}
-            <section
-              aria-label="Summary Skills Editor"
-              className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-                <div className="flex items-center gap-3">
-                  <div>
-                    <h2 className="font-headline text-headline-md text-on-surface">Summary Skills</h2>
-                    <p className="font-body text-body-md text-on-surface-variant">
-                      Add, rename, or remove the skill buttons displayed in your Portfolio Summary card.
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums whitespace-nowrap">
-                    {skills.length} skills
-                  </span>
-                </div>
-              </div>
-
-              <form onSubmit={handleAddSkill} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <input
-                  type="text"
-                  value={skillInput}
-                  onChange={(e) => setSkillInput(e.target.value)}
-                  placeholder="Add a skill (e.g. Embedded Linux, KiCad, SolidWorks)..."
-                  className="flex-1 rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    add
-                  </span>
-                  <span>Add Skill</span>
-                </button>
-              </form>
-
-              {skillToast && (
-                <div className="p-3 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    check_circle
-                  </span>
-                  <span>{skillToast}</span>
-                </div>
-              )}
-
-              {skills.length === 0 ? (
-                <p className="font-body text-body-md text-on-surface-variant">
-                  No skills configured yet. Add your first skill above.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2.5">
-                  {skills.map((skill, idx) => {
-                    const isEditing = editingSkillIdx === idx;
-                    if (isEditing) {
-                      return (
-                        <form
-                          key={`${skill}-${idx}`}
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            handleSaveSkillEdit(idx);
-                          }}
-                          className="inline-flex items-center gap-1.5 p-1 rounded border-2 border-secondary bg-surface"
-                        >
-                          <input
-                            type="text"
-                            autoFocus
-                            value={editingSkillValue}
-                            onChange={(e) => setEditingSkillValue(e.target.value)}
-                            className="w-36 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm px-2 py-1 focus:outline-none focus:border-secondary"
-                          />
-                          <button
-                            type="submit"
-                            aria-label="Save skill"
-                            className="px-2 py-1 rounded bg-primary text-on-primary font-label text-label-sm"
-                          >
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingSkillIdx(null)}
-                            aria-label="Cancel editing skill"
-                            className="px-2 py-1 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm"
-                          >
-                            Cancel
-                          </button>
-                        </form>
-                      );
-                    }
-
-                    return (
-                      <div
-                        key={`${skill}-${idx}`}
-                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingSkillIdx(idx);
-                            setEditingSkillValue(skill);
-                          }}
-                          title="Click to rename skill"
-                          className="font-label text-label-sm text-on-surface hover:text-secondary transition-colors"
-                        >
-                          {skill}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingSkillIdx(idx);
-                            setEditingSkillValue(skill);
-                          }}
-                          aria-label={`Edit ${skill}`}
-                          className="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:bg-tertiary-container hover:text-on-surface transition-colors"
-                        >
-                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                            edit
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            removeSkill(idx);
-                            showSkillToast(`Removed skill "${skill}".`);
-                          }}
-                          aria-label={`Remove ${skill}`}
-                          className="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors"
-                        >
-                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                            close
-                          </span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-
-            {/* Full-Width Row: Visitor Responses & Cusdis Messages Inbox */}
-            <section className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
-                <div className="flex flex-wrap items-center gap-3">
-                  <div>
-                    <h2 className="font-headline text-headline-md text-on-surface">
-                      Visitor Responses &amp; Messages
-                    </h2>
-                    <p className="font-body text-body-md text-on-surface-variant">
-                      Incoming Cusdis opinions and replies on your posters, videos, and diary entries.
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums whitespace-nowrap">
-                    {unreadCount} unread
-                  </span>
+              {/* Profile Summary Skills Editor */}
+              <div className="pt-5 border-t border-outline-variant flex flex-col gap-4">
+                <div>
+                  <h3 className="font-title text-title-md text-on-surface">Profile Summary Skills</h3>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    Add, rename, or remove the skills displayed in your portfolio profile summary.
+                  </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <select
-                    aria-label="Filter visitor messages"
-                    value={messagesFilter}
-                    onChange={(e) => setMessagesFilter(e.target.value as 'all' | 'unread')}
-                    className="rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm py-1.5 pl-3 pr-8"
-                  >
-                    <option value="all">All Messages</option>
-                    <option value="unread">Unread Only</option>
-                  </select>
+                <form onSubmit={handleAddSkill} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <input
+                    type="text"
+                    value={skillInput}
+                    onChange={(e) => setSkillInput(e.target.value)}
+                    placeholder="Add a skill (e.g. Embedded Linux, KiCad, SolidWorks)..."
+                    className="flex-1 rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  />
                   <button
-                    type="button"
-                    onClick={markAllCommentsRead}
-                    className="px-3.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-sm whitespace-nowrap transition-colors"
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
                   >
-                    Mark all read
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      add
+                    </span>
+                    <span>Add Skill</span>
                   </button>
-                </div>
-              </div>
+                </form>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {visibleMessages.length === 0 ? (
-                  <p className="font-body text-body-md text-on-surface-variant col-span-full">
-                    No visitor messages matching this filter.
+                {skillToast && (
+                  <div className="p-3 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      check_circle
+                    </span>
+                    <span>{skillToast}</span>
+                  </div>
+                )}
+
+                {skills.length === 0 ? (
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    No skills configured yet. Add your first skill above.
                   </p>
                 ) : (
-                  visibleMessages.map(({ entry, comment, idx, key }) => {
-                    const isUnread = comment.unread !== false;
-                    return (
-                      <article
-                        key={key}
-                        className={`p-4 rounded-md border flex flex-col gap-3 ${
-                          isUnread ? 'border-secondary bg-tertiary-container' : 'border-outline-variant bg-surface'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-title text-title-md text-on-surface">{comment.author}</span>
-                              {isUnread && (
-                                <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-label text-label-sm">
-                                  New
-                                </span>
-                              )}
-                            </div>
-                            <span className="font-label text-label-sm text-on-surface-variant">
-                              On: {entry.title} · {comment.date}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => markCommentRead(entry.id, idx)}
-                            className="font-label text-label-sm text-secondary hover:underline shrink-0"
-                          >
-                            {isUnread ? 'Mark read' : 'Read'}
-                          </button>
-                        </div>
-
-                        <p className="font-body text-body-md text-on-surface">{comment.text}</p>
-
-                        {comment.ownerReply ? (
-                          <div className="p-2.5 rounded bg-surface-card border border-outline-variant">
-                            <span className="font-label text-label-sm text-secondary block">Your reply:</span>
-                            <p className="font-body text-body-md text-on-surface-variant">{comment.ownerReply}</p>
-                          </div>
-                        ) : (
+                  <div className="flex flex-wrap gap-2.5">
+                    {skills.map((skill, idx) => {
+                      const isEditing = editingSkillIdx === idx;
+                      if (isEditing) {
+                        return (
                           <form
+                            key={`${skill}-${idx}`}
                             onSubmit={(e) => {
                               e.preventDefault();
-                              const draft = replyDrafts[key] || '';
-                              if (!draft.trim()) return;
-                              replyToComment(entry.id, idx, draft);
-                              setReplyDrafts((prev) => ({ ...prev, [key]: '' }));
+                              handleSaveSkillEdit(idx);
                             }}
-                            className="flex items-center gap-2 pt-1"
+                            className="inline-flex items-center gap-1.5 p-1 rounded border-2 border-secondary bg-surface"
                           >
                             <input
                               type="text"
-                              required
-                              value={replyDrafts[key] || ''}
-                              onChange={(e) =>
-                                setReplyDrafts((prev) => ({
-                                  ...prev,
-                                  [key]: e.target.value,
-                                }))
-                              }
-                              placeholder="Write a reply..."
-                              className="flex-1 rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5"
+                              autoFocus
+                              value={editingSkillValue}
+                              onChange={(e) => setEditingSkillValue(e.target.value)}
+                              className="w-36 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm px-2 py-1 focus:outline-none focus:border-secondary"
                             />
                             <button
                               type="submit"
-                              className="px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm whitespace-nowrap transition-colors"
+                              aria-label="Save skill"
+                              className="px-2 py-1 rounded bg-primary text-on-primary font-label text-label-sm"
                             >
-                              Reply
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingSkillIdx(null)}
+                              aria-label="Cancel editing skill"
+                              className="px-2 py-1 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm"
+                            >
+                              Cancel
                             </button>
                           </form>
-                        )}
-                      </article>
-                    );
-                  })
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={`${skill}-${idx}`}
+                          className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSkillIdx(idx);
+                              setEditingSkillValue(skill);
+                            }}
+                            title="Click to rename skill"
+                            className="font-label text-label-sm text-on-surface hover:text-secondary transition-colors"
+                          >
+                            {skill}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSkillIdx(idx);
+                              setEditingSkillValue(skill);
+                            }}
+                            aria-label={`Edit ${skill}`}
+                            className="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:bg-tertiary-container hover:text-on-surface transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              edit
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeSkill(idx);
+                              showSkillToast(`Removed skill "${skill}".`);
+                            }}
+                            aria-label={`Remove ${skill}`}
+                            className="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              close
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             </section>
+
+            {/* SECTION 4: VISITOR RESPONSES & MESSAGES INBOX (Dedicated Tab Beside Theme) */}
+            {activeTab === 'visitor-responses' && (
+              <section
+                role="tabpanel"
+                aria-label="Visitor Responses and Messages"
+                className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div>
+                      <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
+                        Section 04
+                      </span>
+                      <h2 className="font-headline text-headline-md text-on-surface">
+                        Visitor Responses &amp; Messages
+                      </h2>
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        Incoming Cusdis opinions and replies on your posters, videos, and diary entries.
+                      </p>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums whitespace-nowrap">
+                      {unreadCount} unread
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label="Filter visitor messages"
+                      value={messagesFilter}
+                      onChange={(e) => setMessagesFilter(e.target.value as 'all' | 'unread')}
+                      className="rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm py-1.5 pl-3 pr-8"
+                    >
+                      <option value="all">All Messages</option>
+                      <option value="unread">Unread Only</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={markAllCommentsRead}
+                      className="px-3.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-sm whitespace-nowrap transition-colors"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {visibleMessages.length === 0 ? (
+                    <p className="font-body text-body-md text-on-surface-variant col-span-full">
+                      No visitor messages matching this filter.
+                    </p>
+                  ) : (
+                    visibleMessages.map(({ entry, comment, idx, key }) => {
+                      const isUnread = comment.unread !== false;
+                      return (
+                        <article
+                          key={key}
+                          className={`p-4 rounded-md border flex flex-col gap-3 ${
+                            isUnread ? 'border-secondary bg-tertiary-container' : 'border-outline-variant bg-surface'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-title text-title-md text-on-surface">{comment.author}</span>
+                                {isUnread && (
+                                  <span className="px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-label text-label-sm">
+                                    New
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-label text-label-sm text-on-surface-variant">
+                                On: {entry.title} · {comment.date}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => markCommentRead(entry.id, idx)}
+                              className="font-label text-label-sm text-secondary hover:underline shrink-0"
+                            >
+                              {isUnread ? 'Mark read' : 'Read'}
+                            </button>
+                          </div>
+
+                          <p className="font-body text-body-md text-on-surface">{comment.text}</p>
+
+                          {comment.ownerReply ? (
+                            <div className="p-2.5 rounded bg-surface-card border border-outline-variant">
+                              <span className="font-label text-label-sm text-secondary block">Your reply:</span>
+                              <p className="font-body text-body-md text-on-surface-variant">{comment.ownerReply}</p>
+                            </div>
+                          ) : (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const draft = replyDrafts[key] || '';
+                                if (!draft.trim()) return;
+                                replyToComment(entry.id, idx, draft);
+                                setReplyDrafts((prev) => ({ ...prev, [key]: '' }));
+                              }}
+                              className="flex items-center gap-2 pt-1"
+                            >
+                              <input
+                                type="text"
+                                required
+                                value={replyDrafts[key] || ''}
+                                onChange={(e) =>
+                                  setReplyDrafts((prev) => ({
+                                    ...prev,
+                                    [key]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Write a reply..."
+                                className="flex-1 rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5"
+                              />
+                              <button
+                                type="submit"
+                                className="px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm whitespace-nowrap transition-colors"
+                              >
+                                Reply
+                              </button>
+                            </form>
+                          )}
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            )}
           </section>
         )}
       </main>

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useFolio } from '../context/FolioContext';
+import { DEFAULT_HERO_FRAMING, useFolio } from '../context/FolioContext';
 import {
   getStateBadgeClass,
+  HERO_BANNER_IMAGE,
   parseYouTubeId,
   PIXEL_ART_COMPANIONS,
 } from '../data/initialEntries';
 import type { BandTheme, BuiltinSectionId, FilterSection, FolioEntry } from '../types/folio';
+import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 import {
   BAND_PALETTES,
   buildBandPaletteFromHex,
@@ -26,19 +28,6 @@ function hexToRgba(hex: string, alpha: number): string {
   if (clean.length !== 6) return `rgba(7, 11, 36, ${alpha})`;
   const num = parseInt(clean, 16);
   return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
-}
-
-function entryMatchesSkill(entry: FolioEntry, skill: string): boolean {
-  const haystack = `${entry.title} ${entry.rateNote} ${entry.describe} ${entry.problem} ${entry.solution} ${entry.categoryLabel}`.toLowerCase();
-  const normalized = skill.trim().toLowerCase();
-  if (!normalized) return true;
-  if (haystack.includes(normalized)) return true;
-  const tokens = normalized
-    .split(/[\s/&,+·-]+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 2);
-  if (tokens.length === 0) return true;
-  return tokens.some((token) => haystack.includes(token));
 }
 
 function ProjectCard({
@@ -121,6 +110,11 @@ export function PortfolioView() {
     siteTheme,
     setSiteTheme,
     heroImage,
+    setHeroImage,
+    resetHeroImage,
+    heroFraming,
+    updateHeroFraming,
+    resetHeroFraming,
     customSections,
     profile,
     isOwnerUnlocked,
@@ -132,7 +126,7 @@ export function PortfolioView() {
   const [periodFilter, setPeriodFilter] = useState<string>('all');
   const [ratingFilter, setRatingFilter] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
+  const [adjustingHero, setAdjustingHero] = useState<boolean>(false);
 
   const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
   const [ownerModalOpen, setOwnerModalOpen] = useState(false);
@@ -151,6 +145,14 @@ export function PortfolioView() {
 
   const headerRef = useRef<HTMLElement | null>(null);
   const logoTapTimestampsRef = useRef<number[]>([]);
+  const heroDragRef = useRef<{
+    startX: number;
+    startY: number;
+    startPosX: number;
+    startPosY: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   const handleSecretLogoTap = () => {
     const now = Date.now();
@@ -200,11 +202,10 @@ export function PortfolioView() {
       if (stateFilter !== 'all' && item.state !== stateFilter) return false;
       if (periodFilter !== 'all' && !item.period.includes(periodFilter)) return false;
       if (item.rating < ratingFilter) return false;
-      if (selectedSkill && !entryMatchesSkill(item, selectedSkill)) return false;
       if (q && !`${item.title} ${item.rateNote} ${item.describe}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [entries, sectionFilter, stateFilter, periodFilter, ratingFilter, selectedSkill, searchQuery]);
+  }, [entries, sectionFilter, stateFilter, periodFilter, ratingFilter, searchQuery]);
 
   const buckets = useMemo(() => {
     return {
@@ -357,10 +358,6 @@ export function PortfolioView() {
     { id: 'experience', label: 'Personal Experience' },
     ...customSections.map((sec) => ({ id: sec.id as FilterSection, label: sec.title })),
   ];
-
-  const handleSkillClick = (skill: string) => {
-    setSelectedSkill((prev) => (prev === skill ? null : skill));
-  };
 
   const isNight = siteTheme === 'night';
   const headerBgTint = isNight
@@ -539,15 +536,236 @@ export function PortfolioView() {
           data-band-title={isNight ? 'Overview · Grand Spiral' : 'Overview · Warm Cream'}
           className="w-full text-on-surface pb-10 lg:pb-14"
         >
-          {/* Full-Width Top Hero Picture */}
-          <section aria-label="Picture of Me and My Works" className="w-full relative overflow-hidden bg-primary">
+          {/* Full-Width Top Hero Picture (Engineering Workbench) */}
+          <section
+            aria-label="Picture of Me and My Works"
+            style={{ height: `${heroFraming.heightPx}px` }}
+            onPointerDown={(e) => {
+              if (!adjustingHero || !isOwnerUnlocked) return;
+              if ((e.target as HTMLElement).closest('[data-hero-controls="true"]')) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              heroDragRef.current = {
+                startX: e.clientX,
+                startY: e.clientY,
+                startPosX: heroFraming.posX,
+                startPosY: heroFraming.posY,
+                width: Math.max(1, rect.width),
+                height: Math.max(1, rect.height),
+              };
+            }}
+            onPointerMove={(e) => {
+              if (!heroDragRef.current || !adjustingHero) return;
+              const dx = e.clientX - heroDragRef.current.startX;
+              const dy = e.clientY - heroDragRef.current.startY;
+              const nextX = heroDragRef.current.startPosX - (dx / heroDragRef.current.width) * 100;
+              const nextY = heroDragRef.current.startPosY - (dy / heroDragRef.current.height) * 100;
+              updateHeroFraming({
+                posX: Math.round(Math.min(100, Math.max(0, nextX))),
+                posY: Math.round(Math.min(100, Math.max(0, nextY))),
+              });
+            }}
+            onPointerUp={(e) => {
+              if (heroDragRef.current) {
+                try {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                } catch {
+                  // Ignore if not captured
+                }
+                heroDragRef.current = null;
+              }
+            }}
+            onPointerCancel={() => {
+              heroDragRef.current = null;
+            }}
+            className={`w-full relative overflow-hidden bg-primary ${
+              adjustingHero ? 'cursor-grab active:cursor-grabbing touch-none select-none' : ''
+            }`}
+          >
             <ResilientImage
               src={heroImage}
               alt="Me working at my engineering desk with robotics prototypes and notebooks"
               fallbackLabel="MENATALLA ZAKY Engineering Workbench"
-              style={{ transform: `translateY(${heroImgDrift}px)` }}
-              className="w-full h-[380px] sm:h-[460px] lg:h-[540px] object-cover object-center transition-transform duration-300 ease-out"
+              style={{
+                objectFit: heroFraming.fit,
+                objectPosition: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                transformOrigin: `${heroFraming.posX}% ${heroFraming.posY}%`,
+                transform: `translateY(${heroImgDrift}px) scale(${heroFraming.zoom})`,
+              }}
+              className="w-full h-full transition-transform duration-150 ease-out pointer-events-none"
             />
+
+            {isOwnerUnlocked && (
+              <div
+                data-hero-controls="true"
+                className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2 max-w-[calc(100%-2rem)]"
+              >
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface hover:border-secondary hover:bg-tertiary-container shadow-lg cursor-pointer font-label text-label-sm transition-colors">
+                    <span className="material-symbols-outlined text-[17px] text-secondary" aria-hidden="true">
+                      photo_camera
+                    </span>
+                    <span>Upload Photo of Me</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const dataUrl = await resizeImageFileToDataUrl(file, 1600, 0.85);
+                          setHeroImage(dataUrl);
+                          setAdjustingHero(true);
+                        } catch {
+                          // Ignore unreadable file
+                        }
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setAdjustingHero((prev) => !prev)}
+                    aria-pressed={adjustingHero}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border shadow-lg font-label text-label-sm transition-colors backdrop-blur-md ${
+                      adjustingHero
+                        ? 'border-secondary bg-primary text-on-primary'
+                        : 'border-outline-variant bg-surface-card/95 text-on-surface hover:border-secondary hover:bg-tertiary-container'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                      open_with
+                    </span>
+                    <span>{adjustingHero ? 'Done Adjusting' : 'Size & Move'}</span>
+                  </button>
+
+                  {(heroImage !== HERO_BANNER_IMAGE ||
+                    heroFraming.heightPx !== DEFAULT_HERO_FRAMING.heightPx ||
+                    heroFraming.zoom !== DEFAULT_HERO_FRAMING.zoom ||
+                    heroFraming.posX !== DEFAULT_HERO_FRAMING.posX ||
+                    heroFraming.posY !== DEFAULT_HERO_FRAMING.posY ||
+                    heroFraming.fit !== DEFAULT_HERO_FRAMING.fit) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetHeroImage();
+                        resetHeroFraming();
+                      }}
+                      title="Restore default banner & framing"
+                      aria-label="Restore default banner & framing"
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface hover:border-secondary hover:bg-tertiary-container shadow-lg font-label text-label-sm transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        restore
+                      </span>
+                      <span>Reset</span>
+                    </button>
+                  )}
+                </div>
+
+                {adjustingHero && (
+                  <div className="w-72 sm:w-80 p-3.5 rounded-xl border border-outline-variant bg-surface-card/95 backdrop-blur-md text-on-surface shadow-2xl flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-outline-variant">
+                      <span className="font-label text-label-sm text-secondary flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          drag_pan
+                        </span>
+                        <span>Drag photo or slide below</span>
+                      </span>
+                      <div className="inline-flex rounded border border-outline-variant overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => updateHeroFraming({ fit: 'cover' })}
+                          className={`px-2 py-0.5 font-label text-[11px] ${
+                            heroFraming.fit === 'cover'
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface text-on-surface'
+                          }`}
+                        >
+                          Fill
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateHeroFraming({ fit: 'contain' })}
+                          className={`px-2 py-0.5 font-label text-[11px] ${
+                            heroFraming.fit === 'contain'
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface text-on-surface'
+                          }`}
+                        >
+                          Full Fit
+                        </button>
+                      </div>
+                    </div>
+
+                    <label className="flex flex-col gap-1 font-label text-label-sm">
+                      <span className="flex justify-between">
+                        <span>Banner Height</span>
+                        <span className="tabular-nums text-secondary">{heroFraming.heightPx}px</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={240}
+                        max={700}
+                        step={10}
+                        value={heroFraming.heightPx}
+                        onChange={(e) => updateHeroFraming({ heightPx: Number(e.target.value) })}
+                        className="w-full accent-secondary"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1 font-label text-label-sm">
+                      <span className="flex justify-between">
+                        <span>Photo Size (Zoom)</span>
+                        <span className="tabular-nums text-secondary">{Math.round(heroFraming.zoom * 100)}%</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={50}
+                        max={250}
+                        step={5}
+                        value={Math.round(heroFraming.zoom * 100)}
+                        onChange={(e) => updateHeroFraming({ zoom: Number(e.target.value) / 100 })}
+                        className="w-full accent-secondary"
+                      />
+                    </label>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="flex flex-col gap-1 font-label text-[11px]">
+                        <span className="flex justify-between">
+                          <span>Move Left/Right</span>
+                          <span className="tabular-nums text-secondary">{heroFraming.posX}%</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={heroFraming.posX}
+                          onChange={(e) => updateHeroFraming({ posX: Number(e.target.value) })}
+                          className="w-full accent-secondary"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 font-label text-[11px]">
+                        <span className="flex justify-between">
+                          <span>Move Up/Down</span>
+                          <span className="tabular-nums text-secondary">{heroFraming.posY}%</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={heroFraming.posY}
+                          onChange={(e) => updateHeroFraming({ posY: Number(e.target.value) })}
+                          className="w-full accent-secondary"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
           {/* Floating Summary Card */}
@@ -589,7 +807,7 @@ export function PortfolioView() {
                         <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                           edit
                         </span>
-                        <span>Edit profile &amp; about me</span>
+                        <span>Edit profile</span>
                       </button>
                     )}
                   </div>
@@ -598,61 +816,26 @@ export function PortfolioView() {
                     {profile.aboutMe}
                   </p>
 
-                  {/* Skills Buttons in Summary */}
+                  {/* Profile Summary Skills */}
                   <div className="pt-2 flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">
-                        Core Skills
-                      </span>
-                      <div className="flex items-center gap-3">
-                        {selectedSkill && (
-                          <button
-                            type="button"
-                            onClick={() => setSelectedSkill(null)}
-                            className="font-label text-label-sm text-secondary hover:underline"
-                          >
-                            Clear skill filter ({selectedSkill})
-                          </button>
-                        )}
-                        {isOwnerUnlocked && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveView('admin')}
-                            className="inline-flex items-center gap-1 font-label text-label-sm text-secondary hover:underline"
-                          >
-                            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                              edit
-                            </span>
-                            <span>Edit skills</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                    <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">
+                      Core Skills
+                    </span>
 
                     {skills.length === 0 ? (
                       <p className="font-body text-body-md text-on-surface-variant">
-                        No skills listed yet. Add skills from the Admin Dashboard.
+                        No skills listed yet. Add skills from your Profile editor in the Admin Dashboard.
                       </p>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by skill">
-                        {skills.map((skill) => {
-                          const isActive = selectedSkill === skill;
-                          return (
-                            <button
-                              key={skill}
-                              type="button"
-                              aria-pressed={isActive}
-                              onClick={() => handleSkillClick(skill)}
-                              className={`px-3 py-1.5 rounded border font-label text-label-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
-                                isActive
-                                  ? 'bg-primary text-on-primary border-primary'
-                                  : 'bg-surface-container-low text-on-surface border-outline-variant hover:bg-tertiary-container hover:border-secondary'
-                              }`}
-                            >
-                              {skill}
-                            </button>
-                          );
-                        })}
+                      <div className="flex flex-wrap items-center gap-2" aria-label="Profile skills">
+                        {skills.map((skill) => (
+                          <span
+                            key={skill}
+                            className="px-3 py-1.5 rounded border font-label text-label-sm whitespace-nowrap bg-surface-container-low text-on-surface border-outline-variant"
+                          >
+                            {skill}
+                          </span>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -810,21 +993,6 @@ export function PortfolioView() {
                   </div>
                 </div>
               </div>
-
-              {selectedSkill && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-outline-variant">
-                  <span className="font-label text-label-sm text-secondary">
-                    Showing entries matching skill: <strong>{selectedSkill}</strong> ({filteredEntries.length} matched)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSkill(null)}
-                    className="px-3 py-1 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-sm"
-                  >
-                    Reset Skill Filter
-                  </button>
-                </div>
-              )}
             </section>
           </div>
         </div>

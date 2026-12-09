@@ -19,6 +19,14 @@ export interface OwnerProfile {
   aboutMe: string;
 }
 
+export interface HeroFraming {
+  heightPx: number;
+  zoom: number;
+  posX: number;
+  posY: number;
+  fit: 'cover' | 'contain';
+}
+
 export interface CustomSection {
   id: string;
   title: string;
