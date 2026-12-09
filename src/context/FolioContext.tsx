@@ -12,6 +12,7 @@ import type {
   CustomSection,
   FolioEntry,
   NewEntryPayload,
+  OwnerProfile,
   SiteTheme,
 } from '../types/folio';
 
@@ -21,6 +22,15 @@ const OWNER_UNLOCK_KEY = 'atelier_folio_owner_unlocked_v2';
 const THEME_STORAGE_KEY = 'atelier_folio_theme_v1';
 const HERO_IMAGE_STORAGE_KEY = 'atelier_folio_hero_image_v1';
 const CUSTOM_SECTIONS_STORAGE_KEY = 'atelier_folio_custom_sections_v1';
+const PROFILE_STORAGE_KEY = 'atelier_folio_profile_v1';
+
+export const DEFAULT_OWNER_PROFILE: OwnerProfile = {
+  jobTitle: 'Mechatronics & Embedded Systems Engineer',
+  phone: '+20 100 000 0000',
+  email: 'menazaki012@gmail.com',
+  aboutMe:
+    'B.Eng. Mechatronics & Embedded Systems — Faculty of Engineering. A living archive of autonomous robotics, FPGA signal processing, late-night prototypes, competitions, and life outside the lab.',
+};
 
 export const OWNER_PIN = '2149';
 
@@ -30,12 +40,14 @@ interface FolioContextValue {
   siteTheme: SiteTheme;
   heroImage: string;
   customSections: CustomSection[];
+  profile: OwnerProfile;
   isOwnerUnlocked: boolean;
   activeView: AppView;
   setActiveView: (view: AppView) => void;
   setSiteTheme: (theme: SiteTheme) => void;
   setHeroImage: (url: string) => void;
   resetHeroImage: () => void;
+  updateProfile: (updates: Partial<OwnerProfile>) => void;
   addCustomSection: (payload: Omit<CustomSection, 'id'>) => CustomSection;
   updateCustomSection: (id: string, updates: Partial<Omit<CustomSection, 'id'>>) => void;
   removeCustomSection: (id: string) => void;
@@ -138,12 +150,42 @@ function hydrateCustomSections(): CustomSection[] {
   return [];
 }
 
+function hydrateProfile(): OwnerProfile {
+  try {
+    const saved = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          jobTitle:
+            typeof parsed.jobTitle === 'string' && parsed.jobTitle.trim()
+              ? parsed.jobTitle
+              : DEFAULT_OWNER_PROFILE.jobTitle,
+          phone: typeof parsed.phone === 'string' ? parsed.phone : DEFAULT_OWNER_PROFILE.phone,
+          email:
+            typeof parsed.email === 'string' && parsed.email.trim()
+              ? parsed.email
+              : DEFAULT_OWNER_PROFILE.email,
+          aboutMe:
+            typeof parsed.aboutMe === 'string' && parsed.aboutMe.trim()
+              ? parsed.aboutMe
+              : DEFAULT_OWNER_PROFILE.aboutMe,
+        };
+      }
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return DEFAULT_OWNER_PROFILE;
+}
+
 export function FolioProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = useState<FolioEntry[]>(hydrateEntries);
   const [skills, setSkills] = useState<string[]>(hydrateSkills);
   const [siteTheme, setSiteThemeState] = useState<SiteTheme>(hydrateTheme);
   const [heroImage, setHeroImageState] = useState<string>(hydrateHeroImage);
   const [customSections, setCustomSections] = useState<CustomSection[]>(hydrateCustomSections);
+  const [profile, setProfile] = useState<OwnerProfile>(hydrateProfile);
   const [isOwnerUnlocked, setIsOwnerUnlocked] = useState<boolean>(hydrateOwnerUnlocked);
   const [activeView, setActiveViewState] = useState<AppView>(() => {
     if (typeof window !== 'undefined' && window.location.hash === '#admin') {
@@ -194,6 +236,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    } catch {
+      // Ignore storage error
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(OWNER_UNLOCK_KEY, String(isOwnerUnlocked));
     } catch {
       // Ignore storage errors
@@ -235,6 +285,15 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
 
   const resetHeroImage = useCallback(() => {
     setHeroImageState(HERO_BANNER_IMAGE);
+  }, []);
+
+  const updateProfile = useCallback((updates: Partial<OwnerProfile>) => {
+    setProfile((prev) => ({
+      jobTitle: updates.jobTitle !== undefined ? updates.jobTitle.trim() : prev.jobTitle,
+      phone: updates.phone !== undefined ? updates.phone.trim() : prev.phone,
+      email: updates.email !== undefined ? updates.email.trim() : prev.email,
+      aboutMe: updates.aboutMe !== undefined ? updates.aboutMe.trim() : prev.aboutMe,
+    }));
   }, []);
 
   const addCustomSection = useCallback((payload: Omit<CustomSection, 'id'>): CustomSection => {
@@ -432,12 +491,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         siteTheme,
         heroImage,
         customSections,
+        profile,
         isOwnerUnlocked,
         activeView,
         setActiveView,
         setSiteTheme,
         setHeroImage,
         resetHeroImage,
+        updateProfile,
         addCustomSection,
         updateCustomSection,
         removeCustomSection,

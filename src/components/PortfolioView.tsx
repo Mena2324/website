@@ -122,6 +122,7 @@ export function PortfolioView() {
     setSiteTheme,
     heroImage,
     customSections,
+    profile,
     isOwnerUnlocked,
     setActiveView,
   } = useFolio();
@@ -572,9 +573,29 @@ export function PortfolioView() {
                     Picture of Me &amp; My Works
                   </h1>
 
-                  <p className="font-body text-body-md text-on-surface-variant text-pretty">
-                    B.Eng. Mechatronics &amp; Embedded Systems — Faculty of Engineering. A living archive of autonomous
-                    robotics, FPGA signal processing, late-night prototypes, competitions, and life outside the lab.
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-title text-title-md text-secondary flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        work
+                      </span>
+                      <span>{profile.jobTitle}</span>
+                    </p>
+                    {isOwnerUnlocked && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveView('admin')}
+                        className="inline-flex items-center gap-1 font-label text-label-sm text-secondary hover:underline"
+                      >
+                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                          edit
+                        </span>
+                        <span>Edit profile &amp; about me</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="font-body text-body-md text-on-surface-variant text-pretty whitespace-pre-line">
+                    {profile.aboutMe}
                   </p>
 
                   {/* Skills Buttons in Summary */}
@@ -637,12 +658,28 @@ export function PortfolioView() {
                   </div>
 
                   <div className="pt-2 flex flex-wrap items-center gap-4">
-                    <a
-                      href="mailto:alex.maker@uni-engineering.edu"
-                      className="font-label text-label-lg text-secondary hover:underline"
-                    >
-                      alex.maker@uni-engineering.edu
-                    </a>
+                    {profile.email && (
+                      <a
+                        href={`mailto:${profile.email}`}
+                        className="inline-flex items-center gap-1.5 font-label text-label-lg text-secondary hover:underline"
+                      >
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                          mail
+                        </span>
+                        <span>{profile.email}</span>
+                      </a>
+                    )}
+                    {profile.phone && (
+                      <a
+                        href={`tel:${profile.phone.replace(/\s+/g, '')}`}
+                        className="inline-flex items-center gap-1.5 font-label text-label-lg text-secondary hover:underline tabular-nums"
+                      >
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                          call
+                        </span>
+                        <span>{profile.phone}</span>
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => scrollToSection('uni-projects')}

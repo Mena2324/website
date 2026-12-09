@@ -58,6 +58,7 @@ export function AdminDashboardView() {
     siteTheme,
     heroImage,
     customSections,
+    profile,
     isOwnerUnlocked,
     unlockOwner,
     lockOwner,
@@ -65,6 +66,7 @@ export function AdminDashboardView() {
     setSiteTheme,
     setHeroImage,
     resetHeroImage,
+    updateProfile,
     addCustomSection,
     updateCustomSection,
     removeCustomSection,
@@ -117,6 +119,13 @@ export function AdminDashboardView() {
   const [editingSkillIdx, setEditingSkillIdx] = useState<number | null>(null);
   const [editingSkillValue, setEditingSkillValue] = useState('');
   const [skillToast, setSkillToast] = useState<string | null>(null);
+
+  // Job Title & Contact Profile Editor state
+  const [jobTitleDraft, setJobTitleDraft] = useState(profile.jobTitle);
+  const [phoneDraft, setPhoneDraft] = useState(profile.phone);
+  const [emailDraft, setEmailDraft] = useState(profile.email);
+  const [aboutMeDraft, setAboutMeDraft] = useState(profile.aboutMe);
+  const [profileToast, setProfileToast] = useState<string | null>(null);
 
   // Messages inbox state
   const [messagesFilter, setMessagesFilter] = useState<'all' | 'unread'>('all');
@@ -1247,6 +1256,119 @@ export function AdminDashboardView() {
                 </div>
               </section>
             )}
+
+            {/* JOB TITLE & CONTACT EDITOR */}
+            <section
+              aria-label="Job Title and Contact Editor"
+              className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+                <div>
+                  <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
+                    Owner Profile &amp; Contact
+                  </span>
+                  <h2 className="font-headline text-headline-md text-on-surface">
+                    Job Title, About Me &amp; Contact
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    Edit your role, About Me bio, and contact details displayed on the front of your portfolio anytime.
+                  </p>
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateProfile({
+                    jobTitle: jobTitleDraft,
+                    phone: phoneDraft,
+                    email: emailDraft,
+                    aboutMe: aboutMeDraft,
+                  });
+                  setProfileToast('Saved job title, About Me & contact details.');
+                  setTimeout(() => setProfileToast(null), 2600);
+                }}
+                className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+              >
+                <div>
+                  <label htmlFor="profile-job-title" className="font-label text-label-lg text-on-surface block mb-1">
+                    Job Title
+                  </label>
+                  <input
+                    id="profile-job-title"
+                    type="text"
+                    required
+                    value={jobTitleDraft}
+                    onChange={(e) => setJobTitleDraft(e.target.value)}
+                    placeholder="e.g. Robotics & Firmware Engineer"
+                    className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="profile-phone" className="font-label text-label-lg text-on-surface block mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    id="profile-phone"
+                    type="tel"
+                    value={phoneDraft}
+                    onChange={(e) => setPhoneDraft(e.target.value)}
+                    placeholder="+20 100 000 0000"
+                    className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="profile-email" className="font-label text-label-lg text-on-surface block mb-1">
+                    Email Address
+                  </label>
+                  <input
+                    id="profile-email"
+                    type="email"
+                    required
+                    value={emailDraft}
+                    onChange={(e) => setEmailDraft(e.target.value)}
+                    placeholder="menazaki012@gmail.com"
+                    className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  />
+                </div>
+
+                <div className="md:col-span-3">
+                  <label htmlFor="profile-about-me" className="font-label text-label-lg text-on-surface block mb-1">
+                    About Me Text
+                  </label>
+                  <textarea
+                    id="profile-about-me"
+                    rows={3}
+                    required
+                    value={aboutMeDraft}
+                    onChange={(e) => setAboutMeDraft(e.target.value)}
+                    placeholder="Write a short introduction about yourself and your work..."
+                    className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  />
+                </div>
+
+                <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+                  {profileToast ? (
+                    <div className="p-2.5 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        check_circle
+                      </span>
+                      <span>{profileToast}</span>
+                    </div>
+                  ) : (
+                    <span className="font-label text-label-sm text-on-surface-variant">
+                      Leave phone blank if you ever want to hide it from visitors.
+                    </span>
+                  )}
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto px-5 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
+                  >
+                    Save Profile &amp; About Me
+                  </button>
+                </div>
+              </form>
+            </section>
 
             {/* SUMMARY SKILLS EDITOR */}
             <section

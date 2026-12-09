@@ -12,6 +12,13 @@ export type SiteTheme = 'day' | 'night';
 
 export type AppView = 'portfolio' | 'admin';
 
+export interface OwnerProfile {
+  jobTitle: string;
+  phone: string;
+  email: string;
+  aboutMe: string;
+}
+
 export interface CustomSection {
   id: string;
   title: string;
