@@ -49,6 +49,15 @@ export interface FolioComment {
   ownerReply?: string;
 }
 
+export interface FolioMediaBranch {
+  id: string;
+  branchTitle: string;
+  dateLabel: string;
+  notes: string;
+  certificateImage?: string;
+  youtubeUrl?: string;
+}
+
 export interface FolioEntry {
   id: string;
   section: SectionId;
@@ -60,6 +69,8 @@ export interface FolioEntry {
   rating: number;
   rateNote: string;
   poster: string;
+  certificateImage?: string;
+  branches?: FolioMediaBranch[];
   youtubeUrl: string;
   describe: string;
   problem: string;
@@ -73,6 +84,8 @@ export interface NewEntryPayload {
   period: string;
   state?: EntryState;
   poster: string;
+  certificateImage?: string;
+  branches?: FolioMediaBranch[];
   youtubeUrl: string;
   describe: string;
   rateNote?: string;

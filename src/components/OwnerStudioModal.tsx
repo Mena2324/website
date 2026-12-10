@@ -17,32 +17,56 @@ export function OwnerStudioModal({
   onClose,
   onOpenFullDashboard,
 }: OwnerStudioModalProps) {
-  const { entries, customSections, isOwnerUnlocked, unlockOwner, lockOwner, addEntry, updateEntryMedia } = useFolio();
+  const {
+    entries,
+    customSections,
+    isOwnerUnlocked,
+    unlockOwner,
+    lockOwner,
+    addEntry,
+    updateEntryMedia,
+    addEntryBranch,
+  } = useFolio();
 
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
   const [targetCard, setTargetCard] = useState<string>('__new__');
+  const [editMode, setEditMode] = useState<'main' | 'branch'>('main');
   const [newTitle, setNewTitle] = useState('');
   const [newSection, setNewSection] = useState<SectionId>('uni');
   const [newPeriod, setNewPeriod] = useState('');
   const [newState, setNewState] = useState<EntryState>('Completed');
   const [posterUrl, setPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
+  const [certificateUrl, setCertificateUrl] = useState('');
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [branchTitle, setBranchTitle] = useState('');
+  const [branchDate, setBranchDate] = useState('');
+  const [branchNotes, setBranchNotes] = useState('');
+  const [branchCertUrl, setBranchCertUrl] = useState('');
+  const [branchYtUrl, setBranchYtUrl] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
     setPinError(false);
     const nextTarget = preselectId || '__new__';
     setTargetCard(nextTarget);
+    setEditMode('main');
+    setBranchTitle('');
+    setBranchDate('');
+    setBranchNotes('');
+    setBranchCertUrl('');
+    setBranchYtUrl('');
     if (nextTarget !== '__new__') {
       const found = entries.find((e) => e.id === nextTarget);
       if (found) {
         setPosterUrl(found.poster);
+        setCertificateUrl(found.certificateImage || '');
         setYoutubeUrl(found.youtubeUrl || '');
       }
     } else {
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
+      setCertificateUrl('');
       setYoutubeUrl('');
       setNewTitle('');
       setNewPeriod('');
@@ -63,11 +87,14 @@ export function OwnerStudioModal({
   const handleTargetChange = (nextVal: string) => {
     setTargetCard(nextVal);
     if (nextVal === '__new__') {
+      setEditMode('main');
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
+      setCertificateUrl('');
       setYoutubeUrl('');
     } else {
       const found = entries.find((e) => e.id === nextVal);
       setPosterUrl(found ? found.poster : DEFAULT_POSTER_FALLBACK);
+      setCertificateUrl(found ? found.certificateImage || '' : '');
       setYoutubeUrl(found ? found.youtubeUrl || '' : '');
     }
   };
@@ -93,6 +120,28 @@ export function OwnerStudioModal({
     }
   };
 
+  const handleCertificateFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 1400, 0.85);
+      setCertificateUrl(dataUrl);
+    } catch {
+      // Ignore unreadable file
+    }
+  };
+
+  const handleBranchCertFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 1400, 0.85);
+      setBranchCertUrl(dataUrl);
+    } catch {
+      // Ignore unreadable file
+    }
+  };
+
   const handleSaveMedia = (e: React.FormEvent) => {
     e.preventDefault();
     if (targetCard === '__new__') {
@@ -103,13 +152,22 @@ export function OwnerStudioModal({
           period: newPeriod,
           state: newState,
           poster: posterUrl,
+          certificateImage: certificateUrl,
           youtubeUrl,
           describe: 'Poster and unlisted YouTube demonstration added by owner.',
         },
         'Owner Media Access',
       );
+    } else if (editMode === 'branch') {
+      addEntryBranch(targetCard, {
+        branchTitle: branchTitle.trim() || 'Milestone Update',
+        dateLabel: branchDate.trim() || 'Update',
+        notes: branchNotes.trim(),
+        certificateImage: branchCertUrl,
+        youtubeUrl: branchYtUrl,
+      });
     } else {
-      updateEntryMedia(targetCard, { poster: posterUrl, youtubeUrl });
+      updateEntryMedia(targetCard, { poster: posterUrl, certificateImage: certificateUrl, youtubeUrl });
     }
     onClose();
   };
@@ -255,42 +313,169 @@ export function OwnerStudioModal({
                   </div>
                 )}
 
-                <div>
-                  <label htmlFor="owner-poster-url" className="font-label text-label-lg text-on-surface block mb-1">
-                    Poster / Certificate Image URL or Upload
-                  </label>
-                  <input
-                    id="owner-poster-url"
-                    type="text"
-                    value={posterUrl}
-                    onChange={(e) => setPosterUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 mb-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                  />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container"
-                  />
-                </div>
+                {targetCard !== '__new__' && (
+                  <div className="grid grid-cols-2 gap-2 p-1 rounded-md border border-outline-variant bg-surface-container">
+                    <button
+                      type="button"
+                      onClick={() => setEditMode('main')}
+                      className={`py-1.5 px-2 rounded font-label text-label-sm transition-colors ${
+                        editMode === 'main' ? 'bg-primary text-on-primary' : 'bg-surface-card text-on-surface'
+                      }`}
+                    >
+                      Edit Main Card
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditMode('branch')}
+                      className={`py-1.5 px-2 rounded font-label text-label-sm transition-colors ${
+                        editMode === 'branch' ? 'bg-primary text-on-primary' : 'bg-surface-card text-on-surface'
+                      }`}
+                    >
+                      + Add Branch Update
+                    </button>
+                  </div>
+                )}
 
-                <div>
-                  <label htmlFor="owner-youtube-url" className="font-label text-label-lg text-on-surface block mb-1">
-                    Unlisted YouTube Video URL
-                  </label>
-                  <input
-                    id="owner-youtube-url"
-                    type="url"
-                    value={youtubeUrl}
-                    onChange={(e) => setYoutubeUrl(e.target.value)}
-                    placeholder="https://youtu.be/your-unlisted-id"
-                    className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                  />
-                  <span className="font-label text-label-sm text-on-surface-variant mt-1 block">
-                    Supports standard, youtu.be, and Shorts unlisted links.
-                  </span>
-                </div>
+                {targetCard !== '__new__' && editMode === 'branch' ? (
+                  <div className="flex flex-col gap-3 p-3.5 rounded-md border border-outline-variant bg-surface-container-low">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={branchTitle}
+                        onChange={(e) => setBranchTitle(e.target.value)}
+                        placeholder="Branch title (e.g. Finals Award)"
+                        className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                      />
+                      <input
+                        type="text"
+                        value={branchDate}
+                        onChange={(e) => setBranchDate(e.target.value)}
+                        placeholder="Stage / Date (e.g. Jan 2027)"
+                        className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                      />
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={branchNotes}
+                      onChange={(e) => setBranchNotes(e.target.value)}
+                      placeholder="Update notes (shown on left side)..."
+                      className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                    />
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-label text-label-sm text-on-surface">
+                          New Certificate Image (Shown on Right)
+                        </span>
+                        {branchCertUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setBranchCertUrl('')}
+                            className="font-label text-label-sm text-error hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={branchCertUrl}
+                        onChange={(e) => setBranchCertUrl(e.target.value)}
+                        placeholder="New certificate URL or upload below..."
+                        className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                      />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleBranchCertFileChange}
+                        className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm"
+                      />
+                    </div>
+                    <input
+                      type="url"
+                      value={branchYtUrl}
+                      onChange={(e) => setBranchYtUrl(e.target.value)}
+                      placeholder="Optional unlisted YouTube URL for this update"
+                      className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label htmlFor="owner-poster-url" className="font-label text-label-lg text-on-surface">
+                          Poster Image
+                        </label>
+                        <span className="font-label text-[11px] text-secondary">Main Dashboard Cover</span>
+                      </div>
+                      <input
+                        id="owner-poster-url"
+                        type="text"
+                        value={posterUrl}
+                        onChange={(e) => setPosterUrl(e.target.value)}
+                        placeholder="https://..."
+                        className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 mb-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                      />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container"
+                      />
+                    </div>
+
+                    <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor="owner-certificate-url" className="font-label text-label-lg text-on-surface">
+                          Certificate Image <span className="font-normal text-on-surface-variant">(Optional)</span>
+                        </label>
+                        <span className="font-label text-[11px] text-secondary">Right Side in Details</span>
+                      </div>
+                      <input
+                        id="owner-certificate-url"
+                        type="text"
+                        value={certificateUrl}
+                        onChange={(e) => setCertificateUrl(e.target.value)}
+                        placeholder="Certificate URL or upload below..."
+                        className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleCertificateFileChange}
+                          className="block flex-1 min-w-[200px] text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm hover:file:bg-secondary"
+                        />
+                        {certificateUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setCertificateUrl('')}
+                            className="font-label text-label-sm text-error hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="owner-youtube-url" className="font-label text-label-lg text-on-surface block mb-1">
+                        Unlisted YouTube Video URL
+                      </label>
+                      <input
+                        id="owner-youtube-url"
+                        type="url"
+                        value={youtubeUrl}
+                        onChange={(e) => setYoutubeUrl(e.target.value)}
+                        placeholder="https://youtu.be/your-unlisted-id"
+                        className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                      />
+                      <span className="font-label text-label-sm text-on-surface-variant mt-1 block">
+                        Supports standard, youtu.be, and Shorts unlisted links.
+                      </span>
+                    </div>
+                  </>
+                )}
 
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                   <button
@@ -307,7 +492,7 @@ export function OwnerStudioModal({
                     type="submit"
                     className="px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
                   >
-                    Save Poster &amp; Video
+                    {targetCard !== '__new__' && editMode === 'branch' ? 'Add Branch Update' : 'Save Media'}
                   </button>
                 </div>
               </form>

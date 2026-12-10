@@ -77,6 +77,8 @@ export function AdminDashboardView() {
     removeCustomSection,
     addEntry,
     updateEntryMedia,
+    addEntryBranch,
+    removeEntryBranch,
     markCommentRead,
     markAllCommentsRead,
     replyToComment,
@@ -98,8 +100,16 @@ export function AdminDashboardView() {
   const [newSection, setNewSection] = useState<SectionId>('uni');
   const [newPeriod, setNewPeriod] = useState('');
   const [newPosterUrl, setNewPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
+  const [newCertificateUrl, setNewCertificateUrl] = useState('');
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
   const [newDescription, setNewDescription] = useState('');
+  const [newBranches, setNewBranches] = useState<
+    { branchTitle: string; dateLabel: string; notes: string; certificateImage: string; youtubeUrl: string }[]
+  >([]);
+  const [draftInitBranchTitle, setDraftInitBranchTitle] = useState('');
+  const [draftInitBranchDate, setDraftInitBranchDate] = useState('');
+  const [draftInitBranchNotes, setDraftInitBranchNotes] = useState('');
+  const [draftInitBranchCert, setDraftInitBranchCert] = useState('');
   const [newToastVisible, setNewToastVisible] = useState(false);
 
   // Update Media state
@@ -107,9 +117,18 @@ export function AdminDashboardView() {
   const [inventoryVideoFilter, setInventoryVideoFilter] = useState<string>('all');
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editPosterUrl, setEditPosterUrl] = useState('');
+  const [editCertificateUrl, setEditCertificateUrl] = useState('');
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [updateToastVisible, setUpdateToastVisible] = useState(false);
+
+  // Branch Update Editor state (inside Update Media)
+  const [branchTitleInput, setBranchTitleInput] = useState('');
+  const [branchDateInput, setBranchDateInput] = useState('');
+  const [branchNotesInput, setBranchNotesInput] = useState('');
+  const [branchCertInput, setBranchCertInput] = useState('');
+  const [branchYtInput, setBranchYtInput] = useState('');
+  const [branchToast, setBranchToast] = useState<string | null>(null);
 
   // Appearance, Hero Image & Custom Section state
   const [heroUrlDraft, setHeroUrlDraft] = useState(heroImage);
@@ -227,12 +246,38 @@ export function AdminDashboardView() {
 
   const handleMakeNewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const pendingExtraBranch =
+      draftInitBranchTitle.trim() || draftInitBranchNotes.trim() || draftInitBranchCert.trim()
+        ? [
+            {
+              id: `branch-init-${Date.now()}`,
+              branchTitle: draftInitBranchTitle.trim() || 'Follow-Up Update',
+              dateLabel: draftInitBranchDate.trim() || 'Update',
+              notes: draftInitBranchNotes.trim(),
+              certificateImage: draftInitBranchCert.trim(),
+            },
+          ]
+        : [];
+    const stagedBranches = [
+      ...newBranches.map((b, idx) => ({
+        id: `branch-${Date.now()}-${idx}`,
+        branchTitle: b.branchTitle.trim() || 'Project Update',
+        dateLabel: b.dateLabel.trim() || 'Update',
+        notes: b.notes.trim(),
+        certificateImage: b.certificateImage.trim(),
+        youtubeUrl: b.youtubeUrl.trim(),
+      })),
+      ...pendingExtraBranch,
+    ];
+
     addEntry(
       {
         title: newTitle,
         section: newSection,
         period: newPeriod,
         poster: newPosterUrl,
+        certificateImage: newCertificateUrl,
+        branches: stagedBranches,
         youtubeUrl: newYoutubeUrl,
         describe: newDescription,
         rateNote: 'Added via Owner Media Dashboard.',
@@ -242,8 +287,14 @@ export function AdminDashboardView() {
     setNewTitle('');
     setNewPeriod('');
     setNewPosterUrl(DEFAULT_POSTER_FALLBACK);
+    setNewCertificateUrl('');
     setNewYoutubeUrl('');
     setNewDescription('');
+    setNewBranches([]);
+    setDraftInitBranchTitle('');
+    setDraftInitBranchDate('');
+    setDraftInitBranchNotes('');
+    setDraftInitBranchCert('');
     setNewToastVisible(true);
     setTimeout(() => setNewToastVisible(false), 2600);
   };
@@ -251,8 +302,14 @@ export function AdminDashboardView() {
   const openUpdateEditor = (item: FolioEntry) => {
     setEditingEntryId(item.id);
     setEditPosterUrl(item.poster || DEFAULT_POSTER_FALLBACK);
+    setEditCertificateUrl(item.certificateImage || '');
     setEditYoutubeUrl(item.youtubeUrl || '');
     setEditDescription(item.describe || '');
+    setBranchTitleInput('');
+    setBranchDateInput('');
+    setBranchNotesInput('');
+    setBranchCertInput('');
+    setBranchYtInput('');
     requestAnimationFrame(() => {
       updateEditorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
@@ -263,11 +320,31 @@ export function AdminDashboardView() {
     if (!editingEntryId) return;
     updateEntryMedia(editingEntryId, {
       poster: editPosterUrl,
+      certificateImage: editCertificateUrl,
       youtubeUrl: editYoutubeUrl,
       describe: editDescription,
     });
     setUpdateToastVisible(true);
     setTimeout(() => setUpdateToastVisible(false), 2600);
+  };
+
+  const handleAddBranchToEntry = () => {
+    if (!editingEntryId) return;
+    if (!branchTitleInput.trim() && !branchNotesInput.trim() && !branchCertInput.trim()) return;
+    addEntryBranch(editingEntryId, {
+      branchTitle: branchTitleInput.trim() || 'Milestone Update',
+      dateLabel: branchDateInput.trim() || 'Update',
+      notes: branchNotesInput.trim(),
+      certificateImage: branchCertInput.trim(),
+      youtubeUrl: branchYtInput.trim(),
+    });
+    setBranchTitleInput('');
+    setBranchDateInput('');
+    setBranchNotesInput('');
+    setBranchCertInput('');
+    setBranchYtInput('');
+    setBranchToast('Added new branch update & certificate.');
+    setTimeout(() => setBranchToast(null), 2600);
   };
 
   const showSkillToast = (msg: string) => {
@@ -616,14 +693,18 @@ export function AdminDashboardView() {
                     </div>
 
                     <div>
-                      <label htmlFor="new-poster-url" className="font-label text-label-lg text-on-surface block mb-1">
-                        Poster / Certificate Image
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label htmlFor="new-poster-url" className="font-label text-label-lg text-on-surface">
+                          Poster Image
+                        </label>
+                        <span className="font-label text-[11px] text-secondary">Main Dashboard Cover</span>
+                      </div>
                       <input
                         id="new-poster-url"
                         type="text"
                         value={newPosterUrl}
                         onChange={(e) => setNewPosterUrl(e.target.value)}
+                        placeholder="Poster image URL (https://...)"
                         className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 mb-2"
                       />
                       <input
@@ -639,9 +720,55 @@ export function AdminDashboardView() {
                           src={newPosterUrl}
                           alt="New poster preview"
                           fallbackLabel="Poster preview"
-                          className="w-full h-40 object-cover"
+                          className="w-full h-36 object-cover"
                         />
                       </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor="new-certificate-url" className="font-label text-label-lg text-on-surface">
+                          Certificate Image <span className="text-on-surface-variant font-normal">(Optional)</span>
+                        </label>
+                        <span className="font-label text-[11px] text-secondary">Shown on Right in Details</span>
+                      </div>
+                      <input
+                        id="new-certificate-url"
+                        type="text"
+                        value={newCertificateUrl}
+                        onChange={(e) => setNewCertificateUrl(e.target.value)}
+                        placeholder="Paste certificate image URL or upload below..."
+                        className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleFileToDataUrl(e.target.files?.[0], (dataUrl) => setNewCertificateUrl(dataUrl), 1400)
+                          }
+                          className="block flex-1 min-w-[200px] text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm hover:file:bg-secondary"
+                        />
+                        {newCertificateUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setNewCertificateUrl('')}
+                            className="font-label text-label-sm text-error hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      {newCertificateUrl && (
+                        <div className="rounded-md border border-outline-variant bg-surface-card overflow-hidden p-1.5">
+                          <ResilientImage
+                            src={newCertificateUrl}
+                            alt="Certificate preview"
+                            fallbackLabel="Certificate preview"
+                            className="w-full h-36 object-contain"
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -678,12 +805,114 @@ export function AdminDashboardView() {
                       <YouTubePreviewBox url={newYoutubeUrl} emptyMsg="Paste an unlisted YouTube link to preview" />
                     </div>
 
+                    <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-lg text-on-surface flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                            alt_route
+                          </span>
+                          <span>Initial Branch Update (Optional)</span>
+                        </span>
+                        <span className="font-label text-[11px] text-on-surface-variant">
+                          {newBranches.length} queued
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={draftInitBranchTitle}
+                          onChange={(e) => setDraftInitBranchTitle(e.target.value)}
+                          placeholder="Update title (e.g. Finals Round)"
+                          className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2.5 py-1.5"
+                        />
+                        <input
+                          type="text"
+                          value={draftInitBranchDate}
+                          onChange={(e) => setDraftInitBranchDate(e.target.value)}
+                          placeholder="Date / Stage (e.g. Dec 2026)"
+                          className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2.5 py-1.5"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={draftInitBranchNotes}
+                        onChange={(e) => setDraftInitBranchNotes(e.target.value)}
+                        placeholder="Update details or milestone outcome (shown on left)..."
+                        className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2.5 py-1.5"
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            handleFileToDataUrl(e.target.files?.[0], (dataUrl) => setDraftInitBranchCert(dataUrl), 1400)
+                          }
+                          className="block flex-1 min-w-[180px] text-xs text-on-surface-variant file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-[11px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!draftInitBranchTitle.trim() && !draftInitBranchNotes.trim() && !draftInitBranchCert)
+                              return;
+                            setNewBranches((prev) => [
+                              ...prev,
+                              {
+                                branchTitle: draftInitBranchTitle.trim() || 'Follow-Up Update',
+                                dateLabel: draftInitBranchDate.trim() || 'Update',
+                                notes: draftInitBranchNotes.trim(),
+                                certificateImage: draftInitBranchCert,
+                                youtubeUrl: '',
+                              },
+                            ]);
+                            setDraftInitBranchTitle('');
+                            setDraftInitBranchDate('');
+                            setDraftInitBranchNotes('');
+                            setDraftInitBranchCert('');
+                          }}
+                          className="px-3 py-1 rounded bg-tertiary text-on-tertiary hover:bg-tertiary-container font-label text-label-sm whitespace-nowrap"
+                        >
+                          + Queue Branch
+                        </button>
+                      </div>
+                      {draftInitBranchCert && (
+                        <div className="rounded border border-outline-variant bg-surface-card p-1">
+                          <ResilientImage
+                            src={draftInitBranchCert}
+                            alt="Branch certificate preview"
+                            fallbackLabel="Branch certificate"
+                            className="w-full h-24 object-contain"
+                          />
+                        </div>
+                      )}
+                      {newBranches.length > 0 && (
+                        <ul className="flex flex-col gap-1.5 pt-1 border-t border-outline-variant">
+                          {newBranches.map((b, i) => (
+                            <li
+                              key={`${b.branchTitle}-${i}`}
+                              className="flex items-center justify-between gap-2 text-xs bg-surface-card px-2.5 py-1.5 rounded border border-outline-variant"
+                            >
+                              <span className="truncate font-label text-on-surface">
+                                {b.branchTitle} ({b.dateLabel}) {b.certificateImage ? '· Cert attached' : ''}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setNewBranches((prev) => prev.filter((_, idx) => idx !== i))}
+                                className="text-error font-label hover:underline shrink-0"
+                              >
+                                Remove
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
                     {newToastVisible && (
                       <div className="p-3 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm flex items-center gap-2">
                         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                           check_circle
                         </span>
-                        <span>Created new poster, unlisted video &amp; experience entry.</span>
+                        <span>Created new poster, certificate &amp; entry.</span>
                       </div>
                     )}
 
@@ -776,12 +1005,12 @@ export function AdminDashboardView() {
                     <form onSubmit={handleUpdateSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                       <div className="lg:col-span-6 flex flex-col gap-3">
                         <div>
-                          <label
-                            htmlFor="poster-url-input"
-                            className="font-label text-label-lg text-on-surface block mb-1"
-                          >
-                            Poster / Certificate Image
-                          </label>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <label htmlFor="poster-url-input" className="font-label text-label-lg text-on-surface">
+                              Poster Image
+                            </label>
+                            <span className="font-label text-[11px] text-secondary">Main Dashboard Cover</span>
+                          </div>
                           <input
                             id="poster-url-input"
                             type="text"
@@ -803,8 +1032,61 @@ export function AdminDashboardView() {
                             src={editPosterUrl}
                             alt="Live poster preview"
                             fallbackLabel={editingEntry.title}
-                            className="w-full h-44 object-cover"
+                            className="w-full h-40 object-cover"
                           />
+                        </div>
+
+                        <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="certificate-url-input"
+                              className="font-label text-label-lg text-on-surface"
+                            >
+                              Certificate Image <span className="text-on-surface-variant font-normal">(Optional)</span>
+                            </label>
+                            <span className="font-label text-[11px] text-secondary">Right Side in Details</span>
+                          </div>
+                          <input
+                            id="certificate-url-input"
+                            type="text"
+                            value={editCertificateUrl}
+                            onChange={(e) => setEditCertificateUrl(e.target.value)}
+                            placeholder="Paste certificate image URL or upload below..."
+                            className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) =>
+                                handleFileToDataUrl(
+                                  e.target.files?.[0],
+                                  (dataUrl) => setEditCertificateUrl(dataUrl),
+                                  1400,
+                                )
+                              }
+                              className="block flex-1 min-w-[200px] text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm"
+                            />
+                            {editCertificateUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setEditCertificateUrl('')}
+                                className="font-label text-label-sm text-error hover:underline"
+                              >
+                                Remove Certificate
+                              </button>
+                            )}
+                          </div>
+                          {editCertificateUrl && (
+                            <div className="rounded-md border border-outline-variant bg-surface-card overflow-hidden p-1.5">
+                              <ResilientImage
+                                src={editCertificateUrl}
+                                alt="Live certificate preview"
+                                fallbackLabel={`${editingEntry.title} certificate`}
+                                className="w-full h-36 object-contain"
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -859,11 +1141,168 @@ export function AdminDashboardView() {
                             type="submit"
                             className="w-full sm:w-auto px-6 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
                           >
-                            Save Update
+                            Save Main Entry
                           </button>
                         </div>
                       </div>
                     </form>
+
+                    {/* Event Branches & Milestone Updates Editor */}
+                    <div className="mt-2 pt-4 border-t border-outline-variant flex flex-col gap-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-label text-label-sm text-secondary uppercase tracking-wider flex items-center gap-1">
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              alt_route
+                            </span>
+                            <span>Event Branches &amp; Updates</span>
+                          </span>
+                          <p className="font-body text-xs text-on-surface-variant">
+                            Viewers see the main event first, then scroll down to read each branch update on the left
+                            with its new certificate image on the right.
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-surface-container font-label text-label-sm text-on-surface tabular-nums">
+                          {(editingEntry.branches || []).length} Branch{(editingEntry.branches || []).length === 1 ? '' : 'es'}
+                        </span>
+                      </div>
+
+                      {(editingEntry.branches || []).length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {(editingEntry.branches || []).map((branch) => (
+                            <div
+                              key={branch.id}
+                              className="p-3 rounded-md border border-outline-variant bg-surface-card flex items-start justify-between gap-3"
+                            >
+                              <div className="min-w-0 flex-1 flex flex-col gap-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-label text-[11px] px-2 py-0.5 rounded bg-tertiary text-on-tertiary">
+                                    {branch.dateLabel}
+                                  </span>
+                                  <h4 className="font-title text-sm text-on-surface truncate">{branch.branchTitle}</h4>
+                                </div>
+                                <p className="font-body text-xs text-on-surface-variant line-clamp-2">
+                                  {branch.notes || 'No notes added.'}
+                                </p>
+                              </div>
+                              {branch.certificateImage && (
+                                <ResilientImage
+                                  src={branch.certificateImage}
+                                  alt={`${branch.branchTitle} certificate`}
+                                  fallbackLabel={branch.branchTitle}
+                                  className="w-16 h-12 rounded object-contain bg-surface-container border border-outline-variant shrink-0"
+                                />
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => removeEntryBranch(editingEntry.id, branch.id)}
+                                aria-label={`Remove branch ${branch.branchTitle}`}
+                                className="p-1 rounded text-error hover:bg-surface-container shrink-0"
+                              >
+                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                                  delete
+                                </span>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="p-3.5 rounded-md border border-outline-variant bg-surface-card grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                        <div className="lg:col-span-6 flex flex-col gap-2.5">
+                          <span className="font-label text-label-sm text-on-surface">+ Add New Update Branch</span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={branchTitleInput}
+                              onChange={(e) => setBranchTitleInput(e.target.value)}
+                              placeholder="Branch Title (e.g. Finals Award)"
+                              className="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
+                            />
+                            <input
+                              type="text"
+                              value={branchDateInput}
+                              onChange={(e) => setBranchDateInput(e.target.value)}
+                              placeholder="Date / Stage (e.g. Jan 2027)"
+                              className="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
+                            />
+                          </div>
+                          <textarea
+                            rows={3}
+                            value={branchNotesInput}
+                            onChange={(e) => setBranchNotesInput(e.target.value)}
+                            placeholder="Write the update details (shown on the left side)..."
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
+                          />
+                          <input
+                            type="url"
+                            value={branchYtInput}
+                            onChange={(e) => setBranchYtInput(e.target.value)}
+                            placeholder="Optional update YouTube link (https://youtu.be/...)"
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
+                          />
+                        </div>
+
+                        <div className="lg:col-span-6 flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-label text-label-sm text-on-surface">
+                              New Certificate Image for This Branch
+                            </span>
+                            <span className="font-label text-[11px] text-secondary">Shown on Right</span>
+                          </div>
+                          <input
+                            type="text"
+                            value={branchCertInput}
+                            onChange={(e) => setBranchCertInput(e.target.value)}
+                            placeholder="Paste new certificate URL or upload below..."
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) =>
+                                handleFileToDataUrl(e.target.files?.[0], (dataUrl) => setBranchCertInput(dataUrl), 1400)
+                              }
+                              className="block flex-1 min-w-[180px] text-body-md text-on-surface-variant file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm"
+                            />
+                            {branchCertInput && (
+                              <button
+                                type="button"
+                                onClick={() => setBranchCertInput('')}
+                                className="font-label text-label-sm text-error hover:underline"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                          {branchCertInput && (
+                            <div className="rounded border border-outline-variant bg-surface-container p-1.5">
+                              <ResilientImage
+                                src={branchCertInput}
+                                alt="New branch certificate preview"
+                                fallbackLabel="Branch Certificate"
+                                className="w-full h-28 object-contain"
+                              />
+                            </div>
+                          )}
+
+                          {branchToast && (
+                            <span className="font-label text-label-sm text-secondary">{branchToast}</span>
+                          )}
+
+                          <div className="flex justify-end pt-1">
+                            <button
+                              type="button"
+                              onClick={handleAddBranchToEntry}
+                              className="px-4 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm whitespace-nowrap transition-colors"
+                            >
+                              + Add Branch Update
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -896,7 +1335,15 @@ export function AdminDashboardView() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+                          {Boolean(item.certificateImage) && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm bg-secondary-container text-on-secondary-container">
+                              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                                workspace_premium
+                              </span>
+                              <span>Certificate</span>
+                            </span>
+                          )}
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm ${
                               hasVid

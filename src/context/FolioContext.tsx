@@ -11,6 +11,7 @@ import type {
   BuiltinSectionId,
   CustomSection,
   FolioEntry,
+  FolioMediaBranch,
   HeroFraming,
   NewEntryPayload,
   OwnerProfile,
@@ -72,7 +73,17 @@ interface FolioContextValue {
   unlockOwner: (pin: string) => boolean;
   lockOwner: () => void;
   addEntry: (payload: NewEntryPayload, sourceLabel?: string) => FolioEntry;
-  updateEntryMedia: (id: string, updates: { poster: string; youtubeUrl: string; describe?: string }) => void;
+  updateEntryMedia: (
+    id: string,
+    updates: { poster: string; certificateImage?: string; youtubeUrl: string; describe?: string },
+  ) => void;
+  addEntryBranch: (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => void;
+  updateEntryBranch: (
+    entryId: string,
+    branchId: string,
+    updates: Partial<Omit<FolioMediaBranch, 'id'>>,
+  ) => void;
+  removeEntryBranch: (entryId: string, branchId: string) => void;
   addComment: (entryId: string, author: string, text: string) => void;
   markCommentRead: (entryId: string, commentIdx: number) => void;
   markAllCommentsRead: () => void;
@@ -92,6 +103,8 @@ function hydrateEntries(): FolioEntry[] {
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed.map((item) => ({
           ...item,
+          certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
+          branches: Array.isArray(item.branches) ? item.branches : [],
           comments: Array.isArray(item.comments) ? item.comments : [],
         }));
       }
@@ -459,6 +472,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         rating: 4.5,
         rateNote: payload.rateNote || `Added via ${sourceLabel}.`,
         poster: payload.poster.trim() || DEFAULT_POSTER_FALLBACK,
+        certificateImage: payload.certificateImage?.trim() || '',
+        branches: Array.isArray(payload.branches) ? payload.branches : [],
         youtubeUrl: payload.youtubeUrl.trim(),
         describe: payload.describe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
         problem: 'Initial prototype setup documented in video.',
@@ -472,13 +487,20 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateEntryMedia = useCallback(
-    (id: string, updates: { poster: string; youtubeUrl: string; describe?: string }) => {
+    (
+      id: string,
+      updates: { poster: string; certificateImage?: string; youtubeUrl: string; describe?: string },
+    ) => {
       setEntries((prev) =>
         prev.map((item) => {
           if (item.id !== id) return item;
           return {
             ...item,
             poster: updates.poster.trim() || DEFAULT_POSTER_FALLBACK,
+            certificateImage:
+              updates.certificateImage !== undefined
+                ? updates.certificateImage.trim()
+                : item.certificateImage || '',
             youtubeUrl: updates.youtubeUrl.trim(),
             describe: updates.describe !== undefined && updates.describe.trim() ? updates.describe.trim() : item.describe,
           };
@@ -487,6 +509,70 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  const addEntryBranch = useCallback((entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => {
+    const cleanTitle = branch.branchTitle.trim() || 'Project Update';
+    const created: FolioMediaBranch = {
+      id: `branch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      branchTitle: cleanTitle,
+      dateLabel: branch.dateLabel.trim() || 'Update',
+      notes: branch.notes.trim(),
+      certificateImage: branch.certificateImage?.trim() || '',
+      youtubeUrl: branch.youtubeUrl?.trim() || '',
+    };
+    setEntries((prev) =>
+      prev.map((item) => {
+        if (item.id !== entryId) return item;
+        return {
+          ...item,
+          branches: [...(item.branches || []), created],
+        };
+      }),
+    );
+  }, []);
+
+  const updateEntryBranch = useCallback(
+    (entryId: string, branchId: string, updates: Partial<Omit<FolioMediaBranch, 'id'>>) => {
+      setEntries((prev) =>
+        prev.map((item) => {
+          if (item.id !== entryId) return item;
+          return {
+            ...item,
+            branches: (item.branches || []).map((b) =>
+              b.id === branchId
+                ? {
+                    ...b,
+                    branchTitle:
+                      updates.branchTitle !== undefined ? updates.branchTitle.trim() || b.branchTitle : b.branchTitle,
+                    dateLabel: updates.dateLabel !== undefined ? updates.dateLabel.trim() : b.dateLabel,
+                    notes: updates.notes !== undefined ? updates.notes.trim() : b.notes,
+                    certificateImage:
+                      updates.certificateImage !== undefined
+                        ? updates.certificateImage.trim()
+                        : b.certificateImage,
+                    youtubeUrl:
+                      updates.youtubeUrl !== undefined ? updates.youtubeUrl.trim() : b.youtubeUrl,
+                  }
+                : b,
+            ),
+          };
+        }),
+      );
+    },
+    [],
+  );
+
+  const removeEntryBranch = useCallback((entryId: string, branchId: string) => {
+    setEntries((prev) =>
+      prev.map((item) => {
+        if (item.id !== entryId) return item;
+        return {
+          ...item,
+          branches: (item.branches || []).filter((b) => b.id !== branchId),
+        };
+      }),
+    );
+  }, []);
 
   const addComment = useCallback((entryId: string, author: string, text: string) => {
     const cleanAuthor = author.trim();
@@ -599,6 +685,9 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         lockOwner,
         addEntry,
         updateEntryMedia,
+        addEntryBranch,
+        updateEntryBranch,
+        removeEntryBranch,
         addComment,
         markCommentRead,
         markAllCommentsRead,

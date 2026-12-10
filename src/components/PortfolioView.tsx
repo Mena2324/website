@@ -64,6 +64,28 @@ function ProjectCard({
           fallbackLabel={item.title}
           className="w-full h-40 object-cover"
         />
+        {(Boolean(item.certificateImage) || (item.branches && item.branches.length > 0)) && (
+          <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
+            {Boolean(item.certificateImage) && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label text-[11px] shadow">
+                <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                  workspace_premium
+                </span>
+                <span>Certificate</span>
+              </span>
+            )}
+            {item.branches && item.branches.length > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-card/95 text-on-surface border border-outline-variant font-label text-[11px] shadow">
+                <span className="material-symbols-outlined text-[13px] text-secondary" aria-hidden="true">
+                  alt_route
+                </span>
+                <span>
+                  {item.branches.length} Update{item.branches.length === 1 ? '' : 's'}
+                </span>
+              </span>
+            )}
+          </div>
+        )}
         {hasYt && (
           <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
