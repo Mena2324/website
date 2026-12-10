@@ -25,7 +25,16 @@ const THEME_STORAGE_KEY = 'atelier_folio_theme_v1';
 const HERO_IMAGE_STORAGE_KEY = 'atelier_folio_hero_image_v1';
 const HERO_FRAMING_STORAGE_KEY = 'atelier_folio_hero_framing_v1';
 const CUSTOM_SECTIONS_STORAGE_KEY = 'atelier_folio_custom_sections_v1';
+const SECTION_COLORS_STORAGE_KEY = 'atelier_folio_section_colors_v1';
 const PROFILE_STORAGE_KEY = 'atelier_folio_profile_v1';
+
+export const DEFAULT_BUILTIN_SECTION_COLORS: Record<BuiltinSectionId, string> = {
+  uni: '#00105B',
+  personal: '#C9B5E0',
+  competitions: '#005A9C',
+  motorbike: '#8B1E2B',
+  archery: '#0F5E4D',
+};
 
 export const DEFAULT_HERO_FRAMING: HeroFraming = {
   heightPx: 460,
@@ -56,6 +65,7 @@ interface FolioContextValue {
   heroImage: string;
   heroFraming: HeroFraming;
   customSections: CustomSection[];
+  sectionColors: Partial<Record<BuiltinSectionId, string>>;
   profile: OwnerProfile;
   isOwnerUnlocked: boolean;
   activeView: AppView;
@@ -69,6 +79,8 @@ interface FolioContextValue {
   addCustomSection: (payload: Omit<CustomSection, 'id'>) => CustomSection;
   updateCustomSection: (id: string, updates: Partial<Omit<CustomSection, 'id'>>) => void;
   removeCustomSection: (id: string) => void;
+  updateSectionColor: (sectionId: BuiltinSectionId, hex: string) => void;
+  resetSectionColors: () => void;
   getSectionLabel: (sectionId: string) => string;
   unlockOwner: (pin: string) => boolean;
   lockOwner: () => void;
@@ -180,6 +192,27 @@ function hydrateCustomSections(): CustomSection[] {
   return [];
 }
 
+function hydrateSectionColors(): Partial<Record<BuiltinSectionId, string>> {
+  try {
+    const saved = localStorage.getItem(SECTION_COLORS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        const next: Partial<Record<BuiltinSectionId, string>> = {};
+        (['uni', 'personal', 'competitions', 'motorbike', 'archery'] as BuiltinSectionId[]).forEach((key) => {
+          if (typeof parsed[key] === 'string' && parsed[key].trim()) {
+            next[key] = parsed[key].trim();
+          }
+        });
+        return next;
+      }
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return {};
+}
+
 function hydrateProfile(): OwnerProfile {
   try {
     const saved = localStorage.getItem(PROFILE_STORAGE_KEY);
@@ -260,6 +293,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
   const [heroImage, setHeroImageState] = useState<string>(hydrateHeroImage);
   const [heroFraming, setHeroFraming] = useState<HeroFraming>(hydrateHeroFraming);
   const [customSections, setCustomSections] = useState<CustomSection[]>(hydrateCustomSections);
+  const [sectionColors, setSectionColors] = useState<Partial<Record<BuiltinSectionId, string>>>(hydrateSectionColors);
   const [profile, setProfile] = useState<OwnerProfile>(hydrateProfile);
   const [isOwnerUnlocked, setIsOwnerUnlocked] = useState<boolean>(hydrateOwnerUnlocked);
   const [activeView, setActiveViewState] = useState<AppView>(() => {
@@ -316,6 +350,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage error
     }
   }, [customSections]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SECTION_COLORS_STORAGE_KEY, JSON.stringify(sectionColors));
+    } catch {
+      // Ignore storage error
+    }
+  }, [sectionColors]);
 
   useEffect(() => {
     try {
@@ -432,6 +474,16 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
 
   const removeCustomSection = useCallback((id: string) => {
     setCustomSections((prev) => prev.filter((sec) => sec.id !== id));
+  }, []);
+
+  const updateSectionColor = useCallback((sectionId: BuiltinSectionId, hex: string) => {
+    const clean = hex.trim();
+    if (!clean) return;
+    setSectionColors((prev) => ({ ...prev, [sectionId]: clean }));
+  }, []);
+
+  const resetSectionColors = useCallback(() => {
+    setSectionColors({});
   }, []);
 
   const getSectionLabel = useCallback(
@@ -667,6 +719,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         heroImage,
         heroFraming,
         customSections,
+        sectionColors,
         profile,
         isOwnerUnlocked,
         activeView,
@@ -680,6 +733,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         addCustomSection,
         updateCustomSection,
         removeCustomSection,
+        updateSectionColor,
+        resetSectionColors,
         getSectionLabel,
         unlockOwner,
         lockOwner,

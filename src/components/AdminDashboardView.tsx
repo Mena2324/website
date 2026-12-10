@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { OWNER_PIN, useFolio } from '../context/FolioContext';
+import { DEFAULT_BUILTIN_SECTION_COLORS, OWNER_PIN, useFolio } from '../context/FolioContext';
 import { DEFAULT_POSTER_FALLBACK, HERO_BANNER_IMAGE, PIXEL_ART_COMPANIONS, parseYouTubeId } from '../data/initialEntries';
 import type { BuiltinSectionId, FolioComment, FolioEntry, SectionId } from '../types/folio';
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
@@ -61,6 +61,7 @@ export function AdminDashboardView() {
     heroImage,
     heroFraming,
     customSections,
+    sectionColors,
     profile,
     isOwnerUnlocked,
     unlockOwner,
@@ -75,6 +76,8 @@ export function AdminDashboardView() {
     addCustomSection,
     updateCustomSection,
     removeCustomSection,
+    updateSectionColor,
+    resetSectionColors,
     addEntry,
     updateEntryMedia,
     addEntryBranch,
@@ -1732,6 +1735,70 @@ export function AdminDashboardView() {
                         </div>
                       </div>
                     </div>
+                  </div>
+                </div>
+
+                {/* Built-In Section Color Customizer (Motorbike, Archery & More) */}
+                <div className="rounded-lg border border-outline-variant bg-surface-card p-4 sm:p-6 flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+                    <div>
+                      <span className="font-label text-label-sm text-secondary uppercase tracking-wider block">
+                        Built-In Section Colors
+                      </span>
+                      <h2 className="font-headline text-headline-md text-on-surface">
+                        Motorbike, Archery &amp; Section Colors
+                      </h2>
+                      <p className="font-body text-body-md text-on-surface-variant">
+                        Customize the scroll-linked band colors for Motorbike, Archery, and your main portfolio sections.
+                      </p>
+                    </div>
+                    {Object.keys(sectionColors).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={resetSectionColors}
+                        className="px-3 py-1.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-sm"
+                      >
+                        Reset Default Colors
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    {(
+                      [
+                        { id: 'motorbike', label: 'Motorbike' },
+                        { id: 'archery', label: 'Archery' },
+                        { id: 'uni', label: 'Uni Projects' },
+                        { id: 'personal', label: 'Personal Projects' },
+                        { id: 'competitions', label: 'Competitions' },
+                      ] as { id: BuiltinSectionId; label: string }[]
+                    ).map((item) => {
+                      const activeHex = sectionColors[item.id] || DEFAULT_BUILTIN_SECTION_COLORS[item.id];
+                      const preview = buildBandPaletteFromHex(activeHex, siteTheme === 'night');
+                      return (
+                        <div
+                          key={item.id}
+                          className="p-3 rounded-md border flex flex-col gap-2.5"
+                          style={{
+                            backgroundColor: preview.bg,
+                            color: preview.ink,
+                            borderColor: preview.border,
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-title text-sm font-semibold truncate">{item.label}</span>
+                            <input
+                              type="color"
+                              aria-label={`Choose color for ${item.label} section`}
+                              value={activeHex}
+                              onChange={(e) => updateSectionColor(item.id, e.target.value)}
+                              className="w-8 h-8 rounded border border-white/50 bg-transparent cursor-pointer shrink-0"
+                            />
+                          </div>
+                          <span className="font-mono text-[11px] uppercase opacity-90">{activeHex}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 

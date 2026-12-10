@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_HERO_FRAMING, useFolio } from '../context/FolioContext';
+import { DEFAULT_BUILTIN_SECTION_COLORS, DEFAULT_HERO_FRAMING, useFolio } from '../context/FolioContext';
 import {
   getStateBadgeClass,
   HERO_BANNER_IMAGE,
@@ -139,6 +139,7 @@ export function PortfolioView() {
     updateHeroFraming,
     resetHeroFraming,
     customSections,
+    sectionColors,
     profile,
     isOwnerUnlocked,
     setActiveView,
@@ -353,7 +354,7 @@ export function PortfolioView() {
       window.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [sectionFilter, filteredEntries.length, siteTheme, customSections]);
+  }, [sectionFilter, filteredEntries.length, siteTheme, customSections, sectionColors]);
 
   const scrollToSection = (id: string) => {
     if (sectionFilter !== 'all') {
@@ -378,7 +379,8 @@ export function PortfolioView() {
     { id: 'uni', label: 'Uni Projects' },
     { id: 'personal', label: 'Personal Projects' },
     { id: 'competitions', label: 'Competitions' },
-    { id: 'experience', label: 'Personal Experience' },
+    { id: 'motorbike', label: 'Motorbike' },
+    { id: 'archery', label: 'Archery' },
     ...customSections.map((sec) => ({ id: sec.id as FilterSection, label: sec.title })),
   ];
 
@@ -430,14 +432,16 @@ export function PortfolioView() {
                   { key: 'uni', target: 'uni-projects', label: 'Uni Study Mode' },
                   { key: 'personal', target: 'personal-projects', label: 'Soldering Bench' },
                   { key: 'competitions', target: 'competitions', label: 'Award Stage' },
-                  { key: 'motorbike', target: 'personal-experience', label: 'Keeway Cruiser' },
-                  { key: 'archery', target: 'personal-experience', label: 'Recurve Range' },
+                  { key: 'motorbike', target: 'motorbike-section', label: 'Keeway Cruiser' },
+                  { key: 'archery', target: 'archery-section', label: 'Recurve Range' },
                 ] as { key: BuiltinSectionId; target: string; label: string }[]
               ).map((sprite, idx) => {
                 const isActive =
-                  (activeBand.theme === 'navy' && sprite.key === 'uni') ||
+                  (activeBand.theme === 'navy' && sprite.key === 'uni' && !activeBand.title.startsWith('Motorbike') && !activeBand.title.startsWith('Archery')) ||
                   (activeBand.theme === 'lavender' && sprite.key === 'personal') ||
                   (activeBand.theme === 'cobalt' && sprite.key === 'competitions') ||
+                  (activeBand.title.startsWith('Motorbike') && sprite.key === 'motorbike') ||
+                  (activeBand.title.startsWith('Archery') && sprite.key === 'archery') ||
                   (activeBand.theme === 'cream' && sprite.key === 'uni' && idx === 0);
                 return (
                   <button
@@ -1233,6 +1237,7 @@ export function PortfolioView() {
           <section
             id="uni-projects"
             data-band-theme="navy"
+            data-band-hex={sectionColors.uni}
             data-galaxy-type="barred-spiral"
             data-band-title={isNight ? 'Uni Projects · Barred Spiral' : 'Uni Projects · Midnight Navy'}
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
@@ -1299,6 +1304,7 @@ export function PortfolioView() {
           <section
             id="personal-projects"
             data-band-theme="lavender"
+            data-band-hex={sectionColors.personal}
             data-galaxy-type="ring"
             data-band-title={isNight ? "Personal Projects · Hoag's Ring" : 'Personal Projects · Soft Lavender'}
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
@@ -1365,6 +1371,7 @@ export function PortfolioView() {
           <section
             id="competitions"
             data-band-theme="cobalt"
+            data-band-hex={sectionColors.competitions}
             data-galaxy-type="sombrero"
             data-band-title={isNight ? 'Competitions · Sombrero Galaxy' : 'Competitions · Cobalt Blue'}
             className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
@@ -1426,54 +1433,49 @@ export function PortfolioView() {
         {/* Smooth Scroll-Linked Spacer */}
         {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
 
-        {/* BAND 4: PERSONAL EXPERIENCE (Warm Cream Theme) */}
-        {(sectionFilter === 'all' || sectionFilter === 'experience') && (
-          <section
-            id="personal-experience"
-            data-band-theme="cream"
-            data-galaxy-type="interacting"
-            data-band-title={isNight ? 'Personal Experience · Twin Galaxies' : 'Personal Experience · Warm Cream'}
-            className="w-full py-14 lg:py-20 min-h-[75vh] flex flex-col justify-center"
-            style={{ color: scrollPalette.ink }}
-          >
-            <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-10">
-              <div
-                className="flex items-center justify-between gap-4 border-b-2 pb-3"
-                style={{ borderColor: scrollPalette.border }}
-              >
-                <div>
-                  <span
-                    className="font-label text-label-sm uppercase tracking-wider block"
-                    style={{ color: scrollPalette.kicker }}
-                  >
-                    04 · Outside the Lab
-                  </span>
-                  <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
-                    Personal Experience
-                  </h2>
-                </div>
-                <span
-                  className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
-                  style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+        {/* BAND 4: MOTORBIKE (Custom Color Band — Cruiser Crimson Default) */}
+        {(sectionFilter === 'all' || sectionFilter === 'experience' || sectionFilter === 'motorbike') && (() => {
+          const motorbikeHex = sectionColors.motorbike || DEFAULT_BUILTIN_SECTION_COLORS.motorbike;
+          const motorbikePalette = buildBandPaletteFromHex(motorbikeHex, isNight);
+          return (
+            <section
+              id="motorbike-section"
+              data-band-theme="navy"
+              data-band-hex={motorbikeHex}
+              data-galaxy-type="interacting"
+              data-band-title={isNight ? 'Motorbike · Twin Galaxies' : 'Motorbike · Cruiser Crimson'}
+              className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+              style={{ color: scrollPalette.ink }}
+            >
+              <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
+                <div
+                  className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                  style={{ borderColor: scrollPalette.border }}
                 >
-                  {buckets.motorbike.length + buckets.archery.length}{' '}
-                  {buckets.motorbike.length + buckets.archery.length === 1 ? 'entry' : 'entries'}
-                </span>
-              </div>
-
-              {/* Motorbike Horizontal Row + Right Pixel Art */}
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-4">
-                  <h3
-                    className="font-headline text-headline-md underline decoration-2 underline-offset-4"
-                    style={{ color: scrollPalette.ink, textDecorationColor: scrollPalette.kicker }}
-                  >
-                    Motorbike
-                  </h3>
-                  <span className="font-label text-label-sm" style={{ color: scrollPalette.kicker }}>
-                    Scroll horizontally →
-                  </span>
+                  <div>
+                    <span
+                      className="font-label text-label-sm uppercase tracking-wider block"
+                      style={{ color: scrollPalette.kicker }}
+                    >
+                      04 · On Two Wheels
+                    </span>
+                    <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                      Motorbike
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="hidden sm:inline font-label text-label-sm" style={{ color: scrollPalette.kicker }}>
+                      Scroll horizontally →
+                    </span>
+                    <span
+                      className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                      style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                    >
+                      {buckets.motorbike.length} {buckets.motorbike.length === 1 ? 'entry' : 'entries'}
+                    </span>
+                  </div>
                 </div>
+
                 <div className="flex flex-col lg:flex-row items-start gap-6">
                   <div className="flex-1 min-w-0 w-full folio-scroll-x flex gap-6 overflow-x-auto pb-4 snap-x">
                     {buckets.motorbike.length === 0 ? (
@@ -1486,31 +1488,78 @@ export function PortfolioView() {
                       ))
                     )}
                   </div>
-                  <aside className="w-40 shrink-0 rounded-lg border border-outline-variant bg-surface p-2 flex flex-col gap-1.5 self-end lg:self-start">
+                  <aside
+                    className="w-40 shrink-0 rounded-lg border p-2 flex flex-col gap-1.5 self-end lg:self-start"
+                    style={{
+                      borderColor: motorbikePalette.border,
+                      backgroundColor: isNight ? 'rgba(11, 16, 46, 0.85)' : motorbikePalette.bg,
+                    }}
+                  >
                     <PixelSprite
                       companionKey="motorbike"
                       className="w-full aspect-square border border-outline-variant bg-surface-card"
                     />
-                    <span className="font-label text-label-sm text-secondary text-center block">
+                    <span
+                      className="font-label text-label-sm text-center block"
+                      style={{ color: isNight ? '#E0E7FF' : motorbikePalette.ink }}
+                    >
                       {PIXEL_ART_COMPANIONS.motorbike.caption}
                     </span>
                   </aside>
                 </div>
               </div>
+            </section>
+          );
+        })()}
 
-              {/* Archery Horizontal Row + Right Pixel Art */}
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-4">
-                  <h3
-                    className="font-headline text-headline-md underline decoration-2 underline-offset-4"
-                    style={{ color: scrollPalette.ink, textDecorationColor: scrollPalette.kicker }}
-                  >
-                    Archery
-                  </h3>
-                  <span className="font-label text-label-sm" style={{ color: scrollPalette.kicker }}>
-                    Scroll horizontally →
-                  </span>
+        {/* Smooth Scroll-Linked Spacer */}
+        {(sectionFilter === 'all' || sectionFilter === 'experience') && (
+          <div aria-hidden="true" className="w-full h-12" />
+        )}
+
+        {/* BAND 5: ARCHERY (Custom Color Band — Forest Emerald Default) */}
+        {(sectionFilter === 'all' || sectionFilter === 'experience' || sectionFilter === 'archery') && (() => {
+          const archeryHex = sectionColors.archery || DEFAULT_BUILTIN_SECTION_COLORS.archery;
+          const archeryPalette = buildBandPaletteFromHex(archeryHex, isNight);
+          return (
+            <section
+              id="archery-section"
+              data-band-theme="navy"
+              data-band-hex={archeryHex}
+              data-galaxy-type="pinwheel"
+              data-band-title={isNight ? 'Archery · Pinwheel Galaxy' : 'Archery · Recurve Emerald'}
+              className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+              style={{ color: scrollPalette.ink }}
+            >
+              <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
+                <div
+                  className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                  style={{ borderColor: scrollPalette.border }}
+                >
+                  <div>
+                    <span
+                      className="font-label text-label-sm uppercase tracking-wider block"
+                      style={{ color: scrollPalette.kicker }}
+                    >
+                      05 · Recurve Range
+                    </span>
+                    <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                      Archery
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="hidden sm:inline font-label text-label-sm" style={{ color: scrollPalette.kicker }}>
+                      Scroll horizontally →
+                    </span>
+                    <span
+                      className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                      style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                    >
+                      {buckets.archery.length} {buckets.archery.length === 1 ? 'entry' : 'entries'}
+                    </span>
+                  </div>
                 </div>
+
                 <div className="flex flex-col lg:flex-row items-start gap-6">
                   <div className="flex-1 min-w-0 w-full folio-scroll-x flex gap-6 overflow-x-auto pb-4 snap-x">
                     {buckets.archery.length === 0 ? (
@@ -1523,20 +1572,29 @@ export function PortfolioView() {
                       ))
                     )}
                   </div>
-                  <aside className="w-40 shrink-0 rounded-lg border border-outline-variant bg-surface p-2 flex flex-col gap-1.5 self-end lg:self-start">
+                  <aside
+                    className="w-40 shrink-0 rounded-lg border p-2 flex flex-col gap-1.5 self-end lg:self-start"
+                    style={{
+                      borderColor: archeryPalette.border,
+                      backgroundColor: isNight ? 'rgba(11, 16, 46, 0.85)' : archeryPalette.bg,
+                    }}
+                  >
                     <PixelSprite
                       companionKey="archery"
                       className="w-full aspect-square border border-outline-variant bg-surface-card"
                     />
-                    <span className="font-label text-label-sm text-secondary text-center block">
+                    <span
+                      className="font-label text-label-sm text-center block"
+                      style={{ color: isNight ? '#E0E7FF' : archeryPalette.ink }}
+                    >
                       {PIXEL_ART_COMPANIONS.archery.caption}
                     </span>
                   </aside>
                 </div>
               </div>
-            </div>
-          </section>
-        )}
+            </section>
+          );
+        })()}
 
         {/* DYNAMIC CUSTOM SECTIONS */}
         {customSections.map((sec, idx) => {
