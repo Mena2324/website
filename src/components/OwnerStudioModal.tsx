@@ -232,20 +232,32 @@ export function OwnerStudioModal({
             </div>
           ) : (
             <div className="flex flex-col gap-5">
-              <div className="flex items-center justify-between gap-2 p-3 rounded bg-secondary-container text-on-secondary-container">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded bg-secondary-container text-on-secondary-container">
                 <span className="font-label text-label-sm flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     verified_user
                   </span>
                   Owner session active
                 </span>
-                <button
-                  type="button"
-                  onClick={lockOwner}
-                  className="font-label text-label-sm text-secondary hover:underline"
-                >
-                  Lock access
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenFullDashboard();
+                    }}
+                    className="px-2.5 py-1 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm transition-colors"
+                  >
+                    Open Admin Window →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={lockOwner}
+                    className="font-label text-label-sm text-secondary hover:underline"
+                  >
+                    Lock
+                  </button>
+                </div>
               </div>
 
               <form onSubmit={handleSaveMedia} className="flex flex-col gap-4">

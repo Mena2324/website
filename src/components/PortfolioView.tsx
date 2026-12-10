@@ -1703,9 +1703,23 @@ export function PortfolioView() {
             Thanks so much for stopping by my little corner of the internet — I hope something here sparks an idea or
             brings a smile to your day!
           </p>
-          <p className="font-label text-label-sm text-secondary">
-            Wishing you a wonderful week ahead — feel free to leave a friendly note anytime.
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="font-label text-label-sm text-secondary">
+              Wishing you a wonderful week ahead — feel free to leave a friendly note anytime.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveView('admin')}
+              title={isOwnerUnlocked ? 'Open Admin Window' : 'Owner Sign In / Admin Window'}
+              aria-label={isOwnerUnlocked ? 'Open Admin Window' : 'Owner Sign In / Admin Window'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:border-secondary font-label text-label-sm opacity-75 hover:opacity-100 transition-all"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                {isOwnerUnlocked ? 'dashboard' : 'lock'}
+              </span>
+              <span>{isOwnerUnlocked ? 'Admin Window' : 'Owner'}</span>
+            </button>
+          </div>
         </div>
       </footer>
 
