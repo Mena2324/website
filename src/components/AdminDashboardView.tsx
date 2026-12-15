@@ -3,6 +3,7 @@ import { DEFAULT_BUILTIN_SECTION_COLORS, OWNER_PIN, useFolio } from '../context/
 import { DEFAULT_POSTER_FALLBACK, HERO_BANNER_IMAGE, PIXEL_ART_COMPANIONS, parseYouTubeId } from '../data/initialEntries';
 import type { BuiltinSectionId, FolioComment, FolioEntry, SectionId } from '../types/folio';
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
+import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { PixelSprite } from './PixelSprite';
@@ -18,6 +19,21 @@ const SECTION_COLOR_SWATCHES = [
   { label: 'Cobalt Blue', hex: '#005A9C' },
   { label: 'Warm Cream', hex: '#FCF9EC' },
 ];
+
+function parseSkillsText(text: string): string[] {
+  return text
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function appendSkillToText(current: string, skill: string): string {
+  const existing = parseSkillsText(current);
+  if (existing.some((s) => s.toLowerCase() === skill.toLowerCase())) {
+    return current;
+  }
+  return existing.length > 0 ? `${existing.join(', ')}, ${skill}` : skill;
+}
 
 function YouTubePreviewBox({ url, emptyMsg }: { url: string; emptyMsg: string }) {
   const id = parseYouTubeId(url);
@@ -88,6 +104,9 @@ export function AdminDashboardView() {
     addSkill,
     updateSkill,
     removeSkill,
+    storageQuotaExceeded,
+    exportPortfolioBackup,
+    importPortfolioBackup,
   } = useFolio();
 
   const isLocked = !isOwnerUnlocked;
@@ -106,6 +125,8 @@ export function AdminDashboardView() {
   const [newCertificateUrl, setNewCertificateUrl] = useState('');
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
   const [newDescription, setNewDescription] = useState('');
+  const [newSkillsNeededText, setNewSkillsNeededText] = useState('');
+  const [newSkillsLearnedText, setNewSkillsLearnedText] = useState('');
   const [showNewProblemSolution, setShowNewProblemSolution] = useState(false);
   const [newProblem, setNewProblem] = useState('');
   const [newSolution, setNewSolution] = useState('');
@@ -126,6 +147,8 @@ export function AdminDashboardView() {
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editSkillsNeededText, setEditSkillsNeededText] = useState('');
+  const [editSkillsLearnedText, setEditSkillsLearnedText] = useState('');
   const [showEditProblemSolution, setShowEditProblemSolution] = useState(false);
   const [editProblem, setEditProblem] = useState('');
   const [editSolution, setEditSolution] = useState('');
@@ -165,6 +188,10 @@ export function AdminDashboardView() {
   // Messages inbox state
   const [messagesFilter, setMessagesFilter] = useState<'all' | 'unread'>('all');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  // Local Laptop Backup & Restore state
+  const [backupStatus, setBackupStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const backupUploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const newTitleRef = useRef<HTMLInputElement | null>(null);
   const makeNewSectionRef = useRef<HTMLElement | null>(null);
@@ -291,6 +318,8 @@ export function AdminDashboardView() {
         describe: newDescription,
         problem: newProblem,
         solution: newSolution,
+        skillsNeeded: parseSkillsText(newSkillsNeededText),
+        skillsLearned: parseSkillsText(newSkillsLearnedText),
         rateNote: 'Added via Owner Media Dashboard.',
       },
       'Owner Media Dashboard',
@@ -301,6 +330,8 @@ export function AdminDashboardView() {
     setNewCertificateUrl('');
     setNewYoutubeUrl('');
     setNewDescription('');
+    setNewSkillsNeededText('');
+    setNewSkillsLearnedText('');
     setNewProblem('');
     setNewSolution('');
     setShowNewProblemSolution(false);
@@ -319,6 +350,8 @@ export function AdminDashboardView() {
     setEditCertificateUrl(item.certificateImage || '');
     setEditYoutubeUrl(item.youtubeUrl || '');
     setEditDescription(item.describe || '');
+    setEditSkillsNeededText((item.skillsNeeded || []).join(', '));
+    setEditSkillsLearnedText((item.skillsLearned || []).join(', '));
     setEditProblem(item.problem || '');
     setEditSolution(item.solution || '');
     setShowEditProblemSolution(false);
@@ -342,6 +375,8 @@ export function AdminDashboardView() {
       describe: editDescription,
       problem: editProblem,
       solution: editSolution,
+      skillsNeeded: parseSkillsText(editSkillsNeededText),
+      skillsLearned: parseSkillsText(editSkillsLearnedText),
     });
     setUpdateToastVisible(true);
     setTimeout(() => setUpdateToastVisible(false), 2600);
@@ -389,6 +424,45 @@ export function AdminDashboardView() {
     setEditingSkillIdx(null);
     setEditingSkillValue('');
     showSkillToast('Updated summary skill.');
+  };
+
+  const handleDownloadBackup = () => {
+    const backup = exportPortfolioBackup();
+    downloadPortfolioBackup(backup);
+    setBackupStatus({
+      ok: true,
+      text: `Saved backup file to your laptop (${backup.entries.length} entries, skills, photos & settings).`,
+    });
+  };
+
+  const handleUploadBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = await readJsonBackupFile(file);
+      const res = importPortfolioBackup(parsed);
+      setBackupStatus({ ok: res.ok, text: res.message });
+      if (res.ok && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const obj = parsed as Record<string, unknown>;
+        if (typeof obj.heroImage === 'string' && obj.heroImage.trim()) {
+          setHeroUrlDraft(obj.heroImage.trim());
+        }
+        if (obj.profile && typeof obj.profile === 'object') {
+          const p = obj.profile as Record<string, unknown>;
+          if (typeof p.jobTitle === 'string') setJobTitleDraft(p.jobTitle);
+          if (typeof p.phone === 'string') setPhoneDraft(p.phone);
+          if (typeof p.email === 'string') setEmailDraft(p.email);
+          if (typeof p.aboutMe === 'string') setAboutMeDraft(p.aboutMe);
+        }
+        setEditingEntryId(null);
+      }
+    } catch (err) {
+      setBackupStatus({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Failed to upload backup file.',
+      });
+    }
   };
 
   return (
@@ -518,6 +592,85 @@ export function AdminDashboardView() {
                   {stats.missingVideos}
                 </span>
               </div>
+            </div>
+
+            {/* Save & Upload Local Backup Card */}
+            <div className="p-4 sm:p-5 rounded-lg border border-outline-variant bg-surface-card flex flex-col gap-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-secondary uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      save
+                    </span>
+                    <span>Save &amp; Restore on Your Laptop</span>
+                  </span>
+                  <h2 className="font-title text-title-md text-on-surface">
+                    Download Backup File (.json) or Upload Previous Edits
+                  </h2>
+                  <p className="font-body text-xs sm:text-body-md text-on-surface-variant text-pretty">
+                    Edits only stay inside the current browser and URL. Save a backup file to your laptop anytime, then
+                    upload it here or on your deployed website to restore all media, images, skills, and settings.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleDownloadBackup}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      download
+                    </span>
+                    <span>Save to Laptop (.json)</span>
+                  </button>
+
+                  <input
+                    ref={backupUploadInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleUploadBackupFile}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => backupUploadInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container hover:border-secondary font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                      upload_file
+                    </span>
+                    <span>Upload from Laptop</span>
+                  </button>
+                </div>
+              </div>
+
+              {storageQuotaExceeded && (
+                <div className="p-3 rounded border border-error bg-surface text-error font-label text-label-sm flex items-start gap-2">
+                  <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+                    warning
+                  </span>
+                  <span>
+                    Browser storage limit (~5 MB) was reached because of large embedded images. Click &ldquo;Save to
+                    Laptop (.json)&rdquo; right now so your latest edits are safely kept on your computer.
+                  </span>
+                </div>
+              )}
+
+              {backupStatus && (
+                <div
+                  className={`p-3 rounded font-label text-label-sm flex items-center gap-2 ${
+                    backupStatus.ok
+                      ? 'bg-tertiary-container text-on-tertiary-container'
+                      : 'border border-error bg-surface text-error'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {backupStatus.ok ? 'check_circle' : 'error'}
+                  </span>
+                  <span>{backupStatus.text}</span>
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -805,6 +958,76 @@ export function AdminDashboardView() {
                         placeholder="Write your experience, lessons learned, or context..."
                         className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
                       />
+                    </div>
+
+                    <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                            school
+                          </span>
+                          <span>Skills Needed &amp; Skills Learnt (Optional)</span>
+                        </span>
+                        <span className="font-label text-[11px] text-on-surface-variant">Comma-separated</span>
+                      </div>
+
+                      <div>
+                        <label htmlFor="new-skills-needed" className="font-label text-label-sm text-on-surface block mb-1">
+                          Skills Needed
+                        </label>
+                        <input
+                          id="new-skills-needed"
+                          type="text"
+                          value={newSkillsNeededText}
+                          onChange={(e) => setNewSkillsNeededText(e.target.value)}
+                          placeholder="e.g. STM32 & C++, 3D CAD, Soldering"
+                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                        />
+                        {skills.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
+                            {skills.map((s) => (
+                              <button
+                                key={`new-need-${s}`}
+                                type="button"
+                                onClick={() => setNewSkillsNeededText((prev) => appendSkillToText(prev, s))}
+                                className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
+                              >
+                                + {s}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label htmlFor="new-skills-learned" className="font-label text-label-sm text-on-surface block mb-1">
+                          Skills Learnt
+                        </label>
+                        <input
+                          id="new-skills-learned"
+                          type="text"
+                          value={newSkillsLearnedText}
+                          onChange={(e) => setNewSkillsLearnedText(e.target.value)}
+                          placeholder="e.g. EKF Sensor Fusion, PID Tuning"
+                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                        />
+                        {skills.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
+                            {skills.map((s) => (
+                              <button
+                                key={`new-learn-${s}`}
+                                type="button"
+                                onClick={() => setNewSkillsLearnedText((prev) => appendSkillToText(prev, s))}
+                                className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
+                              >
+                                + {s}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-2.5">
@@ -1217,6 +1440,74 @@ export function AdminDashboardView() {
                             onChange={(e) => setEditDescription(e.target.value)}
                             className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
                           />
+                        </div>
+
+                        <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
+                              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                                school
+                              </span>
+                              <span>Skills Needed &amp; Skills Learnt (Optional)</span>
+                            </span>
+                            <span className="font-label text-[11px] text-on-surface-variant">Comma-separated</span>
+                          </div>
+                          <div>
+                            <label htmlFor="edit-skills-needed" className="font-label text-label-sm text-on-surface block mb-1">
+                              Skills Needed
+                            </label>
+                            <input
+                              id="edit-skills-needed"
+                              type="text"
+                              value={editSkillsNeededText}
+                              onChange={(e) => setEditSkillsNeededText(e.target.value)}
+                              placeholder="e.g. STM32 & C++, 3D CAD, Soldering"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                            />
+                            {skills.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
+                                {skills.map((s) => (
+                                  <button
+                                    key={`edit-need-${s}`}
+                                    type="button"
+                                    onClick={() => setEditSkillsNeededText((prev) => appendSkillToText(prev, s))}
+                                    className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
+                                  >
+                                    + {s}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <label htmlFor="edit-skills-learned" className="font-label text-label-sm text-on-surface block mb-1">
+                              Skills Learnt
+                            </label>
+                            <input
+                              id="edit-skills-learned"
+                              type="text"
+                              value={editSkillsLearnedText}
+                              onChange={(e) => setEditSkillsLearnedText(e.target.value)}
+                              placeholder="e.g. EKF Sensor Fusion, PID Tuning"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                            />
+                            {skills.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
+                                {skills.map((s) => (
+                                  <button
+                                    key={`edit-learn-${s}`}
+                                    type="button"
+                                    onClick={() => setEditSkillsLearnedText((prev) => appendSkillToText(prev, s))}
+                                    className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
+                                  >
+                                    + {s}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         <div className="flex flex-col gap-2.5">

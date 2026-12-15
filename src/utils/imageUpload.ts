@@ -1,7 +1,7 @@
 export function resizeImageFileToDataUrl(
   file: File,
-  maxDimension = 1600,
-  quality = 0.84,
+  maxDimension = 1200,
+  quality = 0.8,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -23,23 +23,28 @@ export function resizeImageFileToDataUrl(
             return;
           }
 
-          const scale = Math.min(1, maxDimension / Math.max(naturalWidth, naturalHeight));
-          const targetWidth = Math.max(1, Math.round(naturalWidth * scale));
-          const targetHeight = Math.max(1, Math.round(naturalHeight * scale));
+          const renderScaled = (limit: number, q: number, allowPng: boolean): string => {
+            const scale = Math.min(1, limit / Math.max(naturalWidth, naturalHeight));
+            const targetWidth = Math.max(1, Math.round(naturalWidth * scale));
+            const targetHeight = Math.max(1, Math.round(naturalHeight * scale));
 
-          const canvas = document.createElement('canvas');
-          canvas.width = targetWidth;
-          canvas.height = targetHeight;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            resolve(rawDataUrl);
-            return;
+            const canvas = document.createElement('canvas');
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return rawDataUrl;
+
+            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+            const outputType =
+              allowPng && file.type === 'image/png' && rawDataUrl.length < 180_000 ? 'image/png' : 'image/jpeg';
+            return canvas.toDataURL(outputType, q) || rawDataUrl;
+          };
+
+          let compressed = renderScaled(maxDimension, quality, true);
+          if (compressed.length > 420_000) {
+            compressed = renderScaled(Math.min(maxDimension, 960), 0.72, false);
           }
-
-          ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-          const outputType = file.type === 'image/png' && rawDataUrl.length < 350_000 ? 'image/png' : 'image/jpeg';
-          const compressed = canvas.toDataURL(outputType, quality);
-          resolve(compressed || rawDataUrl);
+          resolve(compressed);
         } catch {
           resolve(rawDataUrl);
         }

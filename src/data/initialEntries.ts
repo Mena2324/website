@@ -84,6 +84,8 @@ export const INITIAL_ENTRIES: FolioEntry[] = [
       'Four-wheeled SLAM rover built for the junior mechatronics capstone using ROS 2 and an STM32 motor controller.',
     problem: 'Wheel slip on smooth lab tiles caused odometry drift and oscillatory turns during tight corridor runs.',
     solution: 'Fused wheel encoders with a 6-axis IMU via an Extended Kalman Filter and tuned anti-windup PID loops.',
+    skillsNeeded: ['STM32 & C++', 'ROS 2 & SLAM', 'Circuit Wiring'],
+    skillsLearned: ['Extended Kalman Filter', 'Anti-Windup PID Tuning'],
     comments: [
       {
         id: 'c-rover-1',
@@ -110,6 +112,8 @@ export const INITIAL_ENTRIES: FolioEntry[] = [
     describe: 'Fast Rust CLI that logs hardware test runs, timestamps oscilloscope screenshots, and exports Markdown.',
     problem: 'Scattered lab notes across sticky notes and phone photos made debugging regressions painful.',
     solution: 'Created a single-command capture workflow with git-backed daily logs.',
+    skillsNeeded: ['Rust CLI', 'Git Workflows'],
+    skillsLearned: ['Local-First Serialization', 'Automated Bench Logging'],
     comments: [
       {
         id: 'c-diary-1',
@@ -137,6 +141,8 @@ export const INITIAL_ENTRIES: FolioEntry[] = [
       'Custom 5-inch carbon quadcopter navigating color-coded indoor gates using optical flow and monocular vision.',
     problem: 'Arena stage spotlights washed out gate HSV thresholds during the afternoon heat.',
     solution: 'Switched to adaptive LAB color space thresholding and exposed an automatic gain cap.',
+    skillsNeeded: ['Computer Vision', 'PCB Design', '3D CAD'],
+    skillsLearned: ['LAB Color Thresholding', 'Monocular Gate Tracking'],
     comments: [
       {
         id: 'c-drone-1',
@@ -163,6 +169,8 @@ export const INITIAL_ENTRIES: FolioEntry[] = [
     describe: 'Dawn-to-dusk solo ride along the coastal ridge road testing new touring tires and suspension preload.',
     problem: 'Clutch cable stretched mid-climb, making downshifts stiff into tight switchbacks.',
     solution: 'Adjusted barrel free-play at the summit turnout and lubricated the pivot.',
+    skillsNeeded: ['Throttle & Clutch Control', 'Pre-Ride Inspection'],
+    skillsLearned: ['Field Cable Tensioning', 'Hairpin Line Selection'],
     comments: [],
   },
   {
@@ -181,6 +189,8 @@ export const INITIAL_ENTRIES: FolioEntry[] = [
     describe: 'Sunday morning bare-shaft tuning session dialing in plunger tension and brace height at 70 meters.',
     problem: 'Crosswind gusts pushed bare shafts 15 cm left of fletched groups.',
     solution: 'Stiffened plunger spring half a turn and timed release between gusts.',
+    skillsNeeded: ['Recurve Anchor Consistency', 'Sight Calibration'],
+    skillsLearned: ['Bare-Shaft Plunger Tuning', 'Crosswind Timing'],
     comments: [],
   },
 ];

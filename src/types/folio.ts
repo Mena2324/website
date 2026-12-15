@@ -75,6 +75,8 @@ export interface FolioEntry {
   describe: string;
   problem: string;
   solution: string;
+  skillsNeeded?: string[];
+  skillsLearned?: string[];
   comments: FolioComment[];
 }
 
@@ -90,5 +92,20 @@ export interface NewEntryPayload {
   describe: string;
   problem?: string;
   solution?: string;
+  skillsNeeded?: string[];
+  skillsLearned?: string[];
   rateNote?: string;
+}
+
+export interface PortfolioBackup {
+  version: number;
+  exportedAt: string;
+  entries: FolioEntry[];
+  skills: string[];
+  siteTheme: SiteTheme;
+  heroImage: string;
+  heroFraming: HeroFraming;
+  customSections: CustomSection[];
+  sectionColors: Partial<Record<BuiltinSectionId, string>>;
+  profile: OwnerProfile;
 }

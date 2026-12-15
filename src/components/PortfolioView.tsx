@@ -110,6 +110,22 @@ function ProjectCard({
             </span>
           </div>
           <p className="font-body text-body-md text-on-surface-variant text-pretty">{item.rateNote}</p>
+          {((item.skillsLearned && item.skillsLearned.length > 0) ||
+            (item.skillsNeeded && item.skillsNeeded.length > 0)) && (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {[...(item.skillsLearned || []), ...(item.skillsNeeded || [])]
+                .filter((skill, idx, arr) => arr.findIndex((s) => s.toLowerCase() === skill.toLowerCase()) === idx)
+                .slice(0, 3)
+                .map((skill) => (
+                  <span
+                    key={`${item.id}-skill-${skill}`}
+                    className="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-outline-variant font-label text-[11px]"
+                  >
+                    {skill}
+                  </span>
+                ))}
+            </div>
+          )}
         </div>
 
         <div className="pt-2 border-t border-outline-variant flex items-center justify-between gap-2">
@@ -226,7 +242,14 @@ export function PortfolioView() {
       if (stateFilter !== 'all' && item.state !== stateFilter) return false;
       if (periodFilter !== 'all' && !item.period.includes(periodFilter)) return false;
       if (item.rating < ratingFilter) return false;
-      if (q && !`${item.title} ${item.rateNote} ${item.describe}`.toLowerCase().includes(q)) return false;
+      if (
+        q &&
+        !`${item.title} ${item.rateNote} ${item.describe} ${(item.skillsNeeded || []).join(' ')} ${(item.skillsLearned || []).join(' ')}`
+          .toLowerCase()
+          .includes(q)
+      ) {
+        return false;
+      }
       return true;
     });
   }, [entries, sectionFilter, stateFilter, periodFilter, ratingFilter, searchQuery]);

@@ -15,6 +15,7 @@ import type {
   HeroFraming,
   NewEntryPayload,
   OwnerProfile,
+  PortfolioBackup,
   SiteTheme,
 } from '../types/folio';
 
@@ -94,6 +95,8 @@ interface FolioContextValue {
       describe?: string;
       problem?: string;
       solution?: string;
+      skillsNeeded?: string[];
+      skillsLearned?: string[];
     },
   ) => void;
   addEntryBranch: (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => void;
@@ -110,9 +113,29 @@ interface FolioContextValue {
   addSkill: (skill: string) => boolean;
   updateSkill: (index: number, nextSkill: string) => boolean;
   removeSkill: (index: number) => void;
+  storageQuotaExceeded: boolean;
+  exportPortfolioBackup: () => PortfolioBackup;
+  importPortfolioBackup: (rawData: unknown) => { ok: boolean; message: string; entriesCount?: number };
 }
 
 const FolioContext = createContext<FolioContextValue | null>(null);
+
+function normalizeSkillTags(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  list.forEach((raw) => {
+    if (typeof raw !== 'string') return;
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  });
+  return result;
+}
 
 function hydrateEntries(): FolioEntry[] {
   try {
@@ -124,6 +147,8 @@ function hydrateEntries(): FolioEntry[] {
           ...item,
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
           branches: Array.isArray(item.branches) ? item.branches : [],
+          skillsNeeded: normalizeSkillTags(item.skillsNeeded),
+          skillsLearned: normalizeSkillTags(item.skillsLearned),
           comments: Array.isArray(item.comments) ? item.comments : [],
         }));
       }
@@ -303,6 +328,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
   const [sectionColors, setSectionColors] = useState<Partial<Record<BuiltinSectionId, string>>>(hydrateSectionColors);
   const [profile, setProfile] = useState<OwnerProfile>(hydrateProfile);
   const [isOwnerUnlocked, setIsOwnerUnlocked] = useState<boolean>(hydrateOwnerUnlocked);
+  const [storageQuotaExceeded, setStorageQuotaExceeded] = useState<boolean>(false);
   const [activeView, setActiveViewState] = useState<AppView>(() => {
     if (typeof window !== 'undefined' && window.location.hash === '#admin') {
       return 'admin';
@@ -313,8 +339,9 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       localStorage.setItem(ENTRIES_STORAGE_KEY, JSON.stringify(entries));
+      setStorageQuotaExceeded(false);
     } catch {
-      // Ignore quota errors on private browsing
+      setStorageQuotaExceeded(true);
     }
   }, [entries]);
 
@@ -322,7 +349,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(SKILLS_STORAGE_KEY, JSON.stringify(skills));
     } catch {
-      // Ignore quota errors
+      setStorageQuotaExceeded(true);
     }
   }, [skills]);
 
@@ -338,7 +365,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(HERO_IMAGE_STORAGE_KEY, heroImage);
     } catch {
-      // Ignore storage error
+      setStorageQuotaExceeded(true);
     }
   }, [heroImage]);
 
@@ -537,6 +564,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         describe: payload.describe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
         problem: payload.problem?.trim() || '',
         solution: payload.solution?.trim() || '',
+        skillsNeeded: normalizeSkillTags(payload.skillsNeeded),
+        skillsLearned: normalizeSkillTags(payload.skillsLearned),
         comments: [],
       };
       setEntries((prev) => [newEntry, ...prev]);
@@ -555,6 +584,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         describe?: string;
         problem?: string;
         solution?: string;
+        skillsNeeded?: string[];
+        skillsLearned?: string[];
       },
     ) => {
       setEntries((prev) =>
@@ -571,6 +602,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
             describe: updates.describe !== undefined && updates.describe.trim() ? updates.describe.trim() : item.describe,
             problem: updates.problem !== undefined ? updates.problem.trim() : item.problem,
             solution: updates.solution !== undefined ? updates.solution.trim() : item.solution,
+            skillsNeeded:
+              updates.skillsNeeded !== undefined
+                ? normalizeSkillTags(updates.skillsNeeded)
+                : item.skillsNeeded || [],
+            skillsLearned:
+              updates.skillsLearned !== undefined
+                ? normalizeSkillTags(updates.skillsLearned)
+                : item.skillsLearned || [],
           };
         }),
       );
@@ -726,6 +765,140 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     setSkills((prev) => prev.filter((_, idx) => idx !== index));
   }, []);
 
+  const exportPortfolioBackup = useCallback((): PortfolioBackup => {
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      entries,
+      skills,
+      siteTheme,
+      heroImage,
+      heroFraming,
+      customSections,
+      sectionColors,
+      profile,
+    };
+  }, [entries, skills, siteTheme, heroImage, heroFraming, customSections, sectionColors, profile]);
+
+  const importPortfolioBackup = useCallback(
+    (rawData: unknown): { ok: boolean; message: string; entriesCount?: number } => {
+      if (!rawData || (typeof rawData !== 'object' && !Array.isArray(rawData))) {
+        return { ok: false, message: 'Invalid backup format. Expected a JSON portfolio backup.' };
+      }
+
+      const data = Array.isArray(rawData)
+        ? ({ entries: rawData } as Record<string, unknown>)
+        : (rawData as Record<string, unknown>);
+
+      if (!Array.isArray(data.entries)) {
+        return { ok: false, message: 'Backup file does not contain an entries list.' };
+      }
+
+      const restoredEntries: FolioEntry[] = data.entries
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map((item, idx) => ({
+          id: typeof item.id === 'string' && item.id.trim() ? item.id : `restored-${Date.now()}-${idx}`,
+          section: typeof item.section === 'string' && item.section.trim() ? item.section : 'personal',
+          categoryLabel:
+            typeof item.categoryLabel === 'string' && item.categoryLabel.trim() ? item.categoryLabel : 'Project',
+          title: typeof item.title === 'string' && item.title.trim() ? item.title : 'Untitled Entry',
+          period: typeof item.period === 'string' ? item.period : 'Dec 2026',
+          year: typeof item.year === 'string' ? item.year : '2026',
+          state:
+            item.state === 'In Progress' || item.state === 'Awarded' || item.state === 'Logged'
+              ? item.state
+              : 'Completed',
+          rating: typeof item.rating === 'number' ? item.rating : 4.5,
+          rateNote: typeof item.rateNote === 'string' ? item.rateNote : '',
+          poster: typeof item.poster === 'string' && item.poster.trim() ? item.poster : DEFAULT_POSTER_FALLBACK,
+          certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
+          branches: Array.isArray(item.branches) ? (item.branches as FolioMediaBranch[]) : [],
+          youtubeUrl: typeof item.youtubeUrl === 'string' ? item.youtubeUrl : '',
+          describe: typeof item.describe === 'string' ? item.describe : '',
+          problem: typeof item.problem === 'string' ? item.problem : '',
+          solution: typeof item.solution === 'string' ? item.solution : '',
+          skillsNeeded: normalizeSkillTags(item.skillsNeeded),
+          skillsLearned: normalizeSkillTags(item.skillsLearned),
+          comments: Array.isArray(item.comments) ? item.comments : [],
+        }));
+
+      if (restoredEntries.length === 0) {
+        return { ok: false, message: 'No valid project entries were found inside this backup file.' };
+      }
+
+      setEntries(restoredEntries);
+
+      if (Array.isArray(data.skills)) {
+        setSkills(normalizeSkillTags(data.skills));
+      }
+
+      if (data.siteTheme === 'day' || data.siteTheme === 'night') {
+        setSiteThemeState(data.siteTheme);
+      }
+
+      if (typeof data.heroImage === 'string' && data.heroImage.trim()) {
+        setHeroImageState(data.heroImage.trim());
+      }
+
+      if (data.heroFraming && typeof data.heroFraming === 'object') {
+        const hf = data.heroFraming as Record<string, unknown>;
+        setHeroFraming({
+          heightPx:
+            typeof hf.heightPx === 'number'
+              ? Math.min(720, Math.max(220, hf.heightPx))
+              : DEFAULT_HERO_FRAMING.heightPx,
+          zoom: typeof hf.zoom === 'number' ? Math.min(2.8, Math.max(0.6, hf.zoom)) : DEFAULT_HERO_FRAMING.zoom,
+          posX: typeof hf.posX === 'number' ? Math.min(100, Math.max(0, hf.posX)) : DEFAULT_HERO_FRAMING.posX,
+          posY: typeof hf.posY === 'number' ? Math.min(100, Math.max(0, hf.posY)) : DEFAULT_HERO_FRAMING.posY,
+          fit: hf.fit === 'cover' ? 'cover' : 'contain',
+          align: hf.align === 'left' || hf.align === 'right' || hf.align === 'center' ? hf.align : 'center',
+          showHeroText: Boolean(hf.showHeroText),
+          heroTitle: typeof hf.heroTitle === 'string' ? hf.heroTitle : DEFAULT_HERO_FRAMING.heroTitle,
+          heroSubtitle: typeof hf.heroSubtitle === 'string' ? hf.heroSubtitle : DEFAULT_HERO_FRAMING.heroSubtitle,
+        });
+      }
+
+      if (Array.isArray(data.customSections)) {
+        setCustomSections(
+          data.customSections.filter(
+            (s): s is CustomSection =>
+              Boolean(s && typeof s === 'object' && typeof (s as CustomSection).id === 'string' && typeof (s as CustomSection).title === 'string'),
+          ),
+        );
+      }
+
+      if (data.sectionColors && typeof data.sectionColors === 'object') {
+        const sc = data.sectionColors as Record<string, unknown>;
+        const nextColors: Partial<Record<BuiltinSectionId, string>> = {};
+        (['uni', 'personal', 'competitions', 'motorbike', 'archery'] as BuiltinSectionId[]).forEach((key) => {
+          if (typeof sc[key] === 'string' && sc[key].trim()) {
+            nextColors[key] = (sc[key] as string).trim();
+          }
+        });
+        setSectionColors(nextColors);
+      }
+
+      if (data.profile && typeof data.profile === 'object') {
+        const p = data.profile as Record<string, unknown>;
+        setProfile({
+          jobTitle:
+            typeof p.jobTitle === 'string' && p.jobTitle.trim() ? p.jobTitle : DEFAULT_OWNER_PROFILE.jobTitle,
+          phone: typeof p.phone === 'string' ? p.phone : DEFAULT_OWNER_PROFILE.phone,
+          email: typeof p.email === 'string' && p.email.trim() ? p.email : DEFAULT_OWNER_PROFILE.email,
+          aboutMe:
+            typeof p.aboutMe === 'string' && p.aboutMe.trim() ? p.aboutMe : DEFAULT_OWNER_PROFILE.aboutMe,
+        });
+      }
+
+      return {
+        ok: true,
+        message: `Restored ${restoredEntries.length} entries and all portfolio settings from backup.`,
+        entriesCount: restoredEntries.length,
+      };
+    },
+    [],
+  );
+
   return (
     <FolioContext.Provider
       value={{
@@ -766,6 +939,9 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         addSkill,
         updateSkill,
         removeSkill,
+        storageQuotaExceeded,
+        exportPortfolioBackup,
+        importPortfolioBackup,
       }}
     >
       {children}

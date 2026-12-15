@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useFolio } from '../context/FolioContext';
 import { DEFAULT_POSTER_FALLBACK } from '../data/initialEntries';
 import type { EntryState, SectionId } from '../types/folio';
+import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 
 interface OwnerStudioModalProps {
@@ -9,6 +10,13 @@ interface OwnerStudioModalProps {
   preselectId: string | null;
   onClose: () => void;
   onOpenFullDashboard: () => void;
+}
+
+function parseSkillsText(text: string): string[] {
+  return text
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 export function OwnerStudioModal({
@@ -26,10 +34,14 @@ export function OwnerStudioModal({
     addEntry,
     updateEntryMedia,
     addEntryBranch,
+    exportPortfolioBackup,
+    importPortfolioBackup,
+    storageQuotaExceeded,
   } = useFolio();
 
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [targetCard, setTargetCard] = useState<string>('__new__');
   const [editMode, setEditMode] = useState<'main' | 'branch'>('main');
@@ -41,6 +53,8 @@ export function OwnerStudioModal({
   const [certificateUrl, setCertificateUrl] = useState('');
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [newDescribe, setNewDescribe] = useState('');
+  const [skillsNeededText, setSkillsNeededText] = useState('');
+  const [skillsLearnedText, setSkillsLearnedText] = useState('');
   const [showProblemSolution, setShowProblemSolution] = useState(false);
   const [newProblem, setNewProblem] = useState('');
   const [newSolution, setNewSolution] = useState('');
@@ -69,6 +83,8 @@ export function OwnerStudioModal({
         setCertificateUrl(found.certificateImage || '');
         setYoutubeUrl(found.youtubeUrl || '');
         setNewDescribe(found.describe || '');
+        setSkillsNeededText((found.skillsNeeded || []).join(', '));
+        setSkillsLearnedText((found.skillsLearned || []).join(', '));
         setNewProblem(found.problem || '');
         setNewSolution(found.solution || '');
       }
@@ -79,6 +95,8 @@ export function OwnerStudioModal({
       setNewTitle('');
       setNewPeriod('');
       setNewDescribe('');
+      setSkillsNeededText('');
+      setSkillsLearnedText('');
       setNewProblem('');
       setNewSolution('');
     }
@@ -104,6 +122,8 @@ export function OwnerStudioModal({
       setCertificateUrl('');
       setYoutubeUrl('');
       setNewDescribe('');
+      setSkillsNeededText('');
+      setSkillsLearnedText('');
       setNewProblem('');
       setNewSolution('');
     } else {
@@ -112,6 +132,8 @@ export function OwnerStudioModal({
       setCertificateUrl(found ? found.certificateImage || '' : '');
       setYoutubeUrl(found ? found.youtubeUrl || '' : '');
       setNewDescribe(found ? found.describe || '' : '');
+      setSkillsNeededText(found ? (found.skillsNeeded || []).join(', ') : '');
+      setSkillsLearnedText(found ? (found.skillsLearned || []).join(', ') : '');
       setNewProblem(found ? found.problem || '' : '');
       setNewSolution(found ? found.solution || '' : '');
     }
@@ -175,6 +197,8 @@ export function OwnerStudioModal({
           describe: newDescribe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
           problem: newProblem,
           solution: newSolution,
+          skillsNeeded: parseSkillsText(skillsNeededText),
+          skillsLearned: parseSkillsText(skillsLearnedText),
         },
         'Owner Media Access',
       );
@@ -194,6 +218,8 @@ export function OwnerStudioModal({
         describe: newDescribe,
         problem: newProblem,
         solution: newSolution,
+        skillsNeeded: parseSkillsText(skillsNeededText),
+        skillsLearned: parseSkillsText(skillsLearnedText),
       });
     }
     onClose();
@@ -285,6 +311,69 @@ export function OwnerStudioModal({
                     Lock
                   </button>
                 </div>
+              </div>
+
+              <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-label text-label-sm text-on-surface">
+                    Laptop Backup (.json)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const snapshot = exportPortfolioBackup();
+                        downloadPortfolioBackup(snapshot);
+                        setBackupNotice({
+                          ok: true,
+                          text: `Downloaded backup (${snapshot.entries.length} entries).`,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        download
+                      </span>
+                      <span>Save Backup</span>
+                    </button>
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant bg-surface-card hover:bg-tertiary-container font-label text-label-sm text-on-surface cursor-pointer transition-colors">
+                      <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
+                        upload_file
+                      </span>
+                      <span>Upload Backup</span>
+                      <input
+                        type="file"
+                        accept=".json,application/json"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          try {
+                            const parsed = await readJsonBackupFile(file);
+                            const res = importPortfolioBackup(parsed);
+                            setBackupNotice({ ok: res.ok, text: res.message });
+                          } catch (err) {
+                            setBackupNotice({
+                              ok: false,
+                              text: err instanceof Error ? err.message : 'Invalid backup file.',
+                            });
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+                {storageQuotaExceeded && (
+                  <p className="font-label text-[11px] text-error">
+                    Browser storage is full—save a backup file to your laptop so changes are not lost.
+                  </p>
+                )}
+                {backupNotice && (
+                  <p className={`font-label text-[11px] ${backupNotice.ok ? 'text-secondary' : 'text-error'}`}>
+                    {backupNotice.text}
+                  </p>
+                )}
               </div>
 
               <form onSubmit={handleSaveMedia} className="flex flex-col gap-4">
@@ -526,6 +615,44 @@ export function OwnerStudioModal({
                         placeholder="Write your experience, lessons learned, or project overview..."
                         className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
                       />
+                    </div>
+
+                    <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            school
+                          </span>
+                          <span>Skills Needed &amp; Learnt (Optional)</span>
+                        </span>
+                        <span className="font-label text-[11px] text-on-surface-variant">Comma-separated</span>
+                      </div>
+                      <div>
+                        <label htmlFor="owner-skills-needed" className="font-label text-label-sm text-on-surface block mb-1">
+                          Skills Needed
+                        </label>
+                        <input
+                          id="owner-skills-needed"
+                          type="text"
+                          value={skillsNeededText}
+                          onChange={(e) => setSkillsNeededText(e.target.value)}
+                          placeholder="e.g. STM32, 3D CAD, Soldering"
+                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="owner-skills-learned" className="font-label text-label-sm text-on-surface block mb-1">
+                          Skills Learnt
+                        </label>
+                        <input
+                          id="owner-skills-learned"
+                          type="text"
+                          value={skillsLearnedText}
+                          onChange={(e) => setSkillsLearnedText(e.target.value)}
+                          placeholder="e.g. EKF Fusion, PID Tuning"
+                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                        />
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-2.5">
