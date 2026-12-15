@@ -424,7 +424,8 @@ interface DetailModalProps {
 }
 
 export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProps) {
-  const { isOwnerUnlocked, addComment, addEntryBranch, updateEntryBranch, removeEntryBranch } = useFolio();
+  const { isOwnerUnlocked, addComment, removeEntry, addEntryBranch, updateEntryBranch, removeEntryBranch } =
+    useFolio();
   const [mediaTab, setMediaTab] = useState<'certificate' | 'poster' | 'photos' | 'video'>('poster');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [commentAuthor, setCommentAuthor] = useState('');
@@ -439,6 +440,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
   // Quick inline branch composer when owner is unlocked
   const [showBranchComposer, setShowBranchComposer] = useState(false);
   const [branchDraft, setBranchDraft] = useState<BranchDraft>(createEmptyBranchDraft);
+  const [confirmDeleteEntry, setConfirmDeleteEntry] = useState(false);
 
   useEffect(() => {
     if (entry) {
@@ -451,6 +453,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
       setBranchTurnDir(null);
       setShowBranchComposer(false);
       setBranchDraft(createEmptyBranchDraft());
+      setConfirmDeleteEntry(false);
     }
   }, [entry?.id, entry?.certificateImage]);
 
@@ -576,16 +579,54 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                 {entry.title}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close dialog"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors shrink-0"
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                close
-              </span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {isOwnerUnlocked && (
+                confirmDeleteEntry ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        removeEntry(entry.id);
+                        setConfirmDeleteEntry(false);
+                        onClose();
+                      }}
+                      className="px-3 py-1.5 rounded bg-error text-on-error hover:opacity-90 font-label text-label-sm whitespace-nowrap"
+                    >
+                      Confirm Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteEntry(false)}
+                      className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteEntry(true)}
+                    aria-label={`Delete ${entry.title}`}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-error/40 bg-surface text-error hover:bg-error/10 font-label text-label-sm whitespace-nowrap transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      delete
+                    </span>
+                    <span>Delete</span>
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close dialog"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container hover:border-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors shrink-0"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
           </header>
 
           {/* 3D Flip Bar: Flip Main <-> First Branch, then step Left / Right */}

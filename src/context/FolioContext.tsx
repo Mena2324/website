@@ -116,6 +116,7 @@ interface FolioContextValue {
     },
   ) => void;
   updateEntryState: (id: string, state: EntryState) => void;
+  removeEntry: (id: string) => void;
   addEntryBranch: (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => void;
   updateEntryBranch: (
     entryId: string,
@@ -243,7 +244,7 @@ function hydrateEntries(): FolioEntry[] {
     const saved = localStorage.getItem(ENTRIES_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         return parsed.map((item) => ({
           ...item,
           state: normalizeEntryState(item.state, 'Completed'),
@@ -950,6 +951,10 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const removeEntry = useCallback((id: string) => {
+    setEntries((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
   const removeEntryBranch = useCallback((entryId: string, branchId: string) => {
     setEntries((prev) =>
       prev.map((item) => {
@@ -1239,6 +1244,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         addEntry,
         updateEntryMedia,
         updateEntryState,
+        removeEntry,
         addEntryBranch,
         updateEntryBranch,
         removeEntryBranch,

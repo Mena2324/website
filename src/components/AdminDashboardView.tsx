@@ -110,6 +110,7 @@ export function AdminDashboardView() {
     addEntry,
     updateEntryMedia,
     updateEntryState,
+    removeEntry,
     addEntryBranch,
     updateEntryBranch,
     removeEntryBranch,
@@ -180,6 +181,7 @@ export function AdminDashboardView() {
   const [editProblem, setEditProblem] = useState('');
   const [editSolution, setEditSolution] = useState('');
   const [updateToastVisible, setUpdateToastVisible] = useState(false);
+  const [confirmDeleteEntryId, setConfirmDeleteEntryId] = useState<string | null>(null);
 
   // Branch Update Editor state (inside Update Media)
   const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
@@ -362,6 +364,7 @@ export function AdminDashboardView() {
   };
 
   const openUpdateEditor = (item: FolioEntry) => {
+    setConfirmDeleteEntryId(null);
     setEditingEntryId(item.id);
     setEditSection(item.section || 'uni');
     setEditState(item.state || 'Completed');
@@ -1340,16 +1343,54 @@ export function AdminDashboardView() {
                           {editingEntry.categoryLabel}: {editingEntry.title}
                         </h3>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setEditingEntryId(null)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container font-label text-label-sm shrink-0"
-                      >
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                          close
-                        </span>
-                        <span>Close</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {confirmDeleteEntryId === editingEntry.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                removeEntry(editingEntry.id);
+                                setEditingEntryId(null);
+                                setConfirmDeleteEntryId(null);
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-error text-on-error hover:opacity-90 font-label text-label-sm"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteEntryId(null)}
+                              className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteEntryId(editingEntry.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-error/40 bg-surface-card text-error hover:bg-error/10 font-label text-label-sm transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              delete
+                            </span>
+                            <span>Delete Media</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmDeleteEntryId(null);
+                            setEditingEntryId(null);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container font-label text-label-sm"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            close
+                          </span>
+                          <span>Close</span>
+                        </button>
+                      </div>
                     </div>
 
                     <form onSubmit={handleUpdateSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -1955,6 +1996,43 @@ export function AdminDashboardView() {
                           >
                             Update Media
                           </button>
+                          {confirmDeleteEntryId === item.id ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  removeEntry(item.id);
+                                  if (editingEntryId === item.id) {
+                                    setEditingEntryId(null);
+                                  }
+                                  setConfirmDeleteEntryId(null);
+                                }}
+                                className="px-2.5 py-1.5 rounded bg-error text-on-error hover:opacity-90 font-label text-label-sm whitespace-nowrap"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteEntryId(null)}
+                                className="px-2 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteEntryId(item.id)}
+                              aria-label={`Delete ${item.title}`}
+                              title="Delete media"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-error/35 bg-surface-card text-error hover:bg-error/10 font-label text-label-sm whitespace-nowrap transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                                delete
+                              </span>
+                              <span>Delete</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     );

@@ -39,6 +39,7 @@ export function OwnerStudioModal({
     lockOwner,
     addEntry,
     updateEntryMedia,
+    removeEntry,
     addEntryBranch,
     addSkill,
     addNeededSkills,
@@ -76,10 +77,12 @@ export function OwnerStudioModal({
   const [newSolution, setNewSolution] = useState('');
   const [branchDraft, setBranchDraft] = useState<BranchDraft>(createEmptyBranchDraft);
   const [newEntryBranches, setNewEntryBranches] = useState<BranchDraft[]>([]);
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setPinError(false);
+    setConfirmDeleteTarget(false);
     const nextTarget = preselectId || '__new__';
     setTargetCard(nextTarget);
     setEditMode('main');
@@ -136,6 +139,7 @@ export function OwnerStudioModal({
 
   const handleTargetChange = (nextVal: string) => {
     setTargetCard(nextVal);
+    setConfirmDeleteTarget(false);
     setShowProblemSolution(false);
     setNewEntryBranches([]);
     if (nextVal === '__new__') {
@@ -877,12 +881,49 @@ export function OwnerStudioModal({
                   >
                     Open Full Admin Dashboard →
                   </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
-                  >
-                    {targetCard !== '__new__' && editMode === 'branch' ? 'Add Branch Update' : 'Save Media'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {targetCard !== '__new__' && (
+                      confirmDeleteTarget ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeEntry(targetCard);
+                              setConfirmDeleteTarget(false);
+                              onClose();
+                            }}
+                            className="px-3.5 py-2.5 rounded bg-error text-on-error hover:opacity-90 font-label text-label-sm whitespace-nowrap"
+                          >
+                            Confirm Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteTarget(false)}
+                            className="px-3 py-2.5 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteTarget(true)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded border border-error/40 bg-surface-card text-error hover:bg-error/10 font-label text-label-sm whitespace-nowrap transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                            delete
+                          </span>
+                          <span>Delete Media</span>
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="submit"
+                      className="px-5 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
+                    >
+                      {targetCard !== '__new__' && editMode === 'branch' ? 'Add Branch Update' : 'Save Media'}
+                    </button>
+                  </div>
                 </div>
               </form>
             </div>
