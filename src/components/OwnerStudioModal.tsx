@@ -31,7 +31,8 @@ export function OwnerStudioModal({
 }: OwnerStudioModalProps) {
   const {
     entries,
-    skills,
+    neededSkillsPool,
+    learnedSkillsPool,
     customSections,
     isOwnerUnlocked,
     unlockOwner,
@@ -40,6 +41,10 @@ export function OwnerStudioModal({
     updateEntryMedia,
     addEntryBranch,
     addSkill,
+    addNeededSkills,
+    removeNeededSkill,
+    addLearnedSkills,
+    removeLearnedSkill,
     exportPortfolioBackup,
     importPortfolioBackup,
     storageQuotaExceeded,
@@ -128,26 +133,6 @@ export function OwnerStudioModal({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const allReusableSkills = (() => {
-    const seen = new Set<string>();
-    const combined: string[] = [];
-    const pushUnique = (raw: string) => {
-      const clean = raw.trim();
-      if (!clean) return;
-      const key = clean.toLowerCase();
-      if (!seen.has(key)) {
-        seen.add(key);
-        combined.push(clean);
-      }
-    };
-    skills.forEach(pushUnique);
-    entries.forEach((entry) => {
-      (entry.skillsNeeded || []).forEach(pushUnique);
-      (entry.skillsLearned || []).forEach(pushUnique);
-    });
-    return combined;
-  })();
 
   const handleTargetChange = (nextVal: string) => {
     setTargetCard(nextVal);
@@ -525,7 +510,6 @@ export function OwnerStudioModal({
                       idPrefix="owner-branch"
                       draft={branchDraft}
                       onChange={setBranchDraft}
-                      skillSuggestions={allReusableSkills}
                       compact
                     />
                   </div>
@@ -716,7 +700,9 @@ export function OwnerStudioModal({
                         label="Skills Needed"
                         value={skillsNeeded}
                         onChange={setSkillsNeeded}
-                        suggestions={allReusableSkills}
+                        suggestions={neededSkillsPool}
+                        onSaveSuggestion={addNeededSkills}
+                        onDeleteSuggestion={removeNeededSkill}
                         placeholder="Type a skill & press Enter or + Add"
                         tone="needed"
                       />
@@ -725,7 +711,9 @@ export function OwnerStudioModal({
                         label="Skills Learnt"
                         value={skillsLearned}
                         onChange={setSkillsLearned}
-                        suggestions={allReusableSkills}
+                        suggestions={learnedSkillsPool}
+                        onSaveSuggestion={addLearnedSkills}
+                        onDeleteSuggestion={removeLearnedSkill}
                         placeholder="Type a skill & press Enter or + Add"
                         tone="learned"
                       />
@@ -869,7 +857,6 @@ export function OwnerStudioModal({
                                   prev.map((curr, itemIdx) => (itemIdx === idx ? nextDraft : curr)),
                                 )
                               }
-                              skillSuggestions={allReusableSkills}
                               compact
                             />
                           </div>

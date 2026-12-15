@@ -26,6 +26,8 @@ import type {
 
 const ENTRIES_STORAGE_KEY = 'atelier_folio_entries_v2';
 const SKILLS_STORAGE_KEY = 'atelier_folio_skills_v1';
+const NEEDED_SKILLS_POOL_KEY = 'atelier_folio_needed_skills_v1';
+const LEARNED_SKILLS_POOL_KEY = 'atelier_folio_learned_skills_v1';
 const OWNER_UNLOCK_KEY = 'atelier_folio_owner_unlocked_v2';
 const THEME_STORAGE_KEY = 'atelier_folio_theme_v1';
 const HERO_IMAGE_STORAGE_KEY = 'atelier_folio_hero_image_v1';
@@ -67,6 +69,8 @@ export const OWNER_PIN = '2149';
 interface FolioContextValue {
   entries: FolioEntry[];
   skills: string[];
+  neededSkillsPool: string[];
+  learnedSkillsPool: string[];
   siteTheme: SiteTheme;
   heroImage: string;
   heroFraming: HeroFraming;
@@ -126,6 +130,10 @@ interface FolioContextValue {
   addSkill: (skill: string) => boolean;
   updateSkill: (index: number, nextSkill: string) => boolean;
   removeSkill: (index: number) => void;
+  addNeededSkills: (skillsToAdd: string[]) => void;
+  removeNeededSkill: (skill: string) => void;
+  addLearnedSkills: (skillsToAdd: string[]) => void;
+  removeLearnedSkill: (skill: string) => void;
   storageQuotaExceeded: boolean;
   exportPortfolioBackup: () => PortfolioBackup;
   importPortfolioBackup: (rawData: unknown) => { ok: boolean; message: string; entriesCount?: number };
@@ -269,6 +277,58 @@ function hydrateSkills(): string[] {
     // Fallback to default skills
   }
   return DEFAULT_SKILLS;
+}
+
+function collectEntryNeededSkills(entries: FolioEntry[]): string[] {
+  const raw: string[] = [];
+  entries.forEach((entry) => {
+    (entry.skillsNeeded || []).forEach((s) => raw.push(s));
+    (entry.branches || []).forEach((branch) => {
+      (branch.skillsNeeded || []).forEach((s) => raw.push(s));
+    });
+  });
+  return normalizeSkillTags(raw);
+}
+
+function collectEntryLearnedSkills(baseSkills: string[], entries: FolioEntry[]): string[] {
+  const raw: string[] = [...baseSkills];
+  entries.forEach((entry) => {
+    (entry.skillsLearned || []).forEach((s) => raw.push(s));
+    (entry.branches || []).forEach((branch) => {
+      (branch.skillsLearned || []).forEach((s) => raw.push(s));
+    });
+  });
+  return normalizeSkillTags(raw);
+}
+
+function hydrateNeededSkillsPool(entries: FolioEntry[]): string[] {
+  try {
+    const saved = localStorage.getItem(NEEDED_SKILLS_POOL_KEY);
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return normalizeSkillTags(parsed);
+      }
+    }
+  } catch {
+    // Fallback to seeding from entries
+  }
+  return collectEntryNeededSkills(entries);
+}
+
+function hydrateLearnedSkillsPool(baseSkills: string[], entries: FolioEntry[]): string[] {
+  try {
+    const saved = localStorage.getItem(LEARNED_SKILLS_POOL_KEY);
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return normalizeSkillTags(parsed);
+      }
+    }
+  } catch {
+    // Fallback to seeding from skills & entries
+  }
+  return collectEntryLearnedSkills(baseSkills, entries);
 }
 
 function hydrateOwnerUnlocked(): boolean {
@@ -419,6 +479,10 @@ function hydrateHeroFraming(): HeroFraming {
 export function FolioProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = useState<FolioEntry[]>(hydrateEntries);
   const [skills, setSkills] = useState<string[]>(hydrateSkills);
+  const [neededSkillsPool, setNeededSkillsPool] = useState<string[]>(() => hydrateNeededSkillsPool(entries));
+  const [learnedSkillsPool, setLearnedSkillsPool] = useState<string[]>(() =>
+    hydrateLearnedSkillsPool(skills, entries),
+  );
   const [siteTheme, setSiteThemeState] = useState<SiteTheme>(hydrateTheme);
   const [heroImage, setHeroImageState] = useState<string>(hydrateHeroImage);
   const [heroFraming, setHeroFraming] = useState<HeroFraming>(hydrateHeroFraming);
@@ -450,6 +514,22 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       setStorageQuotaExceeded(true);
     }
   }, [skills]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(NEEDED_SKILLS_POOL_KEY, JSON.stringify(neededSkillsPool));
+    } catch {
+      // Ignore storage error
+    }
+  }, [neededSkillsPool]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LEARNED_SKILLS_POOL_KEY, JSON.stringify(learnedSkillsPool));
+    } catch {
+      // Ignore storage error
+    }
+  }, [learnedSkillsPool]);
 
   useEffect(() => {
     try {
@@ -641,6 +721,30 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     setIsOwnerUnlocked(false);
   }, []);
 
+  const addNeededSkills = useCallback((skillsToAdd: string[]) => {
+    const cleanBatch = normalizeSkillTags(skillsToAdd);
+    if (cleanBatch.length === 0) return;
+    setNeededSkillsPool((prev) => normalizeSkillTags([...prev, ...cleanBatch]));
+  }, []);
+
+  const removeNeededSkill = useCallback((skill: string) => {
+    const key = skill.trim().toLowerCase();
+    if (!key) return;
+    setNeededSkillsPool((prev) => prev.filter((item) => item.trim().toLowerCase() !== key));
+  }, []);
+
+  const addLearnedSkills = useCallback((skillsToAdd: string[]) => {
+    const cleanBatch = normalizeSkillTags(skillsToAdd);
+    if (cleanBatch.length === 0) return;
+    setLearnedSkillsPool((prev) => normalizeSkillTags([...prev, ...cleanBatch]));
+  }, []);
+
+  const removeLearnedSkill = useCallback((skill: string) => {
+    const key = skill.trim().toLowerCase();
+    if (!key) return;
+    setLearnedSkillsPool((prev) => prev.filter((item) => item.trim().toLowerCase() !== key));
+  }, []);
+
   const addEntry = useCallback(
     (payload: NewEntryPayload, sourceLabel = 'Owner Media Studio'): FolioEntry => {
       const cleanPeriod = payload.period.trim() || 'Dec 2026';
@@ -670,9 +774,13 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         comments: [],
       };
       setEntries((prev) => [newEntry, ...prev]);
+      const branchNeeded = (newEntry.branches || []).flatMap((b) => b.skillsNeeded || []);
+      const branchLearned = (newEntry.branches || []).flatMap((b) => b.skillsLearned || []);
+      addNeededSkills([...(newEntry.skillsNeeded || []), ...branchNeeded]);
+      addLearnedSkills([...(newEntry.skillsLearned || []), ...branchLearned]);
       return newEntry;
     },
-    [getSectionLabel],
+    [getSectionLabel, addNeededSkills, addLearnedSkills],
   );
 
   const updateEntryMedia = useCallback(
@@ -747,35 +855,40 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const addEntryBranch = useCallback((entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => {
-    const cleanTitle = branch.branchTitle.trim() || 'Project Update';
-    const created: FolioMediaBranch = {
-      id: `branch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      branchTitle: cleanTitle,
-      dateLabel: branch.dateLabel.trim() || 'Update',
-      state: normalizeEntryState(branch.state, 'Completed'),
-      notes: branch.notes.trim(),
-      certificateImage: branch.certificateImage?.trim() || '',
-      galleryImages: normalizeGalleryImages(branch.galleryImages),
-      youtubeUrl: branch.youtubeUrl?.trim() || '',
-      resources: normalizeResources(branch.resources),
-      rating: typeof branch.rating === 'number' ? normalizeRating(branch.rating, 4.5) : undefined,
-      rateNote: branch.rateNote?.trim() || '',
-      skillsNeeded: normalizeSkillTags(branch.skillsNeeded),
-      skillsLearned: normalizeSkillTags(branch.skillsLearned),
-      problem: branch.problem?.trim() || '',
-      solution: branch.solution?.trim() || '',
-    };
-    setEntries((prev) =>
-      prev.map((item) => {
-        if (item.id !== entryId) return item;
-        return {
-          ...item,
-          branches: [...(item.branches || []), created],
-        };
-      }),
-    );
-  }, []);
+  const addEntryBranch = useCallback(
+    (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => {
+      const cleanTitle = branch.branchTitle.trim() || 'Project Update';
+      const created: FolioMediaBranch = {
+        id: `branch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        branchTitle: cleanTitle,
+        dateLabel: branch.dateLabel.trim() || 'Update',
+        state: normalizeEntryState(branch.state, 'Completed'),
+        notes: branch.notes.trim(),
+        certificateImage: branch.certificateImage?.trim() || '',
+        galleryImages: normalizeGalleryImages(branch.galleryImages),
+        youtubeUrl: branch.youtubeUrl?.trim() || '',
+        resources: normalizeResources(branch.resources),
+        rating: typeof branch.rating === 'number' ? normalizeRating(branch.rating, 4.5) : undefined,
+        rateNote: branch.rateNote?.trim() || '',
+        skillsNeeded: normalizeSkillTags(branch.skillsNeeded),
+        skillsLearned: normalizeSkillTags(branch.skillsLearned),
+        problem: branch.problem?.trim() || '',
+        solution: branch.solution?.trim() || '',
+      };
+      setEntries((prev) =>
+        prev.map((item) => {
+          if (item.id !== entryId) return item;
+          return {
+            ...item,
+            branches: [...(item.branches || []), created],
+          };
+        }),
+      );
+      addNeededSkills(created.skillsNeeded || []);
+      addLearnedSkills(created.skillsLearned || []);
+    },
+    [addNeededSkills, addLearnedSkills],
+  );
 
   const updateEntryBranch = useCallback(
     (entryId: string, branchId: string, updates: Partial<Omit<FolioMediaBranch, 'id'>>) => {
@@ -939,6 +1052,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       exportedAt: new Date().toISOString(),
       entries,
       skills,
+      neededSkillsPool,
+      learnedSkillsPool,
       siteTheme,
       heroImage,
       heroFraming,
@@ -946,7 +1061,18 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       sectionColors,
       profile,
     };
-  }, [entries, skills, siteTheme, heroImage, heroFraming, customSections, sectionColors, profile]);
+  }, [
+    entries,
+    skills,
+    neededSkillsPool,
+    learnedSkillsPool,
+    siteTheme,
+    heroImage,
+    heroFraming,
+    customSections,
+    sectionColors,
+    profile,
+  ]);
 
   const importPortfolioBackup = useCallback(
     (rawData: unknown): { ok: boolean; message: string; entriesCount?: number } => {
@@ -996,8 +1122,21 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
 
       setEntries(restoredEntries);
 
+      const restoredSkills = Array.isArray(data.skills) ? normalizeSkillTags(data.skills) : skills;
       if (Array.isArray(data.skills)) {
-        setSkills(normalizeSkillTags(data.skills));
+        setSkills(restoredSkills);
+      }
+
+      if (Array.isArray(data.neededSkillsPool)) {
+        setNeededSkillsPool(normalizeSkillTags(data.neededSkillsPool));
+      } else {
+        setNeededSkillsPool(collectEntryNeededSkills(restoredEntries));
+      }
+
+      if (Array.isArray(data.learnedSkillsPool)) {
+        setLearnedSkillsPool(normalizeSkillTags(data.learnedSkillsPool));
+      } else {
+        setLearnedSkillsPool(collectEntryLearnedSkills(restoredSkills, restoredEntries));
       }
 
       if (data.siteTheme === 'day' || data.siteTheme === 'night') {
@@ -1064,7 +1203,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         entriesCount: restoredEntries.length,
       };
     },
-    [],
+    [skills],
   );
 
   return (
@@ -1072,6 +1211,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       value={{
         entries,
         skills,
+        neededSkillsPool,
+        learnedSkillsPool,
         siteTheme,
         heroImage,
         heroFraming,
@@ -1108,6 +1249,10 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         addSkill,
         updateSkill,
         removeSkill,
+        addNeededSkills,
+        removeNeededSkill,
+        addLearnedSkills,
+        removeLearnedSkill,
         storageQuotaExceeded,
         exportPortfolioBackup,
         importPortfolioBackup,

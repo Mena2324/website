@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useFolio } from '../context/FolioContext';
 import { ENTRY_STATE_OPTIONS } from '../data/initialEntries';
 import type { EntryState, FolioMediaBranch, FolioResourceLink } from '../types/folio';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
@@ -106,7 +107,6 @@ interface BranchFieldsEditorProps {
   idPrefix: string;
   draft: BranchDraft;
   onChange: (next: BranchDraft) => void;
-  skillSuggestions: string[];
   compact?: boolean;
 }
 
@@ -114,9 +114,16 @@ export function BranchFieldsEditor({
   idPrefix,
   draft,
   onChange,
-  skillSuggestions,
   compact = false,
 }: BranchFieldsEditorProps) {
+  const {
+    neededSkillsPool,
+    learnedSkillsPool,
+    addNeededSkills,
+    removeNeededSkill,
+    addLearnedSkills,
+    removeLearnedSkill,
+  } = useFolio();
   const [showProblemSolution, setShowProblemSolution] = useState(
     Boolean(draft.problem.trim() || draft.solution.trim()),
   );
@@ -279,7 +286,9 @@ export function BranchFieldsEditor({
             label="Skills Needed"
             value={draft.skillsNeeded}
             onChange={(next) => patch({ skillsNeeded: next })}
-            suggestions={skillSuggestions}
+            suggestions={neededSkillsPool}
+            onSaveSuggestion={addNeededSkills}
+            onDeleteSuggestion={removeNeededSkill}
             placeholder="Add skill & press Enter"
             tone="needed"
           />
@@ -288,7 +297,9 @@ export function BranchFieldsEditor({
             label="Skills Learnt"
             value={draft.skillsLearned}
             onChange={(next) => patch({ skillsLearned: next })}
-            suggestions={skillSuggestions}
+            suggestions={learnedSkillsPool}
+            onSaveSuggestion={addLearnedSkills}
+            onDeleteSuggestion={removeLearnedSkill}
             placeholder="Add skill & press Enter"
             tone="learned"
           />

@@ -134,6 +134,8 @@ export interface PortfolioBackup {
   exportedAt: string;
   entries: FolioEntry[];
   skills: string[];
+  neededSkillsPool?: string[];
+  learnedSkillsPool?: string[];
   siteTheme: SiteTheme;
   heroImage: string;
   heroFraming: HeroFraming;

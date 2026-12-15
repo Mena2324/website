@@ -6,6 +6,8 @@ interface SkillTagBoxInputProps {
   value: string[];
   onChange: (next: string[]) => void;
   suggestions?: string[];
+  onSaveSuggestion?: (addedSkills: string[]) => void;
+  onDeleteSuggestion?: (skill: string) => void;
   placeholder?: string;
   tone?: 'needed' | 'learned';
 }
@@ -31,6 +33,8 @@ export function SkillTagBoxInput({
   value,
   onChange,
   suggestions = [],
+  onSaveSuggestion,
+  onDeleteSuggestion,
   placeholder = 'Type a skill and press Enter or comma...',
   tone = 'needed',
 }: SkillTagBoxInputProps) {
@@ -43,6 +47,7 @@ export function SkillTagBoxInput({
       .filter(Boolean);
     if (parts.length > 0) {
       onChange(mergeSkills(value, parts));
+      onSaveSuggestion?.(parts);
     }
     setDraft('');
   };
@@ -55,6 +60,7 @@ export function SkillTagBoxInput({
       const completed = segments.map((s) => s.trim()).filter(Boolean);
       if (completed.length > 0) {
         onChange(mergeSkills(value, completed));
+        onSaveSuggestion?.(completed);
       }
       setDraft(trailing);
       return;
@@ -153,27 +159,61 @@ export function SkillTagBoxInput({
         </button>
       </div>
 
-      {suggestions.length > 0 && (
+      {suggestions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
+          <span className="font-label text-[11px] text-on-surface-variant">
+            Saved {label}:
+          </span>
           {suggestions.map((s) => {
             const active = value.some((item) => item.toLowerCase() === s.toLowerCase());
             return (
-              <button
+              <span
                 key={`${id}-sug-${s}`}
-                type="button"
-                onClick={() => toggleSuggestion(s)}
-                className={`px-2 py-0.5 rounded border font-label text-[11px] transition-colors ${
+                className={`inline-flex items-center rounded border font-label text-[11px] overflow-hidden transition-colors ${
                   active
                     ? 'bg-secondary text-on-secondary border-secondary'
-                    : 'bg-surface-card border-outline-variant hover:border-secondary text-on-surface'
+                    : 'bg-surface-card border-outline-variant text-on-surface'
                 }`}
               >
-                {active ? `✓ ${s}` : `+ ${s}`}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSuggestion(s)}
+                  className={`px-2 py-0.5 transition-colors ${
+                    active ? 'hover:bg-secondary/90' : 'hover:bg-tertiary-container'
+                  }`}
+                >
+                  {active ? `✓ ${s}` : `+ ${s}`}
+                </button>
+                {onDeleteSuggestion && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteSuggestion(s);
+                      if (active) {
+                        onChange(value.filter((item) => item.toLowerCase() !== s.toLowerCase()));
+                      }
+                    }}
+                    aria-label={`Delete ${s} from saved ${label}`}
+                    title={`Delete "${s}"`}
+                    className={`inline-flex items-center justify-center px-1.5 py-0.5 border-l transition-colors ${
+                      active
+                        ? 'border-on-secondary/25 hover:bg-error hover:text-on-error'
+                        : 'border-outline-variant text-on-surface-variant hover:bg-error/15 hover:text-error'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                )}
+              </span>
             );
           })}
         </div>
+      ) : (
+        <span className="font-label text-[11px] text-on-surface-variant">
+          Skills you type above are saved here for {label}.
+        </span>
       )}
     </div>
   );

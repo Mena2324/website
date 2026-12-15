@@ -84,6 +84,8 @@ export function AdminDashboardView() {
   const {
     entries,
     skills,
+    neededSkillsPool,
+    learnedSkillsPool,
     siteTheme,
     heroImage,
     heroFraming,
@@ -117,6 +119,10 @@ export function AdminDashboardView() {
     addSkill,
     updateSkill,
     removeSkill,
+    addNeededSkills,
+    removeNeededSkill,
+    addLearnedSkills,
+    removeLearnedSkill,
     storageQuotaExceeded,
     exportPortfolioBackup,
     importPortfolioBackup,
@@ -241,26 +247,6 @@ export function AdminDashboardView() {
     () => entries.find((e) => e.id === editingEntryId) || null,
     [entries, editingEntryId],
   );
-
-  const allReusableSkills = useMemo(() => {
-    const seen = new Set<string>();
-    const combined: string[] = [];
-    const pushUnique = (raw: string) => {
-      const clean = raw.trim();
-      if (!clean) return;
-      const key = clean.toLowerCase();
-      if (!seen.has(key)) {
-        seen.add(key);
-        combined.push(clean);
-      }
-    };
-    skills.forEach(pushUnique);
-    entries.forEach((entry) => {
-      (entry.skillsNeeded || []).forEach(pushUnique);
-      (entry.skillsLearned || []).forEach(pushUnique);
-    });
-    return combined;
-  }, [skills, entries]);
 
   const allMessages = useMemo(() => {
     const list: { entry: FolioEntry; comment: FolioComment; idx: number; key: string }[] = [];
@@ -1066,7 +1052,9 @@ export function AdminDashboardView() {
                         label="Skills Needed"
                         value={newSkillsNeeded}
                         onChange={setNewSkillsNeeded}
-                        suggestions={allReusableSkills}
+                        suggestions={neededSkillsPool}
+                        onSaveSuggestion={addNeededSkills}
+                        onDeleteSuggestion={removeNeededSkill}
                         placeholder="Type a skill & press Enter or + Add"
                         tone="needed"
                       />
@@ -1076,7 +1064,9 @@ export function AdminDashboardView() {
                         label="Skills Learnt"
                         value={newSkillsLearned}
                         onChange={setNewSkillsLearned}
-                        suggestions={allReusableSkills}
+                        suggestions={learnedSkillsPool}
+                        onSaveSuggestion={addLearnedSkills}
+                        onDeleteSuggestion={removeLearnedSkill}
                         placeholder="Type a skill & press Enter or + Add"
                         tone="learned"
                       />
@@ -1246,7 +1236,6 @@ export function AdminDashboardView() {
                                     prev.map((curr, itemIdx) => (itemIdx === idx ? nextDraft : curr)),
                                   )
                                 }
-                                skillSuggestions={allReusableSkills}
                                 compact
                               />
                             </div>
@@ -1590,7 +1579,9 @@ export function AdminDashboardView() {
                             label="Skills Needed"
                             value={editSkillsNeeded}
                             onChange={setEditSkillsNeeded}
-                            suggestions={allReusableSkills}
+                            suggestions={neededSkillsPool}
+                            onSaveSuggestion={addNeededSkills}
+                            onDeleteSuggestion={removeNeededSkill}
                             placeholder="Type a skill & press Enter or + Add"
                             tone="needed"
                           />
@@ -1600,7 +1591,9 @@ export function AdminDashboardView() {
                             label="Skills Learnt"
                             value={editSkillsLearned}
                             onChange={setEditSkillsLearned}
-                            suggestions={allReusableSkills}
+                            suggestions={learnedSkillsPool}
+                            onSaveSuggestion={addLearnedSkills}
+                            onDeleteSuggestion={removeLearnedSkill}
                             placeholder="Type a skill & press Enter or + Add"
                             tone="learned"
                           />
@@ -1866,7 +1859,6 @@ export function AdminDashboardView() {
                           idPrefix="edit-branch"
                           draft={branchDraft}
                           onChange={setBranchDraft}
-                          skillSuggestions={allReusableSkills}
                           compact
                         />
 

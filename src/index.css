@@ -284,6 +284,32 @@ html[data-site-theme='night'] body {
   }
 }
 
+@keyframes branchTurnNext {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(22deg) translateX(32px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) translateX(0px) scale(1);
+  }
+}
+
+@keyframes branchTurnPrev {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-22deg) translateX(-32px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) translateX(0px) scale(1);
+  }
+}
+
+.main-flip-perspective {
+  perspective: 1250px;
+}
+
 .branch-card-perspective {
   perspective: 900px;
 }
@@ -292,6 +318,14 @@ html[data-site-theme='night'] body {
   transform-style: preserve-3d;
   animation: branchFloat3D 5.2s ease-in-out infinite;
   will-change: transform;
+}
+
+.branch-turn-next {
+  animation: branchTurnNext 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.branch-turn-prev {
+  animation: branchTurnPrev 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .branch-card-float:hover,
@@ -305,8 +339,9 @@ html[data-site-theme='night'] body {
   .hero-cloud-drift,
   .hero-cloud-drift-reverse,
   .hero-night-aura,
-  .branch-card-float {
+  .branch-card-float,
+  .branch-turn-next,
+  .branch-turn-prev {
     animation: none !important;
   }
 }
-
