@@ -109,7 +109,8 @@ export function AdminDashboardView() {
     importPortfolioBackup,
   } = useFolio();
 
-  const isLocked = !isOwnerUnlocked;
+  const [adminSessionVerified, setAdminSessionVerified] = useState(false);
+  const isLocked = !isOwnerUnlocked || !adminSessionVerified;
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
@@ -252,6 +253,7 @@ export function AdminDashboardView() {
   }, [allMessages, messagesFilter]);
 
   const handleLock = () => {
+    setAdminSessionVerified(false);
     lockOwner();
   };
 
@@ -259,6 +261,7 @@ export function AdminDashboardView() {
     e.preventDefault();
     if (pinInput.trim() === OWNER_PIN) {
       unlockOwner(pinInput);
+      setAdminSessionVerified(true);
       setPinError(false);
       setPinInput('');
     } else {

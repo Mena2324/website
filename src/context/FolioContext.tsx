@@ -176,10 +176,11 @@ function hydrateSkills(): string[] {
 
 function hydrateOwnerUnlocked(): boolean {
   try {
-    return localStorage.getItem(OWNER_UNLOCK_KEY) === 'true';
+    localStorage.removeItem(OWNER_UNLOCK_KEY);
   } catch {
-    return false;
+    // Ignore storage error
   }
+  return false;
 }
 
 function hydrateTheme(): SiteTheme {
@@ -403,7 +404,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(OWNER_UNLOCK_KEY, String(isOwnerUnlocked));
+      localStorage.removeItem(OWNER_UNLOCK_KEY);
     } catch {
       // Ignore storage errors
     }
