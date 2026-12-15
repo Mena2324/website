@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   DEFAULT_POSTER_FALLBACK,
   DEFAULT_SKILLS,
+  ENTRY_STATE_OPTIONS,
   HERO_BANNER_IMAGE,
   INITIAL_ENTRIES,
   SECTION_LABELS,
@@ -10,6 +11,7 @@ import type {
   AppView,
   BuiltinSectionId,
   CustomSection,
+  EntryState,
   FolioEntry,
   FolioMediaBranch,
   FolioResourceLink,
@@ -91,6 +93,7 @@ interface FolioContextValue {
   updateEntryMedia: (
     id: string,
     updates: {
+      state?: EntryState;
       poster: string;
       certificateImage?: string;
       galleryImages?: string[];
@@ -106,6 +109,7 @@ interface FolioContextValue {
       rateNote?: string;
     },
   ) => void;
+  updateEntryState: (id: string, state: EntryState) => void;
   addEntryBranch: (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => void;
   updateEntryBranch: (
     entryId: string,
@@ -188,6 +192,15 @@ function normalizeResources(list: unknown): FolioResourceLink[] {
   return result;
 }
 
+const VALID_ENTRY_STATES = new Set<EntryState>(ENTRY_STATE_OPTIONS);
+
+function normalizeEntryState(value: unknown, fallback: EntryState = 'Completed'): EntryState {
+  if (typeof value === 'string' && VALID_ENTRY_STATES.has(value as EntryState)) {
+    return value as EntryState;
+  }
+  return fallback;
+}
+
 function hydrateEntries(): FolioEntry[] {
   try {
     const saved = localStorage.getItem(ENTRIES_STORAGE_KEY);
@@ -196,6 +209,7 @@ function hydrateEntries(): FolioEntry[] {
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed.map((item) => ({
           ...item,
+          state: normalizeEntryState(item.state, 'Completed'),
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
           galleryImages: normalizeGalleryImages(item.galleryImages),
           branches: Array.isArray(item.branches) ? item.branches : [],
@@ -636,6 +650,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     (
       id: string,
       updates: {
+        state?: EntryState;
         poster: string;
         certificateImage?: string;
         galleryImages?: string[];
@@ -656,6 +671,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
           if (item.id !== id) return item;
           return {
             ...item,
+            state: updates.state !== undefined ? normalizeEntryState(updates.state, item.state) : item.state,
             poster: updates.poster.trim() || DEFAULT_POSTER_FALLBACK,
             certificateImage:
               updates.certificateImage !== undefined
@@ -691,6 +707,12 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
+
+  const updateEntryState = useCallback((id: string, state: EntryState) => {
+    setEntries((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, state: normalizeEntryState(state, item.state) } : item)),
+    );
+  }, []);
 
   const addEntryBranch = useCallback((entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => {
     const cleanTitle = branch.branchTitle.trim() || 'Project Update';
@@ -879,10 +901,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
           title: typeof item.title === 'string' && item.title.trim() ? item.title : 'Untitled Entry',
           period: typeof item.period === 'string' ? item.period : 'Dec 2026',
           year: typeof item.year === 'string' ? item.year : '2026',
-          state:
-            item.state === 'In Progress' || item.state === 'Awarded' || item.state === 'Logged'
-              ? item.state
-              : 'Completed',
+          state: normalizeEntryState(item.state, 'Completed'),
           rating: typeof item.rating === 'number' ? item.rating : 4.5,
           rateNote: typeof item.rateNote === 'string' ? item.rateNote : '',
           poster: typeof item.poster === 'string' && item.poster.trim() ? item.poster : DEFAULT_POSTER_FALLBACK,
@@ -1007,6 +1026,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         lockOwner,
         addEntry,
         updateEntryMedia,
+        updateEntryState,
         addEntryBranch,
         updateEntryBranch,
         removeEntryBranch,

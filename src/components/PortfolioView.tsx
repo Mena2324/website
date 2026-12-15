@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_BUILTIN_SECTION_COLORS, DEFAULT_HERO_FRAMING, useFolio } from '../context/FolioContext';
 import {
+  ENTRY_STATE_OPTIONS,
   getStateBadgeClass,
   HERO_BANNER_IMAGE,
   parseYouTubeId,
@@ -1267,11 +1268,12 @@ export function PortfolioView() {
                     onChange={(e) => setStateFilter(e.target.value)}
                     className="rounded border border-outline-variant bg-surface text-on-surface font-label text-label-lg py-1.5 pl-3 pr-8 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
                   >
-                    <option value="all">All States</option>
-                    <option value="Completed">Completed</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Awarded">Awarded</option>
-                    <option value="Logged">Logged</option>
+                    <option value="all">All Stages</option>
+                    {ENTRY_STATE_OPTIONS.map((stage) => (
+                      <option key={stage} value={stage}>
+                        {stage}
+                      </option>
+                    ))}
                   </select>
 
                   <select

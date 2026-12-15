@@ -4,7 +4,14 @@ export type SectionId = BuiltinSectionId | (string & {});
 
 export type FilterSection = 'all' | 'uni' | 'personal' | 'competitions' | 'experience' | (string & {});
 
-export type EntryState = 'Completed' | 'In Progress' | 'Awarded' | 'Logged';
+export type EntryState =
+  | 'Starting'
+  | 'In Progress'
+  | 'Almost Finishing'
+  | 'Completed'
+  | "Didn't Continue"
+  | 'Awarded'
+  | 'Logged';
 
 export type BandTheme = 'cream' | 'navy' | 'lavender' | 'cobalt';
 

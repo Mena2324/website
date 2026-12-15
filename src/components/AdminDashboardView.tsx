@@ -1,7 +1,21 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { DEFAULT_BUILTIN_SECTION_COLORS, OWNER_PIN, useFolio } from '../context/FolioContext';
-import { DEFAULT_POSTER_FALLBACK, HERO_BANNER_IMAGE, PIXEL_ART_COMPANIONS, parseYouTubeId } from '../data/initialEntries';
-import type { BuiltinSectionId, FolioComment, FolioEntry, FolioResourceLink, SectionId } from '../types/folio';
+import {
+  DEFAULT_POSTER_FALLBACK,
+  ENTRY_STATE_OPTIONS,
+  getStateBadgeClass,
+  HERO_BANNER_IMAGE,
+  PIXEL_ART_COMPANIONS,
+  parseYouTubeId,
+} from '../data/initialEntries';
+import type {
+  BuiltinSectionId,
+  EntryState,
+  FolioComment,
+  FolioEntry,
+  FolioResourceLink,
+  SectionId,
+} from '../types/folio';
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
 import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
@@ -85,6 +99,7 @@ export function AdminDashboardView() {
     resetSectionColors,
     addEntry,
     updateEntryMedia,
+    updateEntryState,
     addEntryBranch,
     removeEntryBranch,
     markCommentRead,
@@ -111,6 +126,7 @@ export function AdminDashboardView() {
   const [newTitle, setNewTitle] = useState('');
   const [newSection, setNewSection] = useState<SectionId>('uni');
   const [newPeriod, setNewPeriod] = useState('');
+  const [newState, setNewState] = useState<EntryState>('Completed');
   const [newPosterUrl, setNewPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
   const [newCertificateUrl, setNewCertificateUrl] = useState('');
   const [newGalleryImages, setNewGalleryImages] = useState<string[]>([]);
@@ -139,6 +155,7 @@ export function AdminDashboardView() {
   const [inventorySectionFilter, setInventorySectionFilter] = useState<string>('all');
   const [inventoryVideoFilter, setInventoryVideoFilter] = useState<string>('all');
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [editState, setEditState] = useState<EntryState>('Completed');
   const [editPosterUrl, setEditPosterUrl] = useState('');
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
   const [editGalleryImages, setEditGalleryImages] = useState<string[]>([]);
@@ -335,6 +352,7 @@ export function AdminDashboardView() {
         title: newTitle,
         section: newSection,
         period: newPeriod,
+        state: newState,
         poster: newPosterUrl,
         certificateImage: newCertificateUrl,
         galleryImages: newGalleryImages,
@@ -357,6 +375,7 @@ export function AdminDashboardView() {
     }
     setNewTitle('');
     setNewPeriod('');
+    setNewState('Completed');
     setNewPosterUrl(DEFAULT_POSTER_FALLBACK);
     setNewCertificateUrl('');
     setNewGalleryImages([]);
@@ -382,6 +401,7 @@ export function AdminDashboardView() {
 
   const openUpdateEditor = (item: FolioEntry) => {
     setEditingEntryId(item.id);
+    setEditState(item.state || 'Completed');
     setEditPosterUrl(item.poster || DEFAULT_POSTER_FALLBACK);
     setEditCertificateUrl(item.certificateImage || '');
     setEditGalleryImages(item.galleryImages || []);
@@ -410,6 +430,7 @@ export function AdminDashboardView() {
     e.preventDefault();
     if (!editingEntryId) return;
     updateEntryMedia(editingEntryId, {
+      state: editState,
       poster: editPosterUrl,
       certificateImage: editCertificateUrl,
       galleryImages: editGalleryImages,
@@ -911,6 +932,23 @@ export function AdminDashboardView() {
                           className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
                         />
                       </div>
+                      <div className="sm:col-span-2">
+                        <label htmlFor="new-stage" className="font-label text-label-lg text-on-surface block mb-1">
+                          Stage / Status
+                        </label>
+                        <select
+                          id="new-stage"
+                          value={newState}
+                          onChange={(e) => setNewState(e.target.value as EntryState)}
+                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                        >
+                          {ENTRY_STATE_OPTIONS.map((stage) => (
+                            <option key={stage} value={stage}>
+                              {stage}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
 
                     <div>
@@ -1382,6 +1420,23 @@ export function AdminDashboardView() {
 
                     <form onSubmit={handleUpdateSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                       <div className="lg:col-span-6 flex flex-col gap-3">
+                        <div>
+                          <label htmlFor="edit-stage-select" className="font-label text-label-lg text-on-surface block mb-1">
+                            Stage / Status
+                          </label>
+                          <select
+                            id="edit-stage-select"
+                            value={editState}
+                            onChange={(e) => setEditState(e.target.value as EntryState)}
+                            className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                          >
+                            {ENTRY_STATE_OPTIONS.map((stage) => (
+                              <option key={stage} value={stage}>
+                                {stage}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <label htmlFor="poster-url-input" className="font-label text-label-lg text-on-surface">
@@ -1878,6 +1933,24 @@ export function AdminDashboardView() {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+                          <select
+                            aria-label={`Change stage for ${item.title}`}
+                            value={item.state}
+                            onChange={(e) => {
+                              const nextStage = e.target.value as EntryState;
+                              updateEntryState(item.id, nextStage);
+                              if (editingEntryId === item.id) {
+                                setEditState(nextStage);
+                              }
+                            }}
+                            className={`rounded-full px-2.5 py-1 font-label text-label-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-secondary ${getStateBadgeClass(item.state)}`}
+                          >
+                            {ENTRY_STATE_OPTIONS.map((stage) => (
+                              <option key={stage} value={stage} className="bg-surface-card text-on-surface">
+                                {stage}
+                              </option>
+                            ))}
+                          </select>
                           {Boolean(item.certificateImage) && (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm bg-secondary-container text-on-secondary-container">
                               <span className="material-symbols-outlined text-[14px]" aria-hidden="true">

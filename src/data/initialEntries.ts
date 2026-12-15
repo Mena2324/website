@@ -59,9 +59,22 @@ export function parseYouTubeId(url: string | undefined): string {
   return match ? match[1] : '';
 }
 
+export const ENTRY_STATE_OPTIONS: EntryState[] = [
+  'Starting',
+  'In Progress',
+  'Almost Finishing',
+  'Completed',
+  "Didn't Continue",
+  'Awarded',
+  'Logged',
+];
+
 export function getStateBadgeClass(state: EntryState): string {
   if (state === 'Awarded') return 'bg-tertiary text-on-tertiary';
+  if (state === 'Starting') return 'bg-surface-container text-on-surface border border-outline-variant';
   if (state === 'In Progress') return 'bg-secondary-container text-on-secondary-container';
+  if (state === 'Almost Finishing') return 'bg-secondary text-on-secondary';
+  if (state === "Didn't Continue") return 'bg-surface-container-high text-error border border-error/40';
   if (state === 'Logged') return 'bg-tertiary-container text-on-tertiary-container';
   return 'bg-primary-container text-on-primary-container';
 }
