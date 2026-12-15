@@ -9,6 +9,7 @@ export type EntryState =
   | 'In Progress'
   | 'Almost Finishing'
   | 'Completed'
+  | 'On Hold'
   | "Didn't Continue"
   | 'Awarded'
   | 'Logged';

@@ -66,6 +66,7 @@ html[data-site-theme='night'] {
   --color-on-secondary-container: #dbeafe;
   --color-primary-container: #1d255e;
   --color-on-primary-container: #e0e7ff;
+  --color-warning: #fbbf24;
 }
 
 html[data-site-theme='night'],

@@ -64,6 +64,7 @@ export const ENTRY_STATE_OPTIONS: EntryState[] = [
   'In Progress',
   'Almost Finishing',
   'Completed',
+  'On Hold',
   "Didn't Continue",
   'Awarded',
   'Logged',
@@ -74,6 +75,7 @@ export function getStateBadgeClass(state: EntryState): string {
   if (state === 'Starting') return 'bg-surface-container text-on-surface border border-outline-variant';
   if (state === 'In Progress') return 'bg-secondary-container text-on-secondary-container';
   if (state === 'Almost Finishing') return 'bg-secondary text-on-secondary';
+  if (state === 'On Hold') return 'bg-warning/15 text-warning border border-warning/40';
   if (state === "Didn't Continue") return 'bg-surface-container-high text-error border border-error/40';
   if (state === 'Logged') return 'bg-tertiary-container text-on-tertiary-container';
   return 'bg-primary-container text-on-primary-container';
