@@ -40,6 +40,10 @@ export function OwnerStudioModal({
   const [posterUrl, setPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
   const [certificateUrl, setCertificateUrl] = useState('');
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [newDescribe, setNewDescribe] = useState('');
+  const [showProblemSolution, setShowProblemSolution] = useState(false);
+  const [newProblem, setNewProblem] = useState('');
+  const [newSolution, setNewSolution] = useState('');
   const [branchTitle, setBranchTitle] = useState('');
   const [branchDate, setBranchDate] = useState('');
   const [branchNotes, setBranchNotes] = useState('');
@@ -52,6 +56,7 @@ export function OwnerStudioModal({
     const nextTarget = preselectId || '__new__';
     setTargetCard(nextTarget);
     setEditMode('main');
+    setShowProblemSolution(false);
     setBranchTitle('');
     setBranchDate('');
     setBranchNotes('');
@@ -63,6 +68,9 @@ export function OwnerStudioModal({
         setPosterUrl(found.poster);
         setCertificateUrl(found.certificateImage || '');
         setYoutubeUrl(found.youtubeUrl || '');
+        setNewDescribe(found.describe || '');
+        setNewProblem(found.problem || '');
+        setNewSolution(found.solution || '');
       }
     } else {
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
@@ -70,6 +78,9 @@ export function OwnerStudioModal({
       setYoutubeUrl('');
       setNewTitle('');
       setNewPeriod('');
+      setNewDescribe('');
+      setNewProblem('');
+      setNewSolution('');
     }
   }, [isOpen, preselectId, entries]);
 
@@ -86,16 +97,23 @@ export function OwnerStudioModal({
 
   const handleTargetChange = (nextVal: string) => {
     setTargetCard(nextVal);
+    setShowProblemSolution(false);
     if (nextVal === '__new__') {
       setEditMode('main');
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
       setCertificateUrl('');
       setYoutubeUrl('');
+      setNewDescribe('');
+      setNewProblem('');
+      setNewSolution('');
     } else {
       const found = entries.find((e) => e.id === nextVal);
       setPosterUrl(found ? found.poster : DEFAULT_POSTER_FALLBACK);
       setCertificateUrl(found ? found.certificateImage || '' : '');
       setYoutubeUrl(found ? found.youtubeUrl || '' : '');
+      setNewDescribe(found ? found.describe || '' : '');
+      setNewProblem(found ? found.problem || '' : '');
+      setNewSolution(found ? found.solution || '' : '');
     }
   };
 
@@ -154,7 +172,9 @@ export function OwnerStudioModal({
           poster: posterUrl,
           certificateImage: certificateUrl,
           youtubeUrl,
-          describe: 'Poster and unlisted YouTube demonstration added by owner.',
+          describe: newDescribe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
+          problem: newProblem,
+          solution: newSolution,
         },
         'Owner Media Access',
       );
@@ -167,7 +187,14 @@ export function OwnerStudioModal({
         youtubeUrl: branchYtUrl,
       });
     } else {
-      updateEntryMedia(targetCard, { poster: posterUrl, certificateImage: certificateUrl, youtubeUrl });
+      updateEntryMedia(targetCard, {
+        poster: posterUrl,
+        certificateImage: certificateUrl,
+        youtubeUrl,
+        describe: newDescribe,
+        problem: newProblem,
+        solution: newSolution,
+      });
     }
     onClose();
   };
@@ -485,6 +512,93 @@ export function OwnerStudioModal({
                       <span className="font-label text-label-sm text-on-surface-variant mt-1 block">
                         Supports standard, youtu.be, and Shorts unlisted links.
                       </span>
+                    </div>
+
+                    <div>
+                      <label htmlFor="owner-describe-input" className="font-label text-label-lg text-on-surface block mb-1">
+                        Description / Experience Note <span className="font-normal text-on-surface-variant">(Optional)</span>
+                      </label>
+                      <textarea
+                        id="owner-describe-input"
+                        rows={3}
+                        value={newDescribe}
+                        onChange={(e) => setNewDescribe(e.target.value)}
+                        placeholder="Write your experience, lessons learned, or project overview..."
+                        className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2.5">
+                      <button
+                        type="button"
+                        aria-expanded={showProblemSolution}
+                        onClick={() => setShowProblemSolution((prev) => !prev)}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-outline-variant bg-surface-container-low hover:bg-tertiary-container text-on-surface font-label text-label-sm transition-colors"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                            {showProblemSolution ? 'expand_less' : 'add_circle'}
+                          </span>
+                          <span>
+                            {showProblemSolution
+                              ? 'Hide Problem & Solution'
+                              : newProblem.trim() || newSolution.trim()
+                                ? 'Edit Problem & Solution (Added)'
+                                : '+ Add Problem & Solution (Optional)'}
+                          </span>
+                        </span>
+                        <span className="font-label text-[11px] text-on-surface-variant">
+                          {showProblemSolution ? 'Collapse' : 'Optional'}
+                        </span>
+                      </button>
+
+                      {showProblemSolution && (
+                        <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-label text-label-sm text-secondary">
+                              Problem &amp; Solution (Shown Only If Written)
+                            </span>
+                            {(newProblem || newSolution) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewProblem('');
+                                  setNewSolution('');
+                                }}
+                                className="font-label text-label-sm text-error hover:underline"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                          <div>
+                            <label htmlFor="owner-problem-input" className="font-label text-label-sm text-on-surface block mb-1">
+                              Problem
+                            </label>
+                            <textarea
+                              id="owner-problem-input"
+                              rows={2}
+                              value={newProblem}
+                              onChange={(e) => setNewProblem(e.target.value)}
+                              placeholder="What challenge or constraint were you solving?"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="owner-solution-input" className="font-label text-label-sm text-on-surface block mb-1">
+                              Solution
+                            </label>
+                            <textarea
+                              id="owner-solution-input"
+                              rows={2}
+                              value={newSolution}
+                              onChange={(e) => setNewSolution(e.target.value)}
+                              placeholder="How did you solve or build it?"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </>
                 )}

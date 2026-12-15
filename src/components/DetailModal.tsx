@@ -143,30 +143,34 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
 
           {/* Two-Column Event Overview: LEFT = Text (Describe / Problem / Solution), RIGHT = Certificate / Poster / Unlisted Video */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Text Column: Describe, Problem, Solution */}
+            {/* Left Text Column: Describe, and optional Problem / Solution */}
             <div className="lg:col-span-7 flex flex-col gap-4">
               <div className="p-4 rounded-md bg-surface border border-outline-variant">
                 <h3 className="font-title text-title-md text-on-surface mb-1">Describe</h3>
                 <p className="font-body text-body-md text-on-surface-variant text-pretty">{entry.describe}</p>
               </div>
-              <div className="p-4 rounded-md bg-surface border border-outline-variant">
-                <h3 className="font-title text-title-md text-error mb-1 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    report_problem
-                  </span>
-                  <span>Problem</span>
-                </h3>
-                <p className="font-body text-body-md text-on-surface-variant text-pretty">{entry.problem}</p>
-              </div>
-              <div className="p-4 rounded-md bg-tertiary-container border border-outline-variant">
-                <h3 className="font-title text-title-md text-on-tertiary-container mb-1 flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    check_circle
-                  </span>
-                  <span>Solution</span>
-                </h3>
-                <p className="font-body text-body-md text-on-tertiary-container text-pretty">{entry.solution}</p>
-              </div>
+              {Boolean(entry.problem?.trim()) && (
+                <div className="p-4 rounded-md bg-surface border border-outline-variant">
+                  <h3 className="font-title text-title-md text-error mb-1 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      report_problem
+                    </span>
+                    <span>Problem</span>
+                  </h3>
+                  <p className="font-body text-body-md text-on-surface-variant text-pretty">{entry.problem}</p>
+                </div>
+              )}
+              {Boolean(entry.solution?.trim()) && (
+                <div className="p-4 rounded-md bg-tertiary-container border border-outline-variant">
+                  <h3 className="font-title text-title-md text-on-tertiary-container mb-1 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      check_circle
+                    </span>
+                    <span>Solution</span>
+                  </h3>
+                  <p className="font-body text-body-md text-on-tertiary-container text-pretty">{entry.solution}</p>
+                </div>
+              )}
             </div>
 
             {/* Right Media Column: Certificate (default if present), Poster, Unlisted Video */}

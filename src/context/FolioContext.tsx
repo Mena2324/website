@@ -87,7 +87,14 @@ interface FolioContextValue {
   addEntry: (payload: NewEntryPayload, sourceLabel?: string) => FolioEntry;
   updateEntryMedia: (
     id: string,
-    updates: { poster: string; certificateImage?: string; youtubeUrl: string; describe?: string },
+    updates: {
+      poster: string;
+      certificateImage?: string;
+      youtubeUrl: string;
+      describe?: string;
+      problem?: string;
+      solution?: string;
+    },
   ) => void;
   addEntryBranch: (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => void;
   updateEntryBranch: (
@@ -528,8 +535,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         branches: Array.isArray(payload.branches) ? payload.branches : [],
         youtubeUrl: payload.youtubeUrl.trim(),
         describe: payload.describe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
-        problem: 'Initial prototype setup documented in video.',
-        solution: 'Verified solution and uploaded poster.',
+        problem: payload.problem?.trim() || '',
+        solution: payload.solution?.trim() || '',
         comments: [],
       };
       setEntries((prev) => [newEntry, ...prev]);
@@ -541,7 +548,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
   const updateEntryMedia = useCallback(
     (
       id: string,
-      updates: { poster: string; certificateImage?: string; youtubeUrl: string; describe?: string },
+      updates: {
+        poster: string;
+        certificateImage?: string;
+        youtubeUrl: string;
+        describe?: string;
+        problem?: string;
+        solution?: string;
+      },
     ) => {
       setEntries((prev) =>
         prev.map((item) => {
@@ -555,6 +569,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
                 : item.certificateImage || '',
             youtubeUrl: updates.youtubeUrl.trim(),
             describe: updates.describe !== undefined && updates.describe.trim() ? updates.describe.trim() : item.describe,
+            problem: updates.problem !== undefined ? updates.problem.trim() : item.problem,
+            solution: updates.solution !== undefined ? updates.solution.trim() : item.solution,
           };
         }),
       );

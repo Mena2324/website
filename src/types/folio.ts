@@ -88,5 +88,7 @@ export interface NewEntryPayload {
   branches?: FolioMediaBranch[];
   youtubeUrl: string;
   describe: string;
+  problem?: string;
+  solution?: string;
   rateNote?: string;
 }

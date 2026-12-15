@@ -106,6 +106,9 @@ export function AdminDashboardView() {
   const [newCertificateUrl, setNewCertificateUrl] = useState('');
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
   const [newDescription, setNewDescription] = useState('');
+  const [showNewProblemSolution, setShowNewProblemSolution] = useState(false);
+  const [newProblem, setNewProblem] = useState('');
+  const [newSolution, setNewSolution] = useState('');
   const [newBranches, setNewBranches] = useState<
     { branchTitle: string; dateLabel: string; notes: string; certificateImage: string; youtubeUrl: string }[]
   >([]);
@@ -123,6 +126,9 @@ export function AdminDashboardView() {
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [showEditProblemSolution, setShowEditProblemSolution] = useState(false);
+  const [editProblem, setEditProblem] = useState('');
+  const [editSolution, setEditSolution] = useState('');
   const [updateToastVisible, setUpdateToastVisible] = useState(false);
 
   // Branch Update Editor state (inside Update Media)
@@ -283,6 +289,8 @@ export function AdminDashboardView() {
         branches: stagedBranches,
         youtubeUrl: newYoutubeUrl,
         describe: newDescription,
+        problem: newProblem,
+        solution: newSolution,
         rateNote: 'Added via Owner Media Dashboard.',
       },
       'Owner Media Dashboard',
@@ -293,6 +301,9 @@ export function AdminDashboardView() {
     setNewCertificateUrl('');
     setNewYoutubeUrl('');
     setNewDescription('');
+    setNewProblem('');
+    setNewSolution('');
+    setShowNewProblemSolution(false);
     setNewBranches([]);
     setDraftInitBranchTitle('');
     setDraftInitBranchDate('');
@@ -308,6 +319,9 @@ export function AdminDashboardView() {
     setEditCertificateUrl(item.certificateImage || '');
     setEditYoutubeUrl(item.youtubeUrl || '');
     setEditDescription(item.describe || '');
+    setEditProblem(item.problem || '');
+    setEditSolution(item.solution || '');
+    setShowEditProblemSolution(false);
     setBranchTitleInput('');
     setBranchDateInput('');
     setBranchNotesInput('');
@@ -326,6 +340,8 @@ export function AdminDashboardView() {
       certificateImage: editCertificateUrl,
       youtubeUrl: editYoutubeUrl,
       describe: editDescription,
+      problem: editProblem,
+      solution: editSolution,
     });
     setUpdateToastVisible(true);
     setTimeout(() => setUpdateToastVisible(false), 2600);
@@ -790,6 +806,79 @@ export function AdminDashboardView() {
                         className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
                       />
                     </div>
+
+                    <div className="flex flex-col gap-2.5">
+                      <button
+                        type="button"
+                        aria-expanded={showNewProblemSolution}
+                        onClick={() => setShowNewProblemSolution((prev) => !prev)}
+                        className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-tertiary-container text-on-surface font-label text-label-sm transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                            {showNewProblemSolution ? 'expand_less' : 'add_circle'}
+                          </span>
+                          <span>
+                            {showNewProblemSolution
+                              ? 'Hide Problem & Solution'
+                              : newProblem.trim() || newSolution.trim()
+                                ? 'Edit Problem & Solution (Added)'
+                                : '+ Add Problem & Solution (Optional)'}
+                          </span>
+                        </span>
+                        <span className="font-label text-[11px] text-on-surface-variant">
+                          {showNewProblemSolution ? 'Click to collapse' : 'Optional'}
+                        </span>
+                      </button>
+
+                      {showNewProblemSolution && (
+                        <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-label text-label-sm text-secondary">
+                              Engineering Problem &amp; Solution (Shown in Details Only if Written)
+                            </span>
+                            {(newProblem || newSolution) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewProblem('');
+                                  setNewSolution('');
+                                }}
+                                className="font-label text-label-sm text-error hover:underline"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                          <div>
+                            <label htmlFor="new-problem-input" className="font-label text-label-sm text-on-surface block mb-1">
+                              Problem
+                            </label>
+                            <textarea
+                              id="new-problem-input"
+                              rows={2}
+                              value={newProblem}
+                              onChange={(e) => setNewProblem(e.target.value)}
+                              placeholder="What challenge or constraint were you solving?"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="new-solution-input" className="font-label text-label-sm text-on-surface block mb-1">
+                              Solution
+                            </label>
+                            <textarea
+                              id="new-solution-input"
+                              rows={2}
+                              value={newSolution}
+                              onChange={(e) => setNewSolution(e.target.value)}
+                              placeholder="How did you solve or build it?"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="lg:col-span-6 flex flex-col gap-4">
@@ -1128,6 +1217,85 @@ export function AdminDashboardView() {
                             onChange={(e) => setEditDescription(e.target.value)}
                             className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
                           />
+                        </div>
+
+                        <div className="flex flex-col gap-2.5">
+                          <button
+                            type="button"
+                            aria-expanded={showEditProblemSolution}
+                            onClick={() => setShowEditProblemSolution((prev) => !prev)}
+                            className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-md border border-outline-variant bg-surface-container-low hover:bg-tertiary-container text-on-surface font-label text-label-sm transition-colors"
+                          >
+                            <span className="flex items-center gap-2">
+                              <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                                {showEditProblemSolution ? 'expand_less' : 'add_circle'}
+                              </span>
+                              <span>
+                                {showEditProblemSolution
+                                  ? 'Hide Problem & Solution'
+                                  : editProblem.trim() || editSolution.trim()
+                                    ? 'Edit Problem & Solution (Added)'
+                                    : '+ Add Problem & Solution (Optional)'}
+                              </span>
+                            </span>
+                            <span className="font-label text-[11px] text-on-surface-variant">
+                              {showEditProblemSolution ? 'Click to collapse' : 'Optional'}
+                            </span>
+                          </button>
+
+                          {showEditProblemSolution && (
+                            <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-label text-label-sm text-secondary">
+                                  Problem &amp; Solution (Shown in Details Only if Written)
+                                </span>
+                                {(editProblem || editSolution) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditProblem('');
+                                      setEditSolution('');
+                                    }}
+                                    className="font-label text-label-sm text-error hover:underline"
+                                  >
+                                    Clear Both
+                                  </button>
+                                )}
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="edit-problem-input"
+                                  className="font-label text-label-sm text-on-surface block mb-1"
+                                >
+                                  Problem
+                                </label>
+                                <textarea
+                                  id="edit-problem-input"
+                                  rows={2}
+                                  value={editProblem}
+                                  onChange={(e) => setEditProblem(e.target.value)}
+                                  placeholder="What challenge or constraint were you solving?"
+                                  className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="edit-solution-input"
+                                  className="font-label text-label-sm text-on-surface block mb-1"
+                                >
+                                  Solution
+                                </label>
+                                <textarea
+                                  id="edit-solution-input"
+                                  rows={2}
+                                  value={editSolution}
+                                  onChange={(e) => setEditSolution(e.target.value)}
+                                  placeholder="How did you solve or build it?"
+                                  className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
 
                         {updateToastVisible && (
