@@ -34,8 +34,6 @@ function BranchTimelineCard({
   const [activeImgIdx, setActiveImgIdx] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const [editDraft, setEditDraft] = useState<BranchDraft>(() => branchToDraft(branch));
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
-  const cardRef = useRef<HTMLDivElement | null>(null);
 
   const branchYt = parseYouTubeId(branch.youtubeUrl);
   const branchImages = branch.galleryImages || [];
@@ -48,7 +46,6 @@ function BranchTimelineCard({
   useEffect(() => {
     setActiveImgIdx(0);
     setIsEditing(false);
-    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
   }, [branch.id]);
 
   useEffect(() => {
@@ -57,66 +54,16 @@ function BranchTimelineCard({
     }
   }, [branch, isEditing]);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isEditing || !cardRef.current) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
-    const rect = cardRef.current.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({
-      rx: -ny * 14,
-      ry: nx * 18,
-      gx: ((e.clientX - rect.left) / rect.width) * 100,
-      gy: ((e.clientY - rect.top) / rect.height) * 100,
-      active: true,
-    });
-  };
-
-  const handleMouseLeave = () => {
-    setTilt((prev) => ({ ...prev, rx: 0, ry: 0, active: false }));
-  };
-
   const turnAnimClass =
     turnDirection === 'next' ? 'branch-turn-next' : turnDirection === 'prev' ? 'branch-turn-prev' : '';
 
   return (
-    <article className={`relative branch-card-perspective ${turnAnimClass}`}>
+    <article className={`relative ${turnAnimClass}`}>
       <div
-        ref={cardRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{
-          animationDelay: `${(idx % 5) * 0.65}s`,
-          transform: tilt.active
-            ? `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) translateY(-7px) translateZ(16px) scale3d(1.012, 1.012, 1.012)`
-            : undefined,
-          transition: tilt.active
-            ? 'transform 90ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease'
-            : 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 360ms ease',
-        }}
-        className={`relative rounded-lg border border-outline-variant bg-surface p-4 lg:p-5 ${
-          isEditing
-            ? 'shadow-md border-secondary'
-            : `branch-card-float ${
-                tilt.active
-                  ? 'shadow-2xl border-secondary/80'
-                  : 'shadow-[0_18px_36px_-14px_rgba(0,16,91,0.3)] hover:border-secondary/80'
-              }`
+        className={`relative rounded-lg border bg-surface p-4 lg:p-5 transition-colors ${
+          isEditing ? 'shadow-md border-secondary' : 'border-outline-variant'
         }`}
       >
-        {!isEditing && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-lg transition-opacity duration-200"
-            style={{
-              opacity: tilt.active ? 1 : 0,
-              background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22), transparent 55%)`,
-            }}
-          />
-        )}
 
         {isEditing ? (
           <form
@@ -168,12 +115,9 @@ function BranchTimelineCard({
             </div>
           </form>
         ) : (
-          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-start [transform-style:preserve-3d]">
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* LEFT: Stage, Title, Rating, Notes, Skills, Problem/Solution & Links */}
-            <div
-              className="lg:col-span-7 flex flex-col gap-3 transition-transform duration-200"
-              style={{ transform: tilt.active ? 'translateZ(12px)' : 'translateZ(0px)' }}
-            >
+            <div className="lg:col-span-7 flex flex-col gap-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -208,10 +152,7 @@ function BranchTimelineCard({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => {
-                        setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
-                        setIsEditing(true);
-                      }}
+                      onClick={() => setIsEditing(true)}
                       className="px-2.5 py-0.5 rounded bg-tertiary-container text-on-tertiary-container hover:bg-secondary hover:text-on-secondary font-label text-label-sm transition-colors"
                     >
                       Edit
@@ -358,11 +299,8 @@ function BranchTimelineCard({
               )}
             </div>
 
-            {/* RIGHT: Branch Certificate, Own Pictures & Video (lifted in 3D Z-space on hover) */}
-            <div
-              className="lg:col-span-5 flex flex-col gap-3 transition-transform duration-200"
-              style={{ transform: tilt.active ? 'translateZ(24px)' : 'translateZ(0px)' }}
-            >
+            {/* RIGHT: Branch Certificate, Own Pictures & Video */}
+            <div className="lg:col-span-5 flex flex-col gap-3">
               {branch.certificateImage && (
                 <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden shadow-sm">
                   <div className="p-2 flex items-center justify-center">

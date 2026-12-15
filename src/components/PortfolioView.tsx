@@ -245,7 +245,6 @@ export function PortfolioView() {
     siteTheme === 'night' ? NIGHT_BAND_PALETTES.cream : BAND_PALETTES.cream,
   );
   const [scrollPct, setScrollPct] = useState<number>(12);
-  const [heroFloatOffset, setHeroFloatOffset] = useState<number>(0);
   const [heroImgDrift, setHeroImgDrift] = useState<number>(0);
 
   const headerRef = useRef<HTMLElement | null>(null);
@@ -350,7 +349,6 @@ export function PortfolioView() {
     const computeScrollLinkedState = () => {
       const y = window.scrollY;
       if (!prefersReducedMotion) {
-        setHeroFloatOffset(Math.min(40, Math.round(y * 0.16)));
         setHeroImgDrift(Math.min(24, Math.round(y * 0.08)));
       }
 
@@ -1090,13 +1088,12 @@ export function PortfolioView() {
             );
           })()}
 
-          {/* Floating Summary Card */}
+          {/* Summary Card */}
           <div className="max-w-7xl mx-auto px-page-margin md:pl-24 flex flex-col gap-8">
             <section
               id="hero-summary-card"
               aria-label="Introduction and University Details"
-              style={{ transform: `translateY(-${heroFloatOffset}px)` }}
-              className="relative z-10 -mt-16 lg:-mt-24 rounded-lg border border-outline-variant bg-surface-card p-6 lg:p-8 shadow-xl transition-transform duration-300 ease-out"
+              className="relative z-10 -mt-16 lg:-mt-24 rounded-lg border border-outline-variant bg-surface-card p-6 lg:p-8 shadow-xl"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-7 flex flex-col gap-3">

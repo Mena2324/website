@@ -274,16 +274,6 @@ html[data-site-theme='night'] body {
   animation: nightAuraPulse 9s ease-in-out infinite;
 }
 
-@keyframes branchFloat3D {
-  0%,
-  100% {
-    transform: translateY(0px) rotateX(3.5deg) rotateY(-5.5deg) rotateZ(-0.35deg);
-  }
-  50% {
-    transform: translateY(-10px) rotateX(-3.5deg) rotateY(5.5deg) rotateZ(0.35deg);
-  }
-}
-
 @keyframes branchTurnNext {
   0% {
     opacity: 0;
@@ -310,16 +300,6 @@ html[data-site-theme='night'] body {
   perspective: 1250px;
 }
 
-.branch-card-perspective {
-  perspective: 900px;
-}
-
-.branch-card-float {
-  transform-style: preserve-3d;
-  animation: branchFloat3D 5.2s ease-in-out infinite;
-  will-change: transform;
-}
-
 .branch-turn-next {
   animation: branchTurnNext 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -328,18 +308,12 @@ html[data-site-theme='night'] body {
   animation: branchTurnPrev 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.branch-card-float:hover,
-.branch-card-float:focus-within {
-  animation-play-state: paused;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pixel-sprite-sheet,
   .pixel-sprite-bob,
   .hero-cloud-drift,
   .hero-cloud-drift-reverse,
   .hero-night-aura,
-  .branch-card-float,
   .branch-turn-next,
   .branch-turn-prev {
     animation: none !important;
