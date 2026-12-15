@@ -4,6 +4,7 @@ import { getStateBadgeClass, parseYouTubeId } from '../data/initialEntries';
 import type { FolioEntry } from '../types/folio';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 import { ResilientImage } from './ResilientImage';
+import { getResourceIcon } from './ResourceLinksEditor';
 import { StarRating } from './StarRating';
 
 interface DetailModalProps {
@@ -14,7 +15,8 @@ interface DetailModalProps {
 
 export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProps) {
   const { isOwnerUnlocked, addComment, addEntryBranch, removeEntryBranch } = useFolio();
-  const [mediaTab, setMediaTab] = useState<'certificate' | 'poster' | 'video'>('poster');
+  const [mediaTab, setMediaTab] = useState<'certificate' | 'poster' | 'photos' | 'video'>('poster');
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentBody, setCommentBody] = useState('');
 
@@ -29,6 +31,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
   useEffect(() => {
     if (entry) {
       setMediaTab(entry.certificateImage ? 'certificate' : 'poster');
+      setActivePhotoIdx(0);
       setCommentAuthor('');
       setCommentBody('');
       setShowBranchComposer(false);
@@ -53,6 +56,15 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
 
   const ytId = parseYouTubeId(entry.youtubeUrl);
   const hasCertificate = Boolean(entry.certificateImage);
+  const galleryImages = entry.galleryImages || [];
+  const hasGallery = galleryImages.length > 0;
+  const resources = entry.resources || [];
+  const githubHref = entry.githubUrl?.trim()
+    ? /^https?:\/\//i.test(entry.githubUrl.trim())
+      ? entry.githubUrl.trim()
+      : `https://${entry.githubUrl.trim()}`
+    : '';
+  const hasResources = Boolean(githubHref) || resources.length > 0;
   const branches = entry.branches || [];
 
   const handleSubmitComment = (e: React.FormEvent) => {
@@ -200,6 +212,73 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                   )}
                 </div>
               )}
+              {hasResources && (
+                <div className="p-4 rounded-md bg-surface border border-outline-variant flex flex-col gap-3">
+                  <h3 className="font-title text-title-md text-on-surface flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                      link
+                    </span>
+                    <span>GitHub &amp; Resources</span>
+                  </h3>
+                  <div className="flex flex-col gap-2">
+                    {githubHref && (
+                      <a
+                        href={githubHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-3 px-3 py-2.5 rounded border border-outline-variant bg-primary text-on-primary hover:bg-secondary transition-colors"
+                      >
+                        <div className="min-w-0 flex items-center gap-2.5">
+                          <span className="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">
+                            code
+                          </span>
+                          <div className="min-w-0">
+                            <span className="font-label text-label-lg block">GitHub Repository</span>
+                            <span className="font-body text-[11px] text-primary-container block truncate">
+                              {githubHref}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+                          open_in_new
+                        </span>
+                      </a>
+                    )}
+                    {resources.map((res) => (
+                      <a
+                        key={res.id}
+                        href={res.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-3 px-3 py-2 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-secondary hover:bg-tertiary-container transition-colors"
+                      >
+                        <div className="min-w-0 flex items-center gap-2.5">
+                          <span
+                            className="material-symbols-outlined text-[18px] text-secondary shrink-0"
+                            aria-hidden="true"
+                          >
+                            {getResourceIcon(res.kind)}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="font-label text-label-sm text-on-surface block truncate">
+                              {res.label}
+                            </span>
+                            <span className="font-body text-[11px] text-on-surface-variant block truncate">
+                              {res.url}
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          className="material-symbols-outlined text-[16px] text-secondary shrink-0"
+                          aria-hidden="true"
+                        >
+                          open_in_new
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
               {Boolean(entry.problem?.trim()) && (
                 <div className="p-4 rounded-md bg-surface border border-outline-variant">
                   <h3 className="font-title text-title-md text-error mb-1 flex items-center gap-1.5">
@@ -224,13 +303,13 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
               )}
             </div>
 
-            {/* Right Media Column: Certificate (default if present), Poster, Unlisted Video */}
+            {/* Right Media Column: Certificate (default if present), Poster, More Photos, Unlisted Video */}
             <div className="lg:col-span-5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-label text-label-sm text-on-surface-variant">
-                  {hasCertificate ? 'Certificate, Poster & Video' : 'Poster & Video'}
+                  {hasCertificate ? 'Certificate, Media & Video' : 'Poster, Photos & Video'}
                 </span>
-                <div className="inline-flex rounded border border-outline-variant bg-surface p-0.5">
+                <div className="inline-flex flex-wrap rounded border border-outline-variant bg-surface p-0.5">
                   {hasCertificate && (
                     <button
                       type="button"
@@ -255,6 +334,19 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                   >
                     Poster
                   </button>
+                  {hasGallery && (
+                    <button
+                      type="button"
+                      onClick={() => setMediaTab('photos')}
+                      className={`px-2.5 py-1 rounded-sm font-label text-label-sm whitespace-nowrap transition-colors ${
+                        mediaTab === 'photos'
+                          ? 'bg-primary text-on-primary'
+                          : 'text-on-surface hover:bg-tertiary-container'
+                      }`}
+                    >
+                      Photos ({galleryImages.length})
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setMediaTab('video')}
@@ -300,7 +392,61 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                     )}
                   </div>
                 </div>
-              ) : mediaTab === 'poster' || !hasCertificate && mediaTab === 'certificate' ? (
+              ) : mediaTab === 'photos' && hasGallery ? (
+                <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
+                  <div className="relative p-2 bg-surface-container flex items-center justify-center">
+                    <ResilientImage
+                      src={galleryImages[Math.min(activePhotoIdx, galleryImages.length - 1)]}
+                      alt={`${entry.title} photo ${Math.min(activePhotoIdx, galleryImages.length - 1) + 1}`}
+                      fallbackLabel={`${entry.title} Photo`}
+                      className="w-full max-h-80 object-contain rounded"
+                    />
+                    {galleryImages.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActivePhotoIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
+                          }
+                          aria-label="Previous photo"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
+                        >
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                            chevron_left
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActivePhotoIdx((prev) => (prev + 1) % galleryImages.length)}
+                          aria-label="Next photo"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
+                        >
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                            chevron_right
+                          </span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <div className="p-3 bg-surface-container-low flex items-center justify-between gap-2 border-t border-outline-variant">
+                    <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                      Photo {Math.min(activePhotoIdx, galleryImages.length - 1) + 1} of {galleryImages.length}
+                    </span>
+                    {isOwnerUnlocked && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenOwnerEdit(entry.id);
+                        }}
+                        className="font-label text-label-sm text-secondary hover:underline"
+                      >
+                        Add / Edit photos
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : mediaTab === 'poster' || (!hasCertificate && mediaTab === 'certificate') ? (
                 <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
                   <ResilientImage
                     src={entry.poster}
@@ -321,7 +467,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                         }}
                         className="font-label text-label-sm text-secondary hover:underline"
                       >
-                        Edit / Add Certificate
+                        Edit / Add Media
                       </button>
                     )}
                   </div>
@@ -358,6 +504,41 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                         Open on YouTube
                       </a>
                     )}
+                  </div>
+                </div>
+              )}
+
+              {hasGallery && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-label text-[11px] text-on-surface-variant">
+                    More Pictures ({galleryImages.length})
+                  </span>
+                  <div className="grid grid-cols-4 gap-2">
+                    {galleryImages.map((imgSrc, idx) => {
+                      const isSelected = mediaTab === 'photos' && activePhotoIdx === idx;
+                      return (
+                        <button
+                          key={`thumb-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            setActivePhotoIdx(idx);
+                            setMediaTab('photos');
+                          }}
+                          className={`rounded overflow-hidden border transition-all ${
+                            isSelected
+                              ? 'border-secondary ring-2 ring-secondary'
+                              : 'border-outline-variant hover:border-secondary'
+                          }`}
+                        >
+                          <ResilientImage
+                            src={imgSrc}
+                            alt={`${entry.title} extra picture ${idx + 1}`}
+                            fallbackLabel={`Photo ${idx + 1}`}
+                            className="w-full h-14 object-cover"
+                          />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}

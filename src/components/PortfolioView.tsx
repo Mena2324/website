@@ -41,6 +41,13 @@ function ProjectCard({
   onSelect: (id: string) => void;
 }) {
   const hasYt = Boolean(parseYouTubeId(item.youtubeUrl));
+  const extraPhotoCount = item.galleryImages?.length || 0;
+  const resourceCount = item.resources?.length || 0;
+  const githubHref = item.githubUrl?.trim()
+    ? /^https?:\/\//i.test(item.githubUrl.trim())
+      ? item.githubUrl.trim()
+      : `https://${item.githubUrl.trim()}`
+    : '';
 
   return (
     <article
@@ -64,7 +71,7 @@ function ProjectCard({
           fallbackLabel={item.title}
           className="w-full h-40 object-cover"
         />
-        {(Boolean(item.certificateImage) || (item.branches && item.branches.length > 0)) && (
+        {(Boolean(item.certificateImage) || extraPhotoCount > 0 || (item.branches && item.branches.length > 0)) && (
           <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
             {Boolean(item.certificateImage) && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label text-[11px] shadow">
@@ -72,6 +79,14 @@ function ProjectCard({
                   workspace_premium
                 </span>
                 <span>Certificate</span>
+              </span>
+            )}
+            {extraPhotoCount > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-card/95 text-on-surface border border-outline-variant font-label text-[11px] shadow">
+                <span className="material-symbols-outlined text-[13px] text-secondary" aria-hidden="true">
+                  photo_library
+                </span>
+                <span>+{extraPhotoCount} Photos</span>
               </span>
             )}
             {item.branches && item.branches.length > 0 && (
@@ -144,6 +159,34 @@ function ProjectCard({
                     </span>
                   ))}
                 </div>
+              )}
+            </div>
+          )}
+          {(githubHref || resourceCount > 0) && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {githubHref && (
+                <a
+                  href={githubHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-[11px] transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                    code
+                  </span>
+                  <span>GitHub ↗</span>
+                </a>
+              )}
+              {resourceCount > 0 && (
+                <span className="inline-flex items-center gap-1 font-label text-[11px] text-on-surface-variant">
+                  <span className="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">
+                    link
+                  </span>
+                  <span>
+                    {resourceCount} Resource{resourceCount === 1 ? '' : 's'}
+                  </span>
+                </span>
               )}
             </div>
           )}
@@ -265,7 +308,9 @@ export function PortfolioView() {
       if (item.rating < ratingFilter) return false;
       if (
         q &&
-        !`${item.title} ${item.rateNote} ${item.describe} ${(item.skillsNeeded || []).join(' ')} ${(item.skillsLearned || []).join(' ')}`
+        !`${item.title} ${item.rateNote} ${item.describe} ${item.githubUrl || ''} ${(item.resources || [])
+          .map((r) => r.label)
+          .join(' ')} ${(item.skillsNeeded || []).join(' ')} ${(item.skillsLearned || []).join(' ')}`
           .toLowerCase()
           .includes(q)
       ) {

@@ -49,6 +49,15 @@ export interface FolioComment {
   ownerReply?: string;
 }
 
+export type ResourceLinkKind = 'github' | 'docs' | 'demo' | 'dataset' | 'video' | 'link';
+
+export interface FolioResourceLink {
+  id: string;
+  label: string;
+  url: string;
+  kind?: ResourceLinkKind;
+}
+
 export interface FolioMediaBranch {
   id: string;
   branchTitle: string;
@@ -70,8 +79,11 @@ export interface FolioEntry {
   rateNote: string;
   poster: string;
   certificateImage?: string;
+  galleryImages?: string[];
   branches?: FolioMediaBranch[];
   youtubeUrl: string;
+  githubUrl?: string;
+  resources?: FolioResourceLink[];
   describe: string;
   problem: string;
   solution: string;
@@ -87,8 +99,11 @@ export interface NewEntryPayload {
   state?: EntryState;
   poster: string;
   certificateImage?: string;
+  galleryImages?: string[];
   branches?: FolioMediaBranch[];
   youtubeUrl: string;
+  githubUrl?: string;
+  resources?: FolioResourceLink[];
   describe: string;
   problem?: string;
   solution?: string;

@@ -12,10 +12,12 @@ import type {
   CustomSection,
   FolioEntry,
   FolioMediaBranch,
+  FolioResourceLink,
   HeroFraming,
   NewEntryPayload,
   OwnerProfile,
   PortfolioBackup,
+  ResourceLinkKind,
   SiteTheme,
 } from '../types/folio';
 
@@ -91,7 +93,10 @@ interface FolioContextValue {
     updates: {
       poster: string;
       certificateImage?: string;
+      galleryImages?: string[];
       youtubeUrl: string;
+      githubUrl?: string;
+      resources?: FolioResourceLink[];
       describe?: string;
       problem?: string;
       solution?: string;
@@ -145,6 +150,44 @@ function normalizeSkillTags(list: unknown): string[] {
   return result;
 }
 
+function normalizeGalleryImages(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  list.forEach((raw) => {
+    if (typeof raw !== 'string') return;
+    const trimmed = raw.trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    result.push(trimmed);
+  });
+  return result;
+}
+
+const VALID_RESOURCE_KINDS = new Set<ResourceLinkKind>(['github', 'docs', 'demo', 'dataset', 'video', 'link']);
+
+function normalizeResources(list: unknown): FolioResourceLink[] {
+  if (!Array.isArray(list)) return [];
+  const result: FolioResourceLink[] = [];
+  list.forEach((raw, idx) => {
+    if (!raw || typeof raw !== 'object') return;
+    const item = raw as Record<string, unknown>;
+    const rawUrl = typeof item.url === 'string' ? item.url.trim() : '';
+    if (!rawUrl) return;
+    const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    const label =
+      typeof item.label === 'string' && item.label.trim() ? item.label.trim() : 'Resource Link';
+    const kind =
+      typeof item.kind === 'string' && VALID_RESOURCE_KINDS.has(item.kind as ResourceLinkKind)
+        ? (item.kind as ResourceLinkKind)
+        : 'link';
+    const id =
+      typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `res-${Date.now()}-${idx}`;
+    result.push({ id, label, url, kind });
+  });
+  return result;
+}
+
 function hydrateEntries(): FolioEntry[] {
   try {
     const saved = localStorage.getItem(ENTRIES_STORAGE_KEY);
@@ -154,7 +197,10 @@ function hydrateEntries(): FolioEntry[] {
         return parsed.map((item) => ({
           ...item,
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
+          galleryImages: normalizeGalleryImages(item.galleryImages),
           branches: Array.isArray(item.branches) ? item.branches : [],
+          githubUrl: typeof item.githubUrl === 'string' ? item.githubUrl : '',
+          resources: normalizeResources(item.resources),
           skillsNeeded: normalizeSkillTags(item.skillsNeeded),
           skillsLearned: normalizeSkillTags(item.skillsLearned),
           comments: Array.isArray(item.comments) ? item.comments : [],
@@ -568,8 +614,11 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         rateNote: payload.rateNote !== undefined ? payload.rateNote.trim() : `Added via ${sourceLabel}.`,
         poster: payload.poster.trim() || DEFAULT_POSTER_FALLBACK,
         certificateImage: payload.certificateImage?.trim() || '',
+        galleryImages: normalizeGalleryImages(payload.galleryImages),
         branches: Array.isArray(payload.branches) ? payload.branches : [],
         youtubeUrl: payload.youtubeUrl.trim(),
+        githubUrl: payload.githubUrl?.trim() || '',
+        resources: normalizeResources(payload.resources),
         describe: payload.describe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
         problem: payload.problem?.trim() || '',
         solution: payload.solution?.trim() || '',
@@ -589,7 +638,10 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       updates: {
         poster: string;
         certificateImage?: string;
+        galleryImages?: string[];
         youtubeUrl: string;
+        githubUrl?: string;
+        resources?: FolioResourceLink[];
         describe?: string;
         problem?: string;
         solution?: string;
@@ -609,7 +661,17 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
               updates.certificateImage !== undefined
                 ? updates.certificateImage.trim()
                 : item.certificateImage || '',
+            galleryImages:
+              updates.galleryImages !== undefined
+                ? normalizeGalleryImages(updates.galleryImages)
+                : item.galleryImages || [],
             youtubeUrl: updates.youtubeUrl.trim(),
+            githubUrl:
+              updates.githubUrl !== undefined ? updates.githubUrl.trim() : item.githubUrl || '',
+            resources:
+              updates.resources !== undefined
+                ? normalizeResources(updates.resources)
+                : item.resources || [],
             describe: updates.describe !== undefined && updates.describe.trim() ? updates.describe.trim() : item.describe,
             problem: updates.problem !== undefined ? updates.problem.trim() : item.problem,
             solution: updates.solution !== undefined ? updates.solution.trim() : item.solution,
@@ -825,8 +887,11 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
           rateNote: typeof item.rateNote === 'string' ? item.rateNote : '',
           poster: typeof item.poster === 'string' && item.poster.trim() ? item.poster : DEFAULT_POSTER_FALLBACK,
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
+          galleryImages: normalizeGalleryImages(item.galleryImages),
           branches: Array.isArray(item.branches) ? (item.branches as FolioMediaBranch[]) : [],
           youtubeUrl: typeof item.youtubeUrl === 'string' ? item.youtubeUrl : '',
+          githubUrl: typeof item.githubUrl === 'string' ? item.githubUrl : '',
+          resources: normalizeResources(item.resources),
           describe: typeof item.describe === 'string' ? item.describe : '',
           problem: typeof item.problem === 'string' ? item.problem : '',
           solution: typeof item.solution === 'string' ? item.solution : '',

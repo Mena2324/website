@@ -1,13 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { DEFAULT_BUILTIN_SECTION_COLORS, OWNER_PIN, useFolio } from '../context/FolioContext';
 import { DEFAULT_POSTER_FALLBACK, HERO_BANNER_IMAGE, PIXEL_ART_COMPANIONS, parseYouTubeId } from '../data/initialEntries';
-import type { BuiltinSectionId, FolioComment, FolioEntry, SectionId } from '../types/folio';
+import type { BuiltinSectionId, FolioComment, FolioEntry, FolioResourceLink, SectionId } from '../types/folio';
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
 import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
+import { GalleryImagesEditor } from './GalleryImagesEditor';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { PixelSprite } from './PixelSprite';
 import { ResilientImage } from './ResilientImage';
+import { ResourceLinksEditor } from './ResourceLinksEditor';
 import { SkillTagBoxInput } from './SkillTagBoxInput';
 import { StarRatingInput } from './StarRating';
 
@@ -111,7 +113,10 @@ export function AdminDashboardView() {
   const [newPeriod, setNewPeriod] = useState('');
   const [newPosterUrl, setNewPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
   const [newCertificateUrl, setNewCertificateUrl] = useState('');
+  const [newGalleryImages, setNewGalleryImages] = useState<string[]>([]);
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
+  const [newGithubUrl, setNewGithubUrl] = useState('');
+  const [newResources, setNewResources] = useState<FolioResourceLink[]>([]);
   const [newDescription, setNewDescription] = useState('');
   const [newRating, setNewRating] = useState<number>(4.5);
   const [newRateNote, setNewRateNote] = useState('');
@@ -136,7 +141,10 @@ export function AdminDashboardView() {
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editPosterUrl, setEditPosterUrl] = useState('');
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
+  const [editGalleryImages, setEditGalleryImages] = useState<string[]>([]);
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
+  const [editGithubUrl, setEditGithubUrl] = useState('');
+  const [editResources, setEditResources] = useState<FolioResourceLink[]>([]);
   const [editDescription, setEditDescription] = useState('');
   const [editRating, setEditRating] = useState<number>(4.5);
   const [editRateNote, setEditRateNote] = useState('');
@@ -329,8 +337,11 @@ export function AdminDashboardView() {
         period: newPeriod,
         poster: newPosterUrl,
         certificateImage: newCertificateUrl,
+        galleryImages: newGalleryImages,
         branches: stagedBranches,
         youtubeUrl: newYoutubeUrl,
+        githubUrl: newGithubUrl,
+        resources: newResources,
         describe: newDescription,
         problem: newProblem,
         solution: newSolution,
@@ -348,7 +359,10 @@ export function AdminDashboardView() {
     setNewPeriod('');
     setNewPosterUrl(DEFAULT_POSTER_FALLBACK);
     setNewCertificateUrl('');
+    setNewGalleryImages([]);
     setNewYoutubeUrl('');
+    setNewGithubUrl('');
+    setNewResources([]);
     setNewDescription('');
     setNewRating(4.5);
     setNewRateNote('');
@@ -370,7 +384,10 @@ export function AdminDashboardView() {
     setEditingEntryId(item.id);
     setEditPosterUrl(item.poster || DEFAULT_POSTER_FALLBACK);
     setEditCertificateUrl(item.certificateImage || '');
+    setEditGalleryImages(item.galleryImages || []);
     setEditYoutubeUrl(item.youtubeUrl || '');
+    setEditGithubUrl(item.githubUrl || '');
+    setEditResources(item.resources || []);
     setEditDescription(item.describe || '');
     setEditRating(item.rating ?? 4.5);
     setEditRateNote(item.rateNote || '');
@@ -395,7 +412,10 @@ export function AdminDashboardView() {
     updateEntryMedia(editingEntryId, {
       poster: editPosterUrl,
       certificateImage: editCertificateUrl,
+      galleryImages: editGalleryImages,
       youtubeUrl: editYoutubeUrl,
+      githubUrl: editGithubUrl,
+      resources: editResources,
       describe: editDescription,
       problem: editProblem,
       solution: editSolution,
@@ -972,6 +992,12 @@ export function AdminDashboardView() {
                       )}
                     </div>
 
+                    <GalleryImagesEditor
+                      idPrefix="new"
+                      images={newGalleryImages}
+                      onChange={setNewGalleryImages}
+                    />
+
                     <div>
                       <label
                         htmlFor="new-description-input"
@@ -1148,6 +1174,14 @@ export function AdminDashboardView() {
                       />
                       <YouTubePreviewBox url={newYoutubeUrl} emptyMsg="Paste an unlisted YouTube link to preview" />
                     </div>
+
+                    <ResourceLinksEditor
+                      idPrefix="new"
+                      githubUrl={newGithubUrl}
+                      onGithubUrlChange={setNewGithubUrl}
+                      resources={newResources}
+                      onResourcesChange={setNewResources}
+                    />
 
                     <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
                       <div className="flex items-center justify-between gap-2">
@@ -1432,6 +1466,12 @@ export function AdminDashboardView() {
                             </div>
                           )}
                         </div>
+
+                        <GalleryImagesEditor
+                          idPrefix="edit"
+                          images={editGalleryImages}
+                          onChange={setEditGalleryImages}
+                        />
                       </div>
 
                       <div className="lg:col-span-6 flex flex-col gap-3">
@@ -1455,6 +1495,14 @@ export function AdminDashboardView() {
                             emptyMsg="Paste an unlisted YouTube link to preview"
                           />
                         </div>
+
+                        <ResourceLinksEditor
+                          idPrefix="edit"
+                          githubUrl={editGithubUrl}
+                          onGithubUrlChange={setEditGithubUrl}
+                          resources={editResources}
+                          onResourcesChange={setEditResources}
+                        />
                         <div>
                           <label
                             htmlFor="media-description-input"

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useFolio } from '../context/FolioContext';
 import { DEFAULT_POSTER_FALLBACK } from '../data/initialEntries';
-import type { EntryState, SectionId } from '../types/folio';
+import type { EntryState, FolioResourceLink, SectionId } from '../types/folio';
 import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
+import { GalleryImagesEditor } from './GalleryImagesEditor';
+import { ResourceLinksEditor } from './ResourceLinksEditor';
 import { SkillTagBoxInput } from './SkillTagBoxInput';
 import { StarRatingInput } from './StarRating';
 
@@ -48,7 +50,10 @@ export function OwnerStudioModal({
   const [newState, setNewState] = useState<EntryState>('Completed');
   const [posterUrl, setPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
   const [certificateUrl, setCertificateUrl] = useState('');
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [resources, setResources] = useState<FolioResourceLink[]>([]);
   const [newDescribe, setNewDescribe] = useState('');
   const [entryRating, setEntryRating] = useState<number>(4.5);
   const [entryRateNote, setEntryRateNote] = useState('');
@@ -81,7 +86,10 @@ export function OwnerStudioModal({
       if (found) {
         setPosterUrl(found.poster);
         setCertificateUrl(found.certificateImage || '');
+        setGalleryImages(found.galleryImages || []);
         setYoutubeUrl(found.youtubeUrl || '');
+        setGithubUrl(found.githubUrl || '');
+        setResources(found.resources || []);
         setNewDescribe(found.describe || '');
         setEntryRating(found.rating ?? 4.5);
         setEntryRateNote(found.rateNote || '');
@@ -93,7 +101,10 @@ export function OwnerStudioModal({
     } else {
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
       setCertificateUrl('');
+      setGalleryImages([]);
       setYoutubeUrl('');
+      setGithubUrl('');
+      setResources([]);
       setNewTitle('');
       setNewPeriod('');
       setNewDescribe('');
@@ -144,7 +155,10 @@ export function OwnerStudioModal({
       setEditMode('main');
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
       setCertificateUrl('');
+      setGalleryImages([]);
       setYoutubeUrl('');
+      setGithubUrl('');
+      setResources([]);
       setNewDescribe('');
       setEntryRating(4.5);
       setEntryRateNote('');
@@ -156,7 +170,10 @@ export function OwnerStudioModal({
       const found = entries.find((e) => e.id === nextVal);
       setPosterUrl(found ? found.poster : DEFAULT_POSTER_FALLBACK);
       setCertificateUrl(found ? found.certificateImage || '' : '');
+      setGalleryImages(found ? found.galleryImages || [] : []);
       setYoutubeUrl(found ? found.youtubeUrl || '' : '');
+      setGithubUrl(found ? found.githubUrl || '' : '');
+      setResources(found ? found.resources || [] : []);
       setNewDescribe(found ? found.describe || '' : '');
       setEntryRating(found ? found.rating ?? 4.5 : 4.5);
       setEntryRateNote(found ? found.rateNote || '' : '');
@@ -221,7 +238,10 @@ export function OwnerStudioModal({
           state: newState,
           poster: posterUrl,
           certificateImage: certificateUrl,
+          galleryImages,
           youtubeUrl,
+          githubUrl,
+          resources,
           describe: newDescribe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
           problem: newProblem,
           solution: newSolution,
@@ -247,7 +267,10 @@ export function OwnerStudioModal({
       updateEntryMedia(targetCard, {
         poster: posterUrl,
         certificateImage: certificateUrl,
+        galleryImages,
         youtubeUrl,
+        githubUrl,
+        resources,
         describe: newDescribe,
         problem: newProblem,
         solution: newSolution,
@@ -624,6 +647,12 @@ export function OwnerStudioModal({
                       </div>
                     </div>
 
+                    <GalleryImagesEditor
+                      idPrefix="owner"
+                      images={galleryImages}
+                      onChange={setGalleryImages}
+                    />
+
                     <div>
                       <label htmlFor="owner-youtube-url" className="font-label text-label-lg text-on-surface block mb-1">
                         Unlisted YouTube Video URL
@@ -640,6 +669,14 @@ export function OwnerStudioModal({
                         Supports standard, youtu.be, and Shorts unlisted links.
                       </span>
                     </div>
+
+                    <ResourceLinksEditor
+                      idPrefix="owner"
+                      githubUrl={githubUrl}
+                      onGithubUrlChange={setGithubUrl}
+                      resources={resources}
+                      onResourcesChange={setResources}
+                    />
 
                     <div>
                       <label htmlFor="owner-describe-input" className="font-label text-label-lg text-on-surface block mb-1">
