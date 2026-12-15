@@ -10,9 +10,57 @@ import {
   draftToBranchPayload,
   hasBranchDraftContent,
 } from './BranchFieldsEditor';
+import { clampPosterZoom, getPosterImageClass, getPosterImageStyle } from './PosterZoomEditor';
 import { ResilientImage } from './ResilientImage';
 import { getResourceIcon } from './ResourceLinksEditor';
 import { StarRating } from './StarRating';
+
+function ImageZoomControls({
+  zoom,
+  onChange,
+  label = 'picture',
+}: {
+  zoom: number;
+  onChange: (next: number) => void;
+  label?: string;
+}) {
+  return (
+    <div className="inline-flex items-center rounded border border-outline-variant bg-surface overflow-hidden">
+      <button
+        type="button"
+        onClick={() => onChange(clampPosterZoom(zoom - 0.2))}
+        disabled={zoom <= 0.5}
+        aria-label={`Zoom out ${label}`}
+        title="Zoom out"
+        className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
+      >
+        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+          zoom_out
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(1)}
+        title="Reset zoom to 100%"
+        className="px-1.5 py-0.5 font-label text-[11px] text-secondary tabular-nums border-x border-outline-variant hover:bg-tertiary-container transition-colors"
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(clampPosterZoom(zoom + 0.2))}
+        disabled={zoom >= 2.5}
+        aria-label={`Zoom in ${label}`}
+        title="Zoom in"
+        className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
+      >
+        <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+          zoom_in
+        </span>
+      </button>
+    </div>
+  );
+}
 
 function BranchTimelineCard({
   branch,
@@ -32,6 +80,8 @@ function BranchTimelineCard({
   onRemove: () => void;
 }) {
   const [activeImgIdx, setActiveImgIdx] = useState(0);
+  const [branchImgZoom, setBranchImgZoom] = useState(1);
+  const [branchCertZoom, setBranchCertZoom] = useState(1);
   const [isEditing, setIsEditing] = useState(false);
   const [editDraft, setEditDraft] = useState<BranchDraft>(() => branchToDraft(branch));
 
@@ -45,6 +95,8 @@ function BranchTimelineCard({
 
   useEffect(() => {
     setActiveImgIdx(0);
+    setBranchImgZoom(1);
+    setBranchCertZoom(1);
     setIsEditing(false);
   }, [branch.id]);
 
@@ -303,39 +355,45 @@ function BranchTimelineCard({
             <div className="lg:col-span-5 flex flex-col gap-3">
               {branch.certificateImage && (
                 <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden shadow-sm">
-                  <div className="p-2 flex items-center justify-center">
+                  <div className="p-2 flex items-center justify-center overflow-auto max-h-72">
                     <ResilientImage
                       src={branch.certificateImage}
                       alt={`${branch.branchTitle} certificate`}
                       fallbackLabel={branch.branchTitle}
-                      className="w-full max-h-60 object-contain rounded"
+                      style={{ transform: `scale(${branchCertZoom})`, transformOrigin: 'center center' }}
+                      className="w-full max-h-60 object-contain rounded transition-transform duration-150"
                     />
                   </div>
-                  <div className="px-3 py-2 bg-surface-container-low border-t border-outline-variant flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant">
-                    <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
-                      workspace_premium
+                  <div className="px-3 py-2 bg-surface-container-low border-t border-outline-variant flex items-center justify-between gap-2 font-label text-label-sm text-on-surface-variant">
+                    <span className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
+                        workspace_premium
+                      </span>
+                      <span>New Certificate · {branch.dateLabel}</span>
                     </span>
-                    <span>New Certificate · {branch.dateLabel}</span>
+                    <ImageZoomControls zoom={branchCertZoom} onChange={setBranchCertZoom} label="branch certificate" />
                   </div>
                 </div>
               )}
 
               {branchImages.length > 0 && (
                 <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden shadow-sm">
-                  <div className="relative p-2 flex items-center justify-center">
+                  <div className="relative p-2 flex items-center justify-center overflow-auto max-h-72">
                     <ResilientImage
                       src={branchImages[Math.min(activeImgIdx, branchImages.length - 1)]}
                       alt={`${branch.branchTitle} photo ${Math.min(activeImgIdx, branchImages.length - 1) + 1}`}
                       fallbackLabel={branch.branchTitle}
-                      className="w-full max-h-60 object-contain rounded"
+                      style={{ transform: `scale(${branchImgZoom})`, transformOrigin: 'center center' }}
+                      className="w-full max-h-60 object-contain rounded transition-transform duration-150"
                     />
                     {branchImages.length > 1 && (
                       <>
                         <button
                           type="button"
-                          onClick={() =>
-                            setActiveImgIdx((prev) => (prev - 1 + branchImages.length) % branchImages.length)
-                          }
+                          onClick={() => {
+                            setBranchImgZoom(1);
+                            setActiveImgIdx((prev) => (prev - 1 + branchImages.length) % branchImages.length);
+                          }}
                           aria-label="Previous branch photo"
                           className="absolute left-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
                         >
@@ -345,7 +403,10 @@ function BranchTimelineCard({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setActiveImgIdx((prev) => (prev + 1) % branchImages.length)}
+                          onClick={() => {
+                            setBranchImgZoom(1);
+                            setActiveImgIdx((prev) => (prev + 1) % branchImages.length);
+                          }}
                           aria-label="Next branch photo"
                           className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
                         >
@@ -365,6 +426,7 @@ function BranchTimelineCard({
                         Photo {Math.min(activeImgIdx, branchImages.length - 1) + 1} of {branchImages.length}
                       </span>
                     </span>
+                    <ImageZoomControls zoom={branchImgZoom} onChange={setBranchImgZoom} label="branch photo" />
                   </div>
                   {branchImages.length > 1 && (
                     <div className="p-2 bg-surface grid grid-cols-4 gap-1.5 border-t border-outline-variant">
@@ -372,7 +434,10 @@ function BranchTimelineCard({
                         <button
                           key={`b-thumb-${imgIdx}`}
                           type="button"
-                          onClick={() => setActiveImgIdx(imgIdx)}
+                          onClick={() => {
+                            setBranchImgZoom(1);
+                            setActiveImgIdx(imgIdx);
+                          }}
                           className={`rounded overflow-hidden border transition-all ${
                             activeImgIdx === imgIdx
                               ? 'border-secondary ring-2 ring-secondary'
@@ -428,6 +493,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
     useFolio();
   const [mediaTab, setMediaTab] = useState<'certificate' | 'poster' | 'photos' | 'video'>('poster');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [mediaZoom, setMediaZoom] = useState(1);
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentBody, setCommentBody] = useState('');
 
@@ -446,6 +512,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
     if (entry) {
       setMediaTab(entry.certificateImage ? 'certificate' : 'poster');
       setActivePhotoIdx(0);
+      setMediaZoom(1);
       setCommentAuthor('');
       setCommentBody('');
       setIsFlippedToBranches(false);
@@ -942,7 +1009,10 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                         {hasCertificate && (
                           <button
                             type="button"
-                            onClick={() => setMediaTab('certificate')}
+                            onClick={() => {
+                              setMediaZoom(1);
+                              setMediaTab('certificate');
+                            }}
                             className={`px-2.5 py-1 rounded-sm font-label text-label-sm whitespace-nowrap transition-colors ${
                               mediaTab === 'certificate'
                                 ? 'bg-primary text-on-primary'
@@ -954,7 +1024,10 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                         )}
                         <button
                           type="button"
-                          onClick={() => setMediaTab('poster')}
+                          onClick={() => {
+                            setMediaZoom(1);
+                            setMediaTab('poster');
+                          }}
                           className={`px-2.5 py-1 rounded-sm font-label text-label-sm whitespace-nowrap transition-colors ${
                             mediaTab === 'poster'
                               ? 'bg-primary text-on-primary'
@@ -966,7 +1039,10 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                         {hasGallery && (
                           <button
                             type="button"
-                            onClick={() => setMediaTab('photos')}
+                            onClick={() => {
+                              setMediaZoom(1);
+                              setMediaTab('photos');
+                            }}
                             className={`px-2.5 py-1 rounded-sm font-label text-label-sm whitespace-nowrap transition-colors ${
                               mediaTab === 'photos'
                                 ? 'bg-primary text-on-primary'
@@ -978,7 +1054,10 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                         )}
                         <button
                           type="button"
-                          onClick={() => setMediaTab('video')}
+                          onClick={() => {
+                            setMediaZoom(1);
+                            setMediaTab('video');
+                          }}
                           className={`px-2.5 py-1 rounded-sm font-label text-label-sm whitespace-nowrap transition-colors ${
                             mediaTab === 'video'
                               ? 'bg-primary text-on-primary'
@@ -992,51 +1071,57 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
 
                     {mediaTab === 'certificate' && hasCertificate ? (
                       <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
-                        <div className="p-2 bg-surface-container flex items-center justify-center">
+                        <div className="p-2 bg-surface-container flex items-center justify-center overflow-auto max-h-96">
                           <ResilientImage
                             src={entry.certificateImage || ''}
                             alt={`${entry.title} certificate`}
                             fallbackLabel={`${entry.title} Certificate`}
-                            className="w-full max-h-80 object-contain rounded"
+                            style={{ transform: `scale(${mediaZoom})`, transformOrigin: 'center center' }}
+                            className="w-full max-h-80 object-contain rounded transition-transform duration-150"
                           />
                         </div>
-                        <div className="p-3 bg-surface-container-low flex items-center justify-between gap-2 border-t border-outline-variant">
+                        <div className="p-3 bg-surface-container-low flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant">
                           <span className="font-label text-label-sm text-on-surface-variant flex items-center gap-1.5">
                             <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">
                               workspace_premium
                             </span>
                             <span>Event Certificate</span>
                           </span>
-                          {isOwnerUnlocked && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onClose();
-                                onOpenOwnerEdit(entry.id);
-                              }}
-                              className="font-label text-label-sm text-secondary hover:underline"
-                            >
-                              Edit media
-                            </button>
-                          )}
+                          <div className="flex items-center gap-2">
+                            <ImageZoomControls zoom={mediaZoom} onChange={setMediaZoom} label="certificate" />
+                            {isOwnerUnlocked && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onOpenOwnerEdit(entry.id);
+                                }}
+                                className="font-label text-label-sm text-secondary hover:underline"
+                              >
+                                Edit media
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ) : mediaTab === 'photos' && hasGallery ? (
                       <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
-                        <div className="relative p-2 bg-surface-container flex items-center justify-center">
+                        <div className="relative p-2 bg-surface-container flex items-center justify-center overflow-auto max-h-96">
                           <ResilientImage
                             src={galleryImages[Math.min(activePhotoIdx, galleryImages.length - 1)]}
                             alt={`${entry.title} photo ${Math.min(activePhotoIdx, galleryImages.length - 1) + 1}`}
                             fallbackLabel={`${entry.title} Photo`}
-                            className="w-full max-h-80 object-contain rounded"
+                            style={{ transform: `scale(${mediaZoom})`, transformOrigin: 'center center' }}
+                            className="w-full max-h-80 object-contain rounded transition-transform duration-150"
                           />
                           {galleryImages.length > 1 && (
                             <>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setActivePhotoIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
-                                }
+                                onClick={() => {
+                                  setMediaZoom(1);
+                                  setActivePhotoIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+                                }}
                                 aria-label="Previous photo"
                                 className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
                               >
@@ -1046,7 +1131,10 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setActivePhotoIdx((prev) => (prev + 1) % galleryImages.length)}
+                                onClick={() => {
+                                  setMediaZoom(1);
+                                  setActivePhotoIdx((prev) => (prev + 1) % galleryImages.length);
+                                }}
                                 aria-label="Next photo"
                                 className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
                               >
@@ -1057,48 +1145,68 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                             </>
                           )}
                         </div>
-                        <div className="p-3 bg-surface-container-low flex items-center justify-between gap-2 border-t border-outline-variant">
+                        <div className="p-3 bg-surface-container-low flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant">
                           <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
                             Photo {Math.min(activePhotoIdx, galleryImages.length - 1) + 1} of {galleryImages.length}
                           </span>
-                          {isOwnerUnlocked && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onClose();
-                                onOpenOwnerEdit(entry.id);
-                              }}
-                              className="font-label text-label-sm text-secondary hover:underline"
-                            >
-                              Add / Edit photos
-                            </button>
-                          )}
+                          <div className="flex items-center gap-2">
+                            <ImageZoomControls zoom={mediaZoom} onChange={setMediaZoom} label="photo" />
+                            {isOwnerUnlocked && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onOpenOwnerEdit(entry.id);
+                                }}
+                                className="font-label text-label-sm text-secondary hover:underline"
+                              >
+                                Add / Edit photos
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ) : mediaTab === 'poster' || (!hasCertificate && mediaTab === 'certificate') ? (
                       <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
-                        <ResilientImage
-                          src={entry.poster}
-                          alt={`${entry.title} poster`}
-                          fallbackLabel={entry.title}
-                          className="w-full h-64 object-cover"
-                        />
-                        <div className="p-3 bg-surface-container-low flex items-center justify-between gap-2">
+                        <div className="w-full h-64 overflow-hidden bg-surface-container flex items-center justify-center">
+                          <ResilientImage
+                            src={entry.poster}
+                            alt={`${entry.title} poster`}
+                            fallbackLabel={entry.title}
+                            style={{
+                              ...getPosterImageStyle(entry.posterFraming),
+                              transform: `scale(${clampPosterZoom((entry.posterFraming?.zoom ?? 1) * mediaZoom)})`,
+                            }}
+                            className={getPosterImageClass(
+                              {
+                                zoom: clampPosterZoom((entry.posterFraming?.zoom ?? 1) * mediaZoom),
+                                posX: entry.posterFraming?.posX ?? 50,
+                                posY: entry.posterFraming?.posY ?? 50,
+                                fit: entry.posterFraming?.fit ?? 'cover',
+                              },
+                              'h-64',
+                            )}
+                          />
+                        </div>
+                        <div className="p-3 bg-surface-container-low flex flex-wrap items-center justify-between gap-2">
                           <span className="font-label text-label-sm text-on-surface-variant">
                             Dashboard Cover Poster
                           </span>
-                          {isOwnerUnlocked && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onClose();
-                                onOpenOwnerEdit(entry.id);
-                              }}
-                              className="font-label text-label-sm text-secondary hover:underline"
-                            >
-                              Edit / Add Media
-                            </button>
-                          )}
+                          <div className="flex items-center gap-2">
+                            <ImageZoomControls zoom={mediaZoom} onChange={setMediaZoom} label="poster" />
+                            {isOwnerUnlocked && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  onOpenOwnerEdit(entry.id);
+                                }}
+                                className="font-label text-label-sm text-secondary hover:underline"
+                              >
+                                Edit / Add Media
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ) : (
@@ -1152,6 +1260,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                                 key={`thumb-${idx}`}
                                 type="button"
                                 onClick={() => {
+                                  setMediaZoom(1);
                                   setActivePhotoIdx(idx);
                                   setMediaTab('photos');
                                 }}

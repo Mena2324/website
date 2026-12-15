@@ -39,6 +39,13 @@ export interface HeroFraming {
   heroSubtitle: string;
 }
 
+export interface PosterFraming {
+  zoom: number;
+  posX: number;
+  posY: number;
+  fit: 'cover' | 'contain';
+}
+
 export interface CustomSection {
   id: string;
   title: string;
@@ -95,6 +102,7 @@ export interface FolioEntry {
   rating: number;
   rateNote: string;
   poster: string;
+  posterFraming?: PosterFraming;
   certificateImage?: string;
   galleryImages?: string[];
   branches?: FolioMediaBranch[];
@@ -115,6 +123,7 @@ export interface NewEntryPayload {
   period: string;
   state?: EntryState;
   poster: string;
+  posterFraming?: PosterFraming;
   certificateImage?: string;
   galleryImages?: string[];
   branches?: FolioMediaBranch[];

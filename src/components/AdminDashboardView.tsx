@@ -14,6 +14,7 @@ import type {
   FolioComment,
   FolioEntry,
   FolioResourceLink,
+  PosterFraming,
   SectionId,
 } from '../types/folio';
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
@@ -30,6 +31,7 @@ import {
 import { GalleryImagesEditor } from './GalleryImagesEditor';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { PixelSprite } from './PixelSprite';
+import { DEFAULT_CARD_POSTER_FRAMING, PosterZoomEditor } from './PosterZoomEditor';
 import { ResilientImage } from './ResilientImage';
 import { ResourceLinksEditor } from './ResourceLinksEditor';
 import { SkillTagBoxInput } from './SkillTagBoxInput';
@@ -144,6 +146,7 @@ export function AdminDashboardView() {
   const [newPeriod, setNewPeriod] = useState('');
   const [newState, setNewState] = useState<EntryState>('Completed');
   const [newPosterUrl, setNewPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
+  const [newPosterFraming, setNewPosterFraming] = useState<PosterFraming>(DEFAULT_CARD_POSTER_FRAMING);
   const [newCertificateUrl, setNewCertificateUrl] = useState('');
   const [newGalleryImages, setNewGalleryImages] = useState<string[]>([]);
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
@@ -167,6 +170,7 @@ export function AdminDashboardView() {
   const [editSection, setEditSection] = useState<SectionId>('uni');
   const [editState, setEditState] = useState<EntryState>('Completed');
   const [editPosterUrl, setEditPosterUrl] = useState('');
+  const [editPosterFraming, setEditPosterFraming] = useState<PosterFraming>(DEFAULT_CARD_POSTER_FRAMING);
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
   const [editGalleryImages, setEditGalleryImages] = useState<string[]>([]);
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
@@ -324,6 +328,7 @@ export function AdminDashboardView() {
         period: newPeriod,
         state: newState,
         poster: newPosterUrl,
+        posterFraming: newPosterFraming,
         certificateImage: newCertificateUrl,
         galleryImages: newGalleryImages,
         branches: stagedBranches,
@@ -346,6 +351,7 @@ export function AdminDashboardView() {
     setNewPeriod('');
     setNewState('Completed');
     setNewPosterUrl(DEFAULT_POSTER_FALLBACK);
+    setNewPosterFraming(DEFAULT_CARD_POSTER_FRAMING);
     setNewCertificateUrl('');
     setNewGalleryImages([]);
     setNewYoutubeUrl('');
@@ -369,6 +375,7 @@ export function AdminDashboardView() {
     setEditSection(item.section || 'uni');
     setEditState(item.state || 'Completed');
     setEditPosterUrl(item.poster || DEFAULT_POSTER_FALLBACK);
+    setEditPosterFraming(item.posterFraming || DEFAULT_CARD_POSTER_FRAMING);
     setEditCertificateUrl(item.certificateImage || '');
     setEditGalleryImages(item.galleryImages || []);
     setEditYoutubeUrl(item.youtubeUrl || '');
@@ -395,6 +402,7 @@ export function AdminDashboardView() {
       section: editSection,
       state: editState,
       poster: editPosterUrl,
+      posterFraming: editPosterFraming,
       certificateImage: editCertificateUrl,
       galleryImages: editGalleryImages,
       youtubeUrl: editYoutubeUrl,
@@ -934,14 +942,14 @@ export function AdminDashboardView() {
                         }
                         className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container mb-2"
                       />
-                      <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
-                        <ResilientImage
-                          src={newPosterUrl}
-                          alt="New poster preview"
-                          fallbackLabel="Poster preview"
-                          className="w-full h-36 object-cover"
-                        />
-                      </div>
+                      <PosterZoomEditor
+                        src={newPosterUrl}
+                        alt="New poster preview"
+                        fallbackLabel="Poster preview"
+                        framing={newPosterFraming}
+                        onChange={setNewPosterFraming}
+                        heightClass="h-40"
+                      />
                     </div>
 
                     <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2">
@@ -1465,14 +1473,14 @@ export function AdminDashboardView() {
                             className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm"
                           />
                         </div>
-                        <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
-                          <ResilientImage
-                            src={editPosterUrl}
-                            alt="Live poster preview"
-                            fallbackLabel={editingEntry.title}
-                            className="w-full h-40 object-cover"
-                          />
-                        </div>
+                        <PosterZoomEditor
+                          src={editPosterUrl}
+                          alt="Live poster preview"
+                          fallbackLabel={editingEntry.title}
+                          framing={editPosterFraming}
+                          onChange={setEditPosterFraming}
+                          heightClass="h-40"
+                        />
 
                         <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-2">
                           <div className="flex items-center justify-between gap-2">

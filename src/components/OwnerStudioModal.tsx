@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useFolio } from '../context/FolioContext';
 import { DEFAULT_POSTER_FALLBACK, ENTRY_STATE_OPTIONS } from '../data/initialEntries';
-import type { EntryState, FolioResourceLink, SectionId } from '../types/folio';
+import type { EntryState, FolioResourceLink, PosterFraming, SectionId } from '../types/folio';
 import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 import {
@@ -12,6 +12,7 @@ import {
   hasBranchDraftContent,
 } from './BranchFieldsEditor';
 import { GalleryImagesEditor } from './GalleryImagesEditor';
+import { DEFAULT_CARD_POSTER_FRAMING, PosterZoomEditor } from './PosterZoomEditor';
 import { ResourceLinksEditor } from './ResourceLinksEditor';
 import { SkillTagBoxInput } from './SkillTagBoxInput';
 import { StarRatingInput } from './StarRating';
@@ -62,6 +63,7 @@ export function OwnerStudioModal({
   const [newPeriod, setNewPeriod] = useState('');
   const [newState, setNewState] = useState<EntryState>('Completed');
   const [posterUrl, setPosterUrl] = useState(DEFAULT_POSTER_FALLBACK);
+  const [posterFraming, setPosterFraming] = useState<PosterFraming>(DEFAULT_CARD_POSTER_FRAMING);
   const [certificateUrl, setCertificateUrl] = useState('');
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -95,6 +97,7 @@ export function OwnerStudioModal({
         setNewSection(found.section || 'uni');
         setNewState(found.state || 'Completed');
         setPosterUrl(found.poster);
+        setPosterFraming(found.posterFraming || DEFAULT_CARD_POSTER_FRAMING);
         setCertificateUrl(found.certificateImage || '');
         setGalleryImages(found.galleryImages || []);
         setYoutubeUrl(found.youtubeUrl || '');
@@ -110,6 +113,7 @@ export function OwnerStudioModal({
     } else {
       setNewState('Completed');
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
+      setPosterFraming(DEFAULT_CARD_POSTER_FRAMING);
       setCertificateUrl('');
       setGalleryImages([]);
       setYoutubeUrl('');
@@ -146,6 +150,7 @@ export function OwnerStudioModal({
       setEditMode('main');
       setNewState('Completed');
       setPosterUrl(DEFAULT_POSTER_FALLBACK);
+      setPosterFraming(DEFAULT_CARD_POSTER_FRAMING);
       setCertificateUrl('');
       setGalleryImages([]);
       setYoutubeUrl('');
@@ -162,6 +167,7 @@ export function OwnerStudioModal({
       setNewSection(found ? found.section || 'uni' : 'uni');
       setNewState(found ? found.state || 'Completed' : 'Completed');
       setPosterUrl(found ? found.poster : DEFAULT_POSTER_FALLBACK);
+      setPosterFraming(found?.posterFraming || DEFAULT_CARD_POSTER_FRAMING);
       setCertificateUrl(found ? found.certificateImage || '' : '');
       setGalleryImages(found ? found.galleryImages || [] : []);
       setYoutubeUrl(found ? found.youtubeUrl || '' : '');
@@ -218,6 +224,7 @@ export function OwnerStudioModal({
           period: newPeriod,
           state: newState,
           poster: posterUrl,
+          posterFraming,
           certificateImage: certificateUrl,
           galleryImages,
           branches: newEntryBranches
@@ -248,6 +255,7 @@ export function OwnerStudioModal({
         section: newSection,
         state: newState,
         poster: posterUrl,
+        posterFraming,
         certificateImage: certificateUrl,
         galleryImages,
         youtubeUrl,
@@ -581,7 +589,15 @@ export function OwnerStudioModal({
                         type="file"
                         accept="image/*"
                         onChange={handleFileChange}
-                        className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container"
+                        className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-tertiary file:text-on-tertiary file:font-label file:text-label-sm hover:file:bg-tertiary-container mb-2"
+                      />
+                      <PosterZoomEditor
+                        src={posterUrl}
+                        alt="Card poster preview"
+                        fallbackLabel={newTitle || 'Poster preview'}
+                        framing={posterFraming}
+                        onChange={setPosterFraming}
+                        heightClass="h-40"
                       />
                     </div>
 

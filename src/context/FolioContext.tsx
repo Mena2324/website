@@ -19,6 +19,7 @@ import type {
   NewEntryPayload,
   OwnerProfile,
   PortfolioBackup,
+  PosterFraming,
   ResourceLinkKind,
   SectionId,
   SiteTheme,
@@ -54,6 +55,13 @@ export const DEFAULT_HERO_FRAMING: HeroFraming = {
   showHeroText: false,
   heroTitle: 'MENATALLA ZAKY',
   heroSubtitle: 'Robotics · Embedded Systems · Creative Engineering',
+};
+
+export const DEFAULT_POSTER_FRAMING: PosterFraming = {
+  zoom: 1,
+  posX: 50,
+  posY: 50,
+  fit: 'cover',
 };
 
 export const DEFAULT_OWNER_PROFILE: OwnerProfile = {
@@ -101,6 +109,7 @@ interface FolioContextValue {
       section?: SectionId;
       state?: EntryState;
       poster: string;
+      posterFraming?: PosterFraming;
       certificateImage?: string;
       galleryImages?: string[];
       youtubeUrl: string;
@@ -115,6 +124,7 @@ interface FolioContextValue {
       rateNote?: string;
     },
   ) => void;
+  updateEntryPosterFraming: (id: string, updates: Partial<PosterFraming>) => void;
   updateEntryState: (id: string, state: EntryState) => void;
   removeEntry: (id: string) => void;
   addEntryBranch: (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => void;
@@ -239,6 +249,25 @@ function normalizeBranches(list: unknown): FolioMediaBranch[] {
   return result;
 }
 
+function normalizePosterFraming(value: unknown): PosterFraming | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const f = value as Record<string, unknown>;
+  const zoom =
+    typeof f.zoom === 'number' && !Number.isNaN(f.zoom)
+      ? Math.round(Math.min(2.5, Math.max(0.5, f.zoom)) * 100) / 100
+      : DEFAULT_POSTER_FRAMING.zoom;
+  const posX =
+    typeof f.posX === 'number' && !Number.isNaN(f.posX)
+      ? Math.round(Math.min(100, Math.max(0, f.posX)))
+      : DEFAULT_POSTER_FRAMING.posX;
+  const posY =
+    typeof f.posY === 'number' && !Number.isNaN(f.posY)
+      ? Math.round(Math.min(100, Math.max(0, f.posY)))
+      : DEFAULT_POSTER_FRAMING.posY;
+  const fit = f.fit === 'contain' ? 'contain' : 'cover';
+  return { zoom, posX, posY, fit };
+}
+
 function hydrateEntries(): FolioEntry[] {
   try {
     const saved = localStorage.getItem(ENTRIES_STORAGE_KEY);
@@ -248,6 +277,7 @@ function hydrateEntries(): FolioEntry[] {
         return parsed.map((item) => ({
           ...item,
           state: normalizeEntryState(item.state, 'Completed'),
+          posterFraming: normalizePosterFraming(item.posterFraming),
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
           galleryImages: normalizeGalleryImages(item.galleryImages),
           branches: normalizeBranches(item.branches),
@@ -761,6 +791,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         rating: normalizeRating(payload.rating, 4.5),
         rateNote: payload.rateNote !== undefined ? payload.rateNote.trim() : `Added via ${sourceLabel}.`,
         poster: payload.poster.trim() || DEFAULT_POSTER_FALLBACK,
+        posterFraming: normalizePosterFraming(payload.posterFraming),
         certificateImage: payload.certificateImage?.trim() || '',
         galleryImages: normalizeGalleryImages(payload.galleryImages),
         branches: normalizeBranches(payload.branches),
@@ -791,6 +822,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         section?: SectionId;
         state?: EntryState;
         poster: string;
+        posterFraming?: PosterFraming;
         certificateImage?: string;
         galleryImages?: string[];
         youtubeUrl: string;
@@ -815,6 +847,10 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
             categoryLabel: updates.section !== undefined ? getSectionLabel(nextSection) : item.categoryLabel,
             state: updates.state !== undefined ? normalizeEntryState(updates.state, item.state) : item.state,
             poster: updates.poster.trim() || DEFAULT_POSTER_FALLBACK,
+            posterFraming:
+              updates.posterFraming !== undefined
+                ? normalizePosterFraming(updates.posterFraming)
+                : item.posterFraming,
             certificateImage:
               updates.certificateImage !== undefined
                 ? updates.certificateImage.trim()
@@ -849,6 +885,19 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     },
     [getSectionLabel],
   );
+
+  const updateEntryPosterFraming = useCallback((id: string, updates: Partial<PosterFraming>) => {
+    setEntries((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const base = normalizePosterFraming(item.posterFraming) || DEFAULT_POSTER_FRAMING;
+        return {
+          ...item,
+          posterFraming: normalizePosterFraming({ ...base, ...updates }),
+        };
+      }),
+    );
+  }, []);
 
   const updateEntryState = useCallback((id: string, state: EntryState) => {
     setEntries((prev) =>
@@ -1107,6 +1156,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
           rating: typeof item.rating === 'number' ? item.rating : 4.5,
           rateNote: typeof item.rateNote === 'string' ? item.rateNote : '',
           poster: typeof item.poster === 'string' && item.poster.trim() ? item.poster : DEFAULT_POSTER_FALLBACK,
+          posterFraming: normalizePosterFraming(item.posterFraming),
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
           galleryImages: normalizeGalleryImages(item.galleryImages),
           branches: normalizeBranches(item.branches),
@@ -1243,6 +1293,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         lockOwner,
         addEntry,
         updateEntryMedia,
+        updateEntryPosterFraming,
         updateEntryState,
         removeEntry,
         addEntryBranch,

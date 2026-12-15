@@ -21,6 +21,12 @@ import { DetailModal } from './DetailModal';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { OwnerStudioModal } from './OwnerStudioModal';
 import { PixelSprite } from './PixelSprite';
+import {
+  clampPosterZoom,
+  DEFAULT_CARD_POSTER_FRAMING,
+  getPosterImageClass,
+  getPosterImageStyle,
+} from './PosterZoomEditor';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ResilientImage } from './ResilientImage';
 import { StarRating } from './StarRating';
@@ -41,9 +47,11 @@ function ProjectCard({
   isHorizontal?: boolean;
   onSelect: (id: string) => void;
 }) {
+  const { isOwnerUnlocked, updateEntryPosterFraming } = useFolio();
   const hasYt = Boolean(parseYouTubeId(item.youtubeUrl));
   const extraPhotoCount = item.galleryImages?.length || 0;
   const resourceCount = item.resources?.length || 0;
+  const currentZoom = item.posterFraming?.zoom ?? 1;
   const githubHref = item.githubUrl?.trim()
     ? /^https?:\/\//i.test(item.githubUrl.trim())
       ? item.githubUrl.trim()
@@ -65,13 +73,53 @@ function ProjectCard({
         isHorizontal ? 'min-w-[320px] w-[360px] shrink-0 snap-start' : 'h-full'
       } bg-surface-card border border-outline-variant hover:border-secondary rounded-md overflow-hidden flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors`}
     >
-      <div className="relative bg-surface-container">
+      <div className="relative h-40 bg-surface-container overflow-hidden">
         <ResilientImage
           src={item.poster}
           alt={`${item.title} poster`}
           fallbackLabel={item.title}
-          className="w-full h-40 object-cover"
+          style={getPosterImageStyle(item.posterFraming)}
+          className={getPosterImageClass(item.posterFraming, 'h-40')}
         />
+        {isOwnerUnlocked && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute bottom-2 right-2 z-10 inline-flex items-center rounded-full bg-surface-card/95 border border-outline-variant shadow-sm overflow-hidden"
+          >
+            <button
+              type="button"
+              onClick={() => updateEntryPosterFraming(item.id, { zoom: clampPosterZoom(currentZoom - 0.15) })}
+              disabled={currentZoom <= 0.5}
+              aria-label={`Zoom out picture for ${item.title}`}
+              title="Zoom out picture"
+              className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                zoom_out
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateEntryPosterFraming(item.id, DEFAULT_CARD_POSTER_FRAMING)}
+              title="Reset zoom to 100%"
+              className="px-1.5 py-0.5 font-label text-[10px] text-secondary tabular-nums border-x border-outline-variant hover:bg-tertiary-container transition-colors"
+            >
+              {Math.round(currentZoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => updateEntryPosterFraming(item.id, { zoom: clampPosterZoom(currentZoom + 0.15) })}
+              disabled={currentZoom >= 2.5}
+              aria-label={`Zoom in picture for ${item.title}`}
+              title="Zoom in picture"
+              className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                zoom_in
+              </span>
+            </button>
+          </div>
+        )}
         {(Boolean(item.certificateImage) || extraPhotoCount > 0 || (item.branches && item.branches.length > 0)) && (
           <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
             {Boolean(item.certificateImage) && (
