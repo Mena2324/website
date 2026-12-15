@@ -20,6 +20,7 @@ import type {
   OwnerProfile,
   PortfolioBackup,
   ResourceLinkKind,
+  SectionId,
   SiteTheme,
 } from '../types/folio';
 
@@ -93,6 +94,7 @@ interface FolioContextValue {
   updateEntryMedia: (
     id: string,
     updates: {
+      section?: SectionId;
       state?: EntryState;
       poster: string;
       certificateImage?: string;
@@ -677,6 +679,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     (
       id: string,
       updates: {
+        section?: SectionId;
         state?: EntryState;
         poster: string;
         certificateImage?: string;
@@ -696,8 +699,11 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       setEntries((prev) =>
         prev.map((item) => {
           if (item.id !== id) return item;
+          const nextSection = updates.section !== undefined ? updates.section : item.section;
           return {
             ...item,
+            section: nextSection,
+            categoryLabel: updates.section !== undefined ? getSectionLabel(nextSection) : item.categoryLabel,
             state: updates.state !== undefined ? normalizeEntryState(updates.state, item.state) : item.state,
             poster: updates.poster.trim() || DEFAULT_POSTER_FALLBACK,
             certificateImage:
@@ -732,7 +738,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         }),
       );
     },
-    [],
+    [getSectionLabel],
   );
 
   const updateEntryState = useCallback((id: string, state: EntryState) => {

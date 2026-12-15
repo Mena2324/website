@@ -277,20 +277,20 @@ html[data-site-theme='night'] body {
 @keyframes branchFloat3D {
   0%,
   100% {
-    transform: translateY(0px) rotateX(0.8deg) rotateY(-0.9deg);
+    transform: translateY(0px) rotateX(3.5deg) rotateY(-5.5deg) rotateZ(-0.35deg);
   }
   50% {
-    transform: translateY(-6px) rotateX(-0.8deg) rotateY(0.9deg);
+    transform: translateY(-10px) rotateX(-3.5deg) rotateY(5.5deg) rotateZ(0.35deg);
   }
 }
 
 .branch-card-perspective {
-  perspective: 1200px;
+  perspective: 900px;
 }
 
 .branch-card-float {
   transform-style: preserve-3d;
-  animation: branchFloat3D 5.8s ease-in-out infinite;
+  animation: branchFloat3D 5.2s ease-in-out infinite;
   will-change: transform;
 }
 

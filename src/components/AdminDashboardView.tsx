@@ -157,6 +157,7 @@ export function AdminDashboardView() {
   const [inventorySectionFilter, setInventorySectionFilter] = useState<string>('all');
   const [inventoryVideoFilter, setInventoryVideoFilter] = useState<string>('all');
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [editSection, setEditSection] = useState<SectionId>('uni');
   const [editState, setEditState] = useState<EntryState>('Completed');
   const [editPosterUrl, setEditPosterUrl] = useState('');
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
@@ -376,6 +377,7 @@ export function AdminDashboardView() {
 
   const openUpdateEditor = (item: FolioEntry) => {
     setEditingEntryId(item.id);
+    setEditSection(item.section || 'uni');
     setEditState(item.state || 'Completed');
     setEditPosterUrl(item.poster || DEFAULT_POSTER_FALLBACK);
     setEditCertificateUrl(item.certificateImage || '');
@@ -401,6 +403,7 @@ export function AdminDashboardView() {
     e.preventDefault();
     if (!editingEntryId) return;
     updateEntryMedia(editingEntryId, {
+      section: editSection,
       state: editState,
       poster: editPosterUrl,
       certificateImage: editCertificateUrl,
@@ -1362,22 +1365,52 @@ export function AdminDashboardView() {
 
                     <form onSubmit={handleUpdateSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                       <div className="lg:col-span-6 flex flex-col gap-3">
-                        <div>
-                          <label htmlFor="edit-stage-select" className="font-label text-label-lg text-on-surface block mb-1">
-                            Stage / Status
-                          </label>
-                          <select
-                            id="edit-stage-select"
-                            value={editState}
-                            onChange={(e) => setEditState(e.target.value as EntryState)}
-                            className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                          >
-                            {ENTRY_STATE_OPTIONS.map((stage) => (
-                              <option key={stage} value={stage}>
-                                {stage}
-                              </option>
-                            ))}
-                          </select>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label
+                              htmlFor="edit-section-select"
+                              className="font-label text-label-lg text-on-surface block mb-1"
+                            >
+                              Section
+                            </label>
+                            <select
+                              id="edit-section-select"
+                              value={editSection}
+                              onChange={(e) => setEditSection(e.target.value as SectionId)}
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            >
+                              <option value="uni">Uni Projects</option>
+                              <option value="personal">Personal Projects</option>
+                              <option value="competitions">Competitions</option>
+                              <option value="motorbike">Motorbike</option>
+                              <option value="archery">Archery</option>
+                              {customSections.map((sec) => (
+                                <option key={sec.id} value={sec.id}>
+                                  {sec.title}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="edit-stage-select"
+                              className="font-label text-label-lg text-on-surface block mb-1"
+                            >
+                              Stage / Status
+                            </label>
+                            <select
+                              id="edit-stage-select"
+                              value={editState}
+                              onChange={(e) => setEditState(e.target.value as EntryState)}
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            >
+                              {ENTRY_STATE_OPTIONS.map((stage) => (
+                                <option key={stage} value={stage}>
+                                  {stage}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         </div>
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1">

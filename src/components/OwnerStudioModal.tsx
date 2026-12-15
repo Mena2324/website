@@ -84,6 +84,7 @@ export function OwnerStudioModal({
     if (nextTarget !== '__new__') {
       const found = entries.find((e) => e.id === nextTarget);
       if (found) {
+        setNewSection(found.section || 'uni');
         setNewState(found.state || 'Completed');
         setPosterUrl(found.poster);
         setCertificateUrl(found.certificateImage || '');
@@ -169,6 +170,7 @@ export function OwnerStudioModal({
       setNewSolution('');
     } else {
       const found = entries.find((e) => e.id === nextVal);
+      setNewSection(found ? found.section || 'uni' : 'uni');
       setNewState(found ? found.state || 'Completed' : 'Completed');
       setPosterUrl(found ? found.poster : DEFAULT_POSTER_FALLBACK);
       setCertificateUrl(found ? found.certificateImage || '' : '');
@@ -254,6 +256,7 @@ export function OwnerStudioModal({
       addEntryBranch(targetCard, draftToBranchPayload(branchDraft, 'Milestone Update'));
     } else {
       updateEntryMedia(targetCard, {
+        section: newSection,
         state: newState,
         poster: posterUrl,
         certificateImage: certificateUrl,
@@ -529,22 +532,46 @@ export function OwnerStudioModal({
                 ) : (
                   <>
                     {targetCard !== '__new__' && (
-                      <div>
-                        <label htmlFor="owner-edit-stage" className="font-label text-label-lg text-on-surface block mb-1">
-                          Stage / Status
-                        </label>
-                        <select
-                          id="owner-edit-stage"
-                          value={newState}
-                          onChange={(e) => setNewState(e.target.value as EntryState)}
-                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                        >
-                          {ENTRY_STATE_OPTIONS.map((stage) => (
-                            <option key={stage} value={stage}>
-                              {stage}
-                            </option>
-                          ))}
-                        </select>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label htmlFor="owner-edit-section" className="font-label text-label-lg text-on-surface block mb-1">
+                            Section
+                          </label>
+                          <select
+                            id="owner-edit-section"
+                            value={newSection}
+                            onChange={(e) => setNewSection(e.target.value as SectionId)}
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                          >
+                            <option value="uni">Uni Projects</option>
+                            <option value="personal">Personal Projects</option>
+                            <option value="competitions">Competitions</option>
+                            <option value="motorbike">Motorbike</option>
+                            <option value="archery">Archery</option>
+                            {customSections.map((sec) => (
+                              <option key={sec.id} value={sec.id}>
+                                {sec.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="owner-edit-stage" className="font-label text-label-lg text-on-surface block mb-1">
+                            Stage / Status
+                          </label>
+                          <select
+                            id="owner-edit-stage"
+                            value={newState}
+                            onChange={(e) => setNewState(e.target.value as EntryState)}
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                          >
+                            {ENTRY_STATE_OPTIONS.map((stage) => (
+                              <option key={stage} value={stage}>
+                                {stage}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                     )}
                     <div>
