@@ -97,6 +97,8 @@ interface FolioContextValue {
       solution?: string;
       skillsNeeded?: string[];
       skillsLearned?: string[];
+      rating?: number;
+      rateNote?: string;
     },
   ) => void;
   addEntryBranch: (entryId: string, branch: Omit<FolioMediaBranch, 'id'>) => void;
@@ -119,6 +121,12 @@ interface FolioContextValue {
 }
 
 const FolioContext = createContext<FolioContextValue | null>(null);
+
+function normalizeRating(value: unknown, fallback = 4.5): number {
+  if (typeof value !== 'number' || Number.isNaN(value)) return fallback;
+  const clamped = Math.min(5, Math.max(0.5, value));
+  return Math.round(clamped * 2) / 2;
+}
 
 function normalizeSkillTags(list: unknown): string[] {
   if (!Array.isArray(list)) return [];
@@ -556,8 +564,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         period: cleanPeriod,
         year: yearMatch ? yearMatch[0] : '2026',
         state: payload.state || 'Completed',
-        rating: 4.5,
-        rateNote: payload.rateNote || `Added via ${sourceLabel}.`,
+        rating: normalizeRating(payload.rating, 4.5),
+        rateNote: payload.rateNote !== undefined ? payload.rateNote.trim() : `Added via ${sourceLabel}.`,
         poster: payload.poster.trim() || DEFAULT_POSTER_FALLBACK,
         certificateImage: payload.certificateImage?.trim() || '',
         branches: Array.isArray(payload.branches) ? payload.branches : [],
@@ -587,6 +595,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         solution?: string;
         skillsNeeded?: string[];
         skillsLearned?: string[];
+        rating?: number;
+        rateNote?: string;
       },
     ) => {
       setEntries((prev) =>
@@ -611,6 +621,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
               updates.skillsLearned !== undefined
                 ? normalizeSkillTags(updates.skillsLearned)
                 : item.skillsLearned || [],
+            rating: updates.rating !== undefined ? normalizeRating(updates.rating, item.rating) : item.rating,
+            rateNote: updates.rateNote !== undefined ? updates.rateNote.trim() : item.rateNote,
           };
         }),
       );

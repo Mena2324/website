@@ -109,21 +109,42 @@ function ProjectCard({
               {item.state}
             </span>
           </div>
-          <p className="font-body text-body-md text-on-surface-variant text-pretty">{item.rateNote}</p>
-          {((item.skillsLearned && item.skillsLearned.length > 0) ||
-            (item.skillsNeeded && item.skillsNeeded.length > 0)) && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              {[...(item.skillsLearned || []), ...(item.skillsNeeded || [])]
-                .filter((skill, idx, arr) => arr.findIndex((s) => s.toLowerCase() === skill.toLowerCase()) === idx)
-                .slice(0, 3)
-                .map((skill) => (
-                  <span
-                    key={`${item.id}-skill-${skill}`}
-                    className="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-outline-variant font-label text-[11px]"
-                  >
-                    {skill}
+          {item.rateNote && (
+            <p className="font-body text-body-md text-on-surface-variant text-pretty">{item.rateNote}</p>
+          )}
+          {((item.skillsNeeded && item.skillsNeeded.length > 0) ||
+            (item.skillsLearned && item.skillsLearned.length > 0)) && (
+            <div className="p-2.5 rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-1.5">
+              {item.skillsNeeded && item.skillsNeeded.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="font-label text-[10px] uppercase tracking-wider text-secondary mr-0.5">
+                    Needed:
                   </span>
-                ))}
+                  {item.skillsNeeded.map((skill) => (
+                    <span
+                      key={`${item.id}-need-${skill}`}
+                      className="px-2 py-0.5 rounded bg-surface-card text-on-surface border border-outline-variant font-label text-[11px]"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {item.skillsLearned && item.skillsLearned.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="font-label text-[10px] uppercase tracking-wider text-secondary mr-0.5">
+                    Learnt:
+                  </span>
+                  {item.skillsLearned.map((skill) => (
+                    <span
+                      key={`${item.id}-learn-${skill}`}
+                      className="px-2 py-0.5 rounded bg-tertiary text-on-tertiary font-label text-[11px]"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

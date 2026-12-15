@@ -4,19 +4,14 @@ import { DEFAULT_POSTER_FALLBACK } from '../data/initialEntries';
 import type { EntryState, SectionId } from '../types/folio';
 import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
+import { SkillTagBoxInput } from './SkillTagBoxInput';
+import { StarRatingInput } from './StarRating';
 
 interface OwnerStudioModalProps {
   isOpen: boolean;
   preselectId: string | null;
   onClose: () => void;
   onOpenFullDashboard: () => void;
-}
-
-function parseSkillsText(text: string): string[] {
-  return text
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
 }
 
 export function OwnerStudioModal({
@@ -27,6 +22,7 @@ export function OwnerStudioModal({
 }: OwnerStudioModalProps) {
   const {
     entries,
+    skills,
     customSections,
     isOwnerUnlocked,
     unlockOwner,
@@ -34,6 +30,7 @@ export function OwnerStudioModal({
     addEntry,
     updateEntryMedia,
     addEntryBranch,
+    addSkill,
     exportPortfolioBackup,
     importPortfolioBackup,
     storageQuotaExceeded,
@@ -53,8 +50,11 @@ export function OwnerStudioModal({
   const [certificateUrl, setCertificateUrl] = useState('');
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [newDescribe, setNewDescribe] = useState('');
-  const [skillsNeededText, setSkillsNeededText] = useState('');
-  const [skillsLearnedText, setSkillsLearnedText] = useState('');
+  const [entryRating, setEntryRating] = useState<number>(4.5);
+  const [entryRateNote, setEntryRateNote] = useState('');
+  const [skillsNeeded, setSkillsNeeded] = useState<string[]>([]);
+  const [skillsLearned, setSkillsLearned] = useState<string[]>([]);
+  const [syncToProfileSkills, setSyncToProfileSkills] = useState(false);
   const [showProblemSolution, setShowProblemSolution] = useState(false);
   const [newProblem, setNewProblem] = useState('');
   const [newSolution, setNewSolution] = useState('');
@@ -83,8 +83,10 @@ export function OwnerStudioModal({
         setCertificateUrl(found.certificateImage || '');
         setYoutubeUrl(found.youtubeUrl || '');
         setNewDescribe(found.describe || '');
-        setSkillsNeededText((found.skillsNeeded || []).join(', '));
-        setSkillsLearnedText((found.skillsLearned || []).join(', '));
+        setEntryRating(found.rating ?? 4.5);
+        setEntryRateNote(found.rateNote || '');
+        setSkillsNeeded(found.skillsNeeded || []);
+        setSkillsLearned(found.skillsLearned || []);
         setNewProblem(found.problem || '');
         setNewSolution(found.solution || '');
       }
@@ -95,8 +97,10 @@ export function OwnerStudioModal({
       setNewTitle('');
       setNewPeriod('');
       setNewDescribe('');
-      setSkillsNeededText('');
-      setSkillsLearnedText('');
+      setEntryRating(4.5);
+      setEntryRateNote('');
+      setSkillsNeeded([]);
+      setSkillsLearned([]);
       setNewProblem('');
       setNewSolution('');
     }
@@ -113,6 +117,26 @@ export function OwnerStudioModal({
 
   if (!isOpen) return null;
 
+  const allReusableSkills = (() => {
+    const seen = new Set<string>();
+    const combined: string[] = [];
+    const pushUnique = (raw: string) => {
+      const clean = raw.trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(clean);
+      }
+    };
+    skills.forEach(pushUnique);
+    entries.forEach((entry) => {
+      (entry.skillsNeeded || []).forEach(pushUnique);
+      (entry.skillsLearned || []).forEach(pushUnique);
+    });
+    return combined;
+  })();
+
   const handleTargetChange = (nextVal: string) => {
     setTargetCard(nextVal);
     setShowProblemSolution(false);
@@ -122,8 +146,10 @@ export function OwnerStudioModal({
       setCertificateUrl('');
       setYoutubeUrl('');
       setNewDescribe('');
-      setSkillsNeededText('');
-      setSkillsLearnedText('');
+      setEntryRating(4.5);
+      setEntryRateNote('');
+      setSkillsNeeded([]);
+      setSkillsLearned([]);
       setNewProblem('');
       setNewSolution('');
     } else {
@@ -132,8 +158,10 @@ export function OwnerStudioModal({
       setCertificateUrl(found ? found.certificateImage || '' : '');
       setYoutubeUrl(found ? found.youtubeUrl || '' : '');
       setNewDescribe(found ? found.describe || '' : '');
-      setSkillsNeededText(found ? (found.skillsNeeded || []).join(', ') : '');
-      setSkillsLearnedText(found ? (found.skillsLearned || []).join(', ') : '');
+      setEntryRating(found ? found.rating ?? 4.5 : 4.5);
+      setEntryRateNote(found ? found.rateNote || '' : '');
+      setSkillsNeeded(found ? found.skillsNeeded || [] : []);
+      setSkillsLearned(found ? found.skillsLearned || [] : []);
       setNewProblem(found ? found.problem || '' : '');
       setNewSolution(found ? found.solution || '' : '');
     }
@@ -197,11 +225,16 @@ export function OwnerStudioModal({
           describe: newDescribe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
           problem: newProblem,
           solution: newSolution,
-          skillsNeeded: parseSkillsText(skillsNeededText),
-          skillsLearned: parseSkillsText(skillsLearnedText),
+          skillsNeeded,
+          skillsLearned,
+          rating: entryRating,
+          rateNote: entryRateNote,
         },
         'Owner Media Access',
       );
+      if (syncToProfileSkills) {
+        [...skillsNeeded, ...skillsLearned].forEach((s) => addSkill(s));
+      }
     } else if (editMode === 'branch') {
       addEntryBranch(targetCard, {
         branchTitle: branchTitle.trim() || 'Milestone Update',
@@ -218,9 +251,14 @@ export function OwnerStudioModal({
         describe: newDescribe,
         problem: newProblem,
         solution: newSolution,
-        skillsNeeded: parseSkillsText(skillsNeededText),
-        skillsLearned: parseSkillsText(skillsLearnedText),
+        skillsNeeded,
+        skillsLearned,
+        rating: entryRating,
+        rateNote: entryRateNote,
       });
+      if (syncToProfileSkills) {
+        [...skillsNeeded, ...skillsLearned].forEach((s) => addSkill(s));
+      }
     }
     onClose();
   };
@@ -621,38 +659,68 @@ export function OwnerStudioModal({
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            star
+                          </span>
+                          <span>My Rating &amp; Rate Note (Shown on Card)</span>
+                        </span>
+                        <span className="font-label text-[11px] text-on-surface-variant">Click stars or ±0.5</span>
+                      </div>
+                      <StarRatingInput id="owner-rating-input" value={entryRating} onChange={setEntryRating} />
+                      <div>
+                        <label htmlFor="owner-rate-note" className="font-label text-label-sm text-on-surface block mb-1">
+                          Rate Note / Short Summary{' '}
+                          <span className="font-normal text-on-surface-variant">(Optional)</span>
+                        </label>
+                        <input
+                          id="owner-rate-note"
+                          type="text"
+                          value={entryRateNote}
+                          onChange={(e) => setEntryRateNote(e.target.value)}
+                          placeholder="Short takeaway shown on card & modal..."
+                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                             school
                           </span>
-                          <span>Skills Needed &amp; Learnt (Optional)</span>
+                          <span>Skills Needed &amp; Learnt (Shown on Card)</span>
                         </span>
-                        <span className="font-label text-[11px] text-on-surface-variant">Comma-separated</span>
+                        <span className="font-label text-[11px] text-on-surface-variant">Optional</span>
                       </div>
-                      <div>
-                        <label htmlFor="owner-skills-needed" className="font-label text-label-sm text-on-surface block mb-1">
-                          Skills Needed
-                        </label>
+                      <SkillTagBoxInput
+                        id="owner-skills-needed"
+                        label="Skills Needed"
+                        value={skillsNeeded}
+                        onChange={setSkillsNeeded}
+                        suggestions={allReusableSkills}
+                        placeholder="Type a skill & press Enter or + Add"
+                        tone="needed"
+                      />
+                      <SkillTagBoxInput
+                        id="owner-skills-learned"
+                        label="Skills Learnt"
+                        value={skillsLearned}
+                        onChange={setSkillsLearned}
+                        suggestions={allReusableSkills}
+                        placeholder="Type a skill & press Enter or + Add"
+                        tone="learned"
+                      />
+                      <label className="flex items-center gap-2 pt-1 border-t border-outline-variant cursor-pointer">
                         <input
-                          id="owner-skills-needed"
-                          type="text"
-                          value={skillsNeededText}
-                          onChange={(e) => setSkillsNeededText(e.target.value)}
-                          placeholder="e.g. STM32, 3D CAD, Soldering"
-                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                          type="checkbox"
+                          checked={syncToProfileSkills}
+                          onChange={(e) => setSyncToProfileSkills(e.target.checked)}
+                          className="w-4 h-4 accent-secondary rounded"
                         />
-                      </div>
-                      <div>
-                        <label htmlFor="owner-skills-learned" className="font-label text-label-sm text-on-surface block mb-1">
-                          Skills Learnt
-                        </label>
-                        <input
-                          id="owner-skills-learned"
-                          type="text"
-                          value={skillsLearnedText}
-                          onChange={(e) => setSkillsLearnedText(e.target.value)}
-                          placeholder="e.g. EKF Fusion, PID Tuning"
-                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                        />
-                      </div>
+                        <span className="font-label text-[11px] text-on-surface-variant">
+                          Also add these skills to Profile Core Skills box
+                        </span>
+                      </label>
                     </div>
 
                     <div className="flex flex-col gap-2.5">

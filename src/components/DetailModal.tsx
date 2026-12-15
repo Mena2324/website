@@ -137,7 +137,9 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                   {entry.rating.toFixed(1)} / 5
                 </span>
               </div>
-              <p className="font-body text-body-md text-on-surface-variant mt-1">{entry.rateNote}</p>
+              {entry.rateNote && (
+                <p className="font-body text-body-md text-on-surface-variant mt-1">{entry.rateNote}</p>
+              )}
             </div>
           </div>
 

@@ -94,6 +94,7 @@ export interface NewEntryPayload {
   solution?: string;
   skillsNeeded?: string[];
   skillsLearned?: string[];
+  rating?: number;
   rateNote?: string;
 }
 

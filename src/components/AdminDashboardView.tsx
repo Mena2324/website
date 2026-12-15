@@ -8,6 +8,8 @@ import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { PixelSprite } from './PixelSprite';
 import { ResilientImage } from './ResilientImage';
+import { SkillTagBoxInput } from './SkillTagBoxInput';
+import { StarRatingInput } from './StarRating';
 
 const SECTION_COLOR_SWATCHES = [
   { label: 'Deep Teal', hex: '#0F766E' },
@@ -19,21 +21,6 @@ const SECTION_COLOR_SWATCHES = [
   { label: 'Cobalt Blue', hex: '#005A9C' },
   { label: 'Warm Cream', hex: '#FCF9EC' },
 ];
-
-function parseSkillsText(text: string): string[] {
-  return text
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-function appendSkillToText(current: string, skill: string): string {
-  const existing = parseSkillsText(current);
-  if (existing.some((s) => s.toLowerCase() === skill.toLowerCase())) {
-    return current;
-  }
-  return existing.length > 0 ? `${existing.join(', ')}, ${skill}` : skill;
-}
 
 function YouTubePreviewBox({ url, emptyMsg }: { url: string; emptyMsg: string }) {
   const id = parseYouTubeId(url);
@@ -126,8 +113,11 @@ export function AdminDashboardView() {
   const [newCertificateUrl, setNewCertificateUrl] = useState('');
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
   const [newDescription, setNewDescription] = useState('');
-  const [newSkillsNeededText, setNewSkillsNeededText] = useState('');
-  const [newSkillsLearnedText, setNewSkillsLearnedText] = useState('');
+  const [newRating, setNewRating] = useState<number>(4.5);
+  const [newRateNote, setNewRateNote] = useState('');
+  const [newSkillsNeeded, setNewSkillsNeeded] = useState<string[]>([]);
+  const [newSkillsLearned, setNewSkillsLearned] = useState<string[]>([]);
+  const [syncNewSkillsToProfile, setSyncNewSkillsToProfile] = useState(false);
   const [showNewProblemSolution, setShowNewProblemSolution] = useState(false);
   const [newProblem, setNewProblem] = useState('');
   const [newSolution, setNewSolution] = useState('');
@@ -148,8 +138,11 @@ export function AdminDashboardView() {
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
   const [editDescription, setEditDescription] = useState('');
-  const [editSkillsNeededText, setEditSkillsNeededText] = useState('');
-  const [editSkillsLearnedText, setEditSkillsLearnedText] = useState('');
+  const [editRating, setEditRating] = useState<number>(4.5);
+  const [editRateNote, setEditRateNote] = useState('');
+  const [editSkillsNeeded, setEditSkillsNeeded] = useState<string[]>([]);
+  const [editSkillsLearned, setEditSkillsLearned] = useState<string[]>([]);
+  const [syncEditSkillsToProfile, setSyncEditSkillsToProfile] = useState(false);
   const [showEditProblemSolution, setShowEditProblemSolution] = useState(false);
   const [editProblem, setEditProblem] = useState('');
   const [editSolution, setEditSolution] = useState('');
@@ -224,6 +217,26 @@ export function AdminDashboardView() {
     () => entries.find((e) => e.id === editingEntryId) || null,
     [entries, editingEntryId],
   );
+
+  const allReusableSkills = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: string[] = [];
+    const pushUnique = (raw: string) => {
+      const clean = raw.trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(clean);
+      }
+    };
+    skills.forEach(pushUnique);
+    entries.forEach((entry) => {
+      (entry.skillsNeeded || []).forEach(pushUnique);
+      (entry.skillsLearned || []).forEach(pushUnique);
+    });
+    return combined;
+  }, [skills, entries]);
 
   const allMessages = useMemo(() => {
     const list: { entry: FolioEntry; comment: FolioComment; idx: number; key: string }[] = [];
@@ -321,20 +334,26 @@ export function AdminDashboardView() {
         describe: newDescription,
         problem: newProblem,
         solution: newSolution,
-        skillsNeeded: parseSkillsText(newSkillsNeededText),
-        skillsLearned: parseSkillsText(newSkillsLearnedText),
-        rateNote: 'Added via Owner Media Dashboard.',
+        skillsNeeded: newSkillsNeeded,
+        skillsLearned: newSkillsLearned,
+        rating: newRating,
+        rateNote: newRateNote,
       },
       'Owner Media Dashboard',
     );
+    if (syncNewSkillsToProfile) {
+      [...newSkillsNeeded, ...newSkillsLearned].forEach((s) => addSkill(s));
+    }
     setNewTitle('');
     setNewPeriod('');
     setNewPosterUrl(DEFAULT_POSTER_FALLBACK);
     setNewCertificateUrl('');
     setNewYoutubeUrl('');
     setNewDescription('');
-    setNewSkillsNeededText('');
-    setNewSkillsLearnedText('');
+    setNewRating(4.5);
+    setNewRateNote('');
+    setNewSkillsNeeded([]);
+    setNewSkillsLearned([]);
     setNewProblem('');
     setNewSolution('');
     setShowNewProblemSolution(false);
@@ -353,8 +372,10 @@ export function AdminDashboardView() {
     setEditCertificateUrl(item.certificateImage || '');
     setEditYoutubeUrl(item.youtubeUrl || '');
     setEditDescription(item.describe || '');
-    setEditSkillsNeededText((item.skillsNeeded || []).join(', '));
-    setEditSkillsLearnedText((item.skillsLearned || []).join(', '));
+    setEditRating(item.rating ?? 4.5);
+    setEditRateNote(item.rateNote || '');
+    setEditSkillsNeeded(item.skillsNeeded || []);
+    setEditSkillsLearned(item.skillsLearned || []);
     setEditProblem(item.problem || '');
     setEditSolution(item.solution || '');
     setShowEditProblemSolution(false);
@@ -378,9 +399,14 @@ export function AdminDashboardView() {
       describe: editDescription,
       problem: editProblem,
       solution: editSolution,
-      skillsNeeded: parseSkillsText(editSkillsNeededText),
-      skillsLearned: parseSkillsText(editSkillsLearnedText),
+      skillsNeeded: editSkillsNeeded,
+      skillsLearned: editSkillsLearned,
+      rating: editRating,
+      rateNote: editRateNote,
     });
+    if (syncEditSkillsToProfile) {
+      [...editSkillsNeeded, ...editSkillsLearned].forEach((s) => addSkill(s));
+    }
     setUpdateToastVisible(true);
     setTimeout(() => setUpdateToastVisible(false), 2600);
   };
@@ -967,70 +993,70 @@ export function AdminDashboardView() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                            star
+                          </span>
+                          <span>My Rating &amp; Rate Note (Shown on Card)</span>
+                        </span>
+                        <span className="font-label text-[11px] text-on-surface-variant">Click stars or ±0.5</span>
+                      </div>
+                      <StarRatingInput id="new-rating-input" value={newRating} onChange={setNewRating} />
+                      <div>
+                        <label htmlFor="new-rate-note" className="font-label text-label-sm text-on-surface block mb-1">
+                          Rate Note / Short Card Summary <span className="text-on-surface-variant font-normal">(Optional)</span>
+                        </label>
+                        <input
+                          id="new-rate-note"
+                          type="text"
+                          value={newRateNote}
+                          onChange={(e) => setNewRateNote(e.target.value)}
+                          placeholder="e.g. Clean sensor fusion loop and strong field stability."
+                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                             school
                           </span>
-                          <span>Skills Needed &amp; Skills Learnt (Optional)</span>
+                          <span>Skills Needed &amp; Skills Learnt (Shown on Card)</span>
                         </span>
-                        <span className="font-label text-[11px] text-on-surface-variant">Comma-separated</span>
+                        <span className="font-label text-[11px] text-on-surface-variant">Optional</span>
                       </div>
 
-                      <div>
-                        <label htmlFor="new-skills-needed" className="font-label text-label-sm text-on-surface block mb-1">
-                          Skills Needed
-                        </label>
-                        <input
-                          id="new-skills-needed"
-                          type="text"
-                          value={newSkillsNeededText}
-                          onChange={(e) => setNewSkillsNeededText(e.target.value)}
-                          placeholder="e.g. STM32 & C++, 3D CAD, Soldering"
-                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                        />
-                        {skills.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                            <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
-                            {skills.map((s) => (
-                              <button
-                                key={`new-need-${s}`}
-                                type="button"
-                                onClick={() => setNewSkillsNeededText((prev) => appendSkillToText(prev, s))}
-                                className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
-                              >
-                                + {s}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      <SkillTagBoxInput
+                        id="new-skills-needed"
+                        label="Skills Needed"
+                        value={newSkillsNeeded}
+                        onChange={setNewSkillsNeeded}
+                        suggestions={allReusableSkills}
+                        placeholder="Type a skill & press Enter or + Add"
+                        tone="needed"
+                      />
 
-                      <div>
-                        <label htmlFor="new-skills-learned" className="font-label text-label-sm text-on-surface block mb-1">
-                          Skills Learnt
-                        </label>
+                      <SkillTagBoxInput
+                        id="new-skills-learned"
+                        label="Skills Learnt"
+                        value={newSkillsLearned}
+                        onChange={setNewSkillsLearned}
+                        suggestions={allReusableSkills}
+                        placeholder="Type a skill & press Enter or + Add"
+                        tone="learned"
+                      />
+
+                      <label className="flex items-center gap-2 pt-1 border-t border-outline-variant cursor-pointer">
                         <input
-                          id="new-skills-learned"
-                          type="text"
-                          value={newSkillsLearnedText}
-                          onChange={(e) => setNewSkillsLearnedText(e.target.value)}
-                          placeholder="e.g. EKF Sensor Fusion, PID Tuning"
-                          className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                          type="checkbox"
+                          checked={syncNewSkillsToProfile}
+                          onChange={(e) => setSyncNewSkillsToProfile(e.target.checked)}
+                          className="w-4 h-4 accent-secondary rounded"
                         />
-                        {skills.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                            <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
-                            {skills.map((s) => (
-                              <button
-                                key={`new-learn-${s}`}
-                                type="button"
-                                onClick={() => setNewSkillsLearnedText((prev) => appendSkillToText(prev, s))}
-                                className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
-                              >
-                                + {s}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                        <span className="font-label text-[11px] text-on-surface-variant">
+                          Also add these skills to my Profile Core Skills box
+                        </span>
+                      </label>
                     </div>
 
                     <div className="flex flex-col gap-2.5">
@@ -1449,68 +1475,71 @@ export function AdminDashboardView() {
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
                               <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                                star
+                              </span>
+                              <span>My Rating &amp; Rate Note (Shown on Card)</span>
+                            </span>
+                            <span className="font-label text-[11px] text-on-surface-variant">Click stars or ±0.5</span>
+                          </div>
+                          <StarRatingInput id="edit-rating-input" value={editRating} onChange={setEditRating} />
+                          <div>
+                            <label htmlFor="edit-rate-note" className="font-label text-label-sm text-on-surface block mb-1">
+                              Rate Note / Short Card Summary{' '}
+                              <span className="text-on-surface-variant font-normal">(Optional)</span>
+                            </label>
+                            <input
+                              id="edit-rate-note"
+                              type="text"
+                              value={editRateNote}
+                              onChange={(e) => setEditRateNote(e.target.value)}
+                              placeholder="e.g. Clean sensor fusion loop and strong field stability."
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-label text-label-sm text-secondary flex items-center gap-1.5">
+                              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                                 school
                               </span>
-                              <span>Skills Needed &amp; Skills Learnt (Optional)</span>
+                              <span>Skills Needed &amp; Skills Learnt (Shown on Card)</span>
                             </span>
-                            <span className="font-label text-[11px] text-on-surface-variant">Comma-separated</span>
+                            <span className="font-label text-[11px] text-on-surface-variant">Optional</span>
                           </div>
-                          <div>
-                            <label htmlFor="edit-skills-needed" className="font-label text-label-sm text-on-surface block mb-1">
-                              Skills Needed
-                            </label>
+
+                          <SkillTagBoxInput
+                            id="edit-skills-needed"
+                            label="Skills Needed"
+                            value={editSkillsNeeded}
+                            onChange={setEditSkillsNeeded}
+                            suggestions={allReusableSkills}
+                            placeholder="Type a skill & press Enter or + Add"
+                            tone="needed"
+                          />
+
+                          <SkillTagBoxInput
+                            id="edit-skills-learned"
+                            label="Skills Learnt"
+                            value={editSkillsLearned}
+                            onChange={setEditSkillsLearned}
+                            suggestions={allReusableSkills}
+                            placeholder="Type a skill & press Enter or + Add"
+                            tone="learned"
+                          />
+
+                          <label className="flex items-center gap-2 pt-1 border-t border-outline-variant cursor-pointer">
                             <input
-                              id="edit-skills-needed"
-                              type="text"
-                              value={editSkillsNeededText}
-                              onChange={(e) => setEditSkillsNeededText(e.target.value)}
-                              placeholder="e.g. STM32 & C++, 3D CAD, Soldering"
-                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                              type="checkbox"
+                              checked={syncEditSkillsToProfile}
+                              onChange={(e) => setSyncEditSkillsToProfile(e.target.checked)}
+                              className="w-4 h-4 accent-secondary rounded"
                             />
-                            {skills.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
-                                {skills.map((s) => (
-                                  <button
-                                    key={`edit-need-${s}`}
-                                    type="button"
-                                    onClick={() => setEditSkillsNeededText((prev) => appendSkillToText(prev, s))}
-                                    className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
-                                  >
-                                    + {s}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                          <div>
-                            <label htmlFor="edit-skills-learned" className="font-label text-label-sm text-on-surface block mb-1">
-                              Skills Learnt
-                            </label>
-                            <input
-                              id="edit-skills-learned"
-                              type="text"
-                              value={editSkillsLearnedText}
-                              onChange={(e) => setEditSkillsLearnedText(e.target.value)}
-                              placeholder="e.g. EKF Sensor Fusion, PID Tuning"
-                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
-                            />
-                            {skills.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                                <span className="font-label text-[11px] text-on-surface-variant">Quick add:</span>
-                                {skills.map((s) => (
-                                  <button
-                                    key={`edit-learn-${s}`}
-                                    type="button"
-                                    onClick={() => setEditSkillsLearnedText((prev) => appendSkillToText(prev, s))}
-                                    className="px-2 py-0.5 rounded bg-surface-card border border-outline-variant hover:border-secondary font-label text-[11px] text-on-surface transition-colors"
-                                  >
-                                    + {s}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                            <span className="font-label text-[11px] text-on-surface-variant">
+                              Also add these skills to my Profile Core Skills box
+                            </span>
+                          </label>
                         </div>
 
                         <div className="flex flex-col gap-2.5">
