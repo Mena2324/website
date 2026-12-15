@@ -4,6 +4,13 @@ import { DEFAULT_POSTER_FALLBACK, ENTRY_STATE_OPTIONS } from '../data/initialEnt
 import type { EntryState, FolioResourceLink, SectionId } from '../types/folio';
 import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
+import {
+  type BranchDraft,
+  BranchFieldsEditor,
+  createEmptyBranchDraft,
+  draftToBranchPayload,
+  hasBranchDraftContent,
+} from './BranchFieldsEditor';
 import { GalleryImagesEditor } from './GalleryImagesEditor';
 import { ResourceLinksEditor } from './ResourceLinksEditor';
 import { SkillTagBoxInput } from './SkillTagBoxInput';
@@ -52,7 +59,6 @@ export function OwnerStudioModal({
   const [certificateUrl, setCertificateUrl] = useState('');
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [youtubeUrl, setYoutubeUrl] = useState('');
-  const [githubUrl, setGithubUrl] = useState('');
   const [resources, setResources] = useState<FolioResourceLink[]>([]);
   const [newDescribe, setNewDescribe] = useState('');
   const [entryRating, setEntryRating] = useState<number>(4.5);
@@ -63,11 +69,8 @@ export function OwnerStudioModal({
   const [showProblemSolution, setShowProblemSolution] = useState(false);
   const [newProblem, setNewProblem] = useState('');
   const [newSolution, setNewSolution] = useState('');
-  const [branchTitle, setBranchTitle] = useState('');
-  const [branchDate, setBranchDate] = useState('');
-  const [branchNotes, setBranchNotes] = useState('');
-  const [branchCertUrl, setBranchCertUrl] = useState('');
-  const [branchYtUrl, setBranchYtUrl] = useState('');
+  const [branchDraft, setBranchDraft] = useState<BranchDraft>(createEmptyBranchDraft);
+  const [newEntryBranches, setNewEntryBranches] = useState<BranchDraft[]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -76,11 +79,8 @@ export function OwnerStudioModal({
     setTargetCard(nextTarget);
     setEditMode('main');
     setShowProblemSolution(false);
-    setBranchTitle('');
-    setBranchDate('');
-    setBranchNotes('');
-    setBranchCertUrl('');
-    setBranchYtUrl('');
+    setBranchDraft(createEmptyBranchDraft());
+    setNewEntryBranches([]);
     if (nextTarget !== '__new__') {
       const found = entries.find((e) => e.id === nextTarget);
       if (found) {
@@ -89,7 +89,6 @@ export function OwnerStudioModal({
         setCertificateUrl(found.certificateImage || '');
         setGalleryImages(found.galleryImages || []);
         setYoutubeUrl(found.youtubeUrl || '');
-        setGithubUrl(found.githubUrl || '');
         setResources(found.resources || []);
         setNewDescribe(found.describe || '');
         setEntryRating(found.rating ?? 4.5);
@@ -105,7 +104,6 @@ export function OwnerStudioModal({
       setCertificateUrl('');
       setGalleryImages([]);
       setYoutubeUrl('');
-      setGithubUrl('');
       setResources([]);
       setNewTitle('');
       setNewPeriod('');
@@ -153,6 +151,7 @@ export function OwnerStudioModal({
   const handleTargetChange = (nextVal: string) => {
     setTargetCard(nextVal);
     setShowProblemSolution(false);
+    setNewEntryBranches([]);
     if (nextVal === '__new__') {
       setEditMode('main');
       setNewState('Completed');
@@ -160,7 +159,6 @@ export function OwnerStudioModal({
       setCertificateUrl('');
       setGalleryImages([]);
       setYoutubeUrl('');
-      setGithubUrl('');
       setResources([]);
       setNewDescribe('');
       setEntryRating(4.5);
@@ -176,7 +174,6 @@ export function OwnerStudioModal({
       setCertificateUrl(found ? found.certificateImage || '' : '');
       setGalleryImages(found ? found.galleryImages || [] : []);
       setYoutubeUrl(found ? found.youtubeUrl || '' : '');
-      setGithubUrl(found ? found.githubUrl || '' : '');
       setResources(found ? found.resources || [] : []);
       setNewDescribe(found ? found.describe || '' : '');
       setEntryRating(found ? found.rating ?? 4.5 : 4.5);
@@ -220,17 +217,6 @@ export function OwnerStudioModal({
     }
   };
 
-  const handleBranchCertFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const dataUrl = await resizeImageFileToDataUrl(file, 1400, 0.85);
-      setBranchCertUrl(dataUrl);
-    } catch {
-      // Ignore unreadable file
-    }
-  };
-
   const handleSaveMedia = (e: React.FormEvent) => {
     e.preventDefault();
     if (targetCard === '__new__') {
@@ -243,8 +229,13 @@ export function OwnerStudioModal({
           poster: posterUrl,
           certificateImage: certificateUrl,
           galleryImages,
+          branches: newEntryBranches
+            .filter((b) => hasBranchDraftContent(b))
+            .map((b, idx) => ({
+              id: `branch-${Date.now()}-${idx}`,
+              ...draftToBranchPayload(b, `Branch ${idx + 1}`),
+            })),
           youtubeUrl,
-          githubUrl,
           resources,
           describe: newDescribe.trim() || 'Poster and unlisted YouTube demonstration added by owner.',
           problem: newProblem,
@@ -260,13 +251,7 @@ export function OwnerStudioModal({
         [...skillsNeeded, ...skillsLearned].forEach((s) => addSkill(s));
       }
     } else if (editMode === 'branch') {
-      addEntryBranch(targetCard, {
-        branchTitle: branchTitle.trim() || 'Milestone Update',
-        dateLabel: branchDate.trim() || 'Update',
-        notes: branchNotes.trim(),
-        certificateImage: branchCertUrl,
-        youtubeUrl: branchYtUrl,
-      });
+      addEntryBranch(targetCard, draftToBranchPayload(branchDraft, 'Milestone Update'));
     } else {
       updateEntryMedia(targetCard, {
         state: newState,
@@ -274,7 +259,6 @@ export function OwnerStudioModal({
         certificateImage: certificateUrl,
         galleryImages,
         youtubeUrl,
-        githubUrl,
         resources,
         describe: newDescribe,
         problem: newProblem,
@@ -533,66 +517,13 @@ export function OwnerStudioModal({
                 )}
 
                 {targetCard !== '__new__' && editMode === 'branch' ? (
-                  <div className="flex flex-col gap-3 p-3.5 rounded-md border border-outline-variant bg-surface-container-low">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        required
-                        value={branchTitle}
-                        onChange={(e) => setBranchTitle(e.target.value)}
-                        placeholder="Branch title (e.g. Finals Award)"
-                        className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
-                      />
-                      <input
-                        type="text"
-                        value={branchDate}
-                        onChange={(e) => setBranchDate(e.target.value)}
-                        placeholder="Stage / Date (e.g. Jan 2027)"
-                        className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
-                      />
-                    </div>
-                    <textarea
-                      rows={3}
-                      value={branchNotes}
-                      onChange={(e) => setBranchNotes(e.target.value)}
-                      placeholder="Update notes (shown on left side)..."
-                      className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
-                    />
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-label text-label-sm text-on-surface">
-                          New Certificate Image (Shown on Right)
-                        </span>
-                        {branchCertUrl && (
-                          <button
-                            type="button"
-                            onClick={() => setBranchCertUrl('')}
-                            className="font-label text-label-sm text-error hover:underline"
-                          >
-                            Clear
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        type="text"
-                        value={branchCertUrl}
-                        onChange={(e) => setBranchCertUrl(e.target.value)}
-                        placeholder="New certificate URL or upload below..."
-                        className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
-                      />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleBranchCertFileChange}
-                        className="block w-full text-body-md text-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm"
-                      />
-                    </div>
-                    <input
-                      type="url"
-                      value={branchYtUrl}
-                      onChange={(e) => setBranchYtUrl(e.target.value)}
-                      placeholder="Optional unlisted YouTube URL for this update"
-                      className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2"
+                  <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low">
+                    <BranchFieldsEditor
+                      idPrefix="owner-branch"
+                      draft={branchDraft}
+                      onChange={setBranchDraft}
+                      skillSuggestions={allReusableSkills}
+                      compact
                     />
                   </div>
                 ) : (
@@ -698,8 +629,6 @@ export function OwnerStudioModal({
 
                     <ResourceLinksEditor
                       idPrefix="owner"
-                      githubUrl={githubUrl}
-                      onGithubUrlChange={setGithubUrl}
                       resources={resources}
                       onResourcesChange={setResources}
                     />
@@ -858,6 +787,68 @@ export function OwnerStudioModal({
                         </div>
                       )}
                     </div>
+                    {targetCard === '__new__' && (
+                      <div className="p-3 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="font-label text-label-sm text-on-surface flex items-center gap-1.5">
+                              <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">
+                                alt_route
+                              </span>
+                              <span>Branches (Optional)</span>
+                            </span>
+                            <span className="font-body text-[11px] text-on-surface-variant block">
+                              {newEntryBranches.length === 0
+                                ? 'Main entry only unless you add a branch.'
+                                : `${newEntryBranches.length} branch${newEntryBranches.length === 1 ? '' : 'es'} added`}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setNewEntryBranches((prev) => [...prev, createEmptyBranchDraft()])}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm whitespace-nowrap transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                              add
+                            </span>
+                            <span>{newEntryBranches.length === 0 ? 'Add Branch' : 'Add Another Branch'}</span>
+                          </button>
+                        </div>
+
+                        {newEntryBranches.map((branchItem, idx) => (
+                          <div
+                            key={`owner-new-branch-${idx}`}
+                            className="p-3 rounded border border-outline-variant bg-surface-card flex flex-col gap-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-outline-variant">
+                              <span className="font-label text-label-sm text-secondary tabular-nums">
+                                Branch {idx + 1} · {branchItem.state}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setNewEntryBranches((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
+                                }
+                                className="font-label text-[11px] text-error hover:underline"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                            <BranchFieldsEditor
+                              idPrefix={`owner-new-branch-${idx}`}
+                              draft={branchItem}
+                              onChange={(nextDraft) =>
+                                setNewEntryBranches((prev) =>
+                                  prev.map((curr, itemIdx) => (itemIdx === idx ? nextDraft : curr)),
+                                )
+                              }
+                              skillSuggestions={allReusableSkills}
+                              compact
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </>
                 )}
 

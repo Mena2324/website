@@ -1,11 +1,477 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFolio } from '../context/FolioContext';
-import { getStateBadgeClass, parseYouTubeId } from '../data/initialEntries';
-import type { FolioEntry } from '../types/folio';
-import { resizeImageFileToDataUrl } from '../utils/imageUpload';
+import { ENTRY_STATE_OPTIONS, getStateBadgeClass, parseYouTubeId } from '../data/initialEntries';
+import type { EntryState, FolioEntry, FolioMediaBranch } from '../types/folio';
+import {
+  type BranchDraft,
+  BranchFieldsEditor,
+  branchToDraft,
+  createEmptyBranchDraft,
+  draftToBranchPayload,
+  hasBranchDraftContent,
+} from './BranchFieldsEditor';
 import { ResilientImage } from './ResilientImage';
 import { getResourceIcon } from './ResourceLinksEditor';
 import { StarRating } from './StarRating';
+
+function BranchTimelineCard({
+  branch,
+  idx,
+  isOwnerUnlocked,
+  skillSuggestions,
+  onUpdate,
+  onRemove,
+}: {
+  branch: FolioMediaBranch;
+  idx: number;
+  isOwnerUnlocked: boolean;
+  skillSuggestions: string[];
+  onUpdate: (updates: Partial<Omit<FolioMediaBranch, 'id'>>) => void;
+  onRemove: () => void;
+}) {
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState<BranchDraft>(() => branchToDraft(branch));
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  const branchYt = parseYouTubeId(branch.youtubeUrl);
+  const branchImages = branch.galleryImages || [];
+  const branchLinks = branch.resources || [];
+  const branchStage: EntryState = branch.state || 'Completed';
+  const branchSkillsNeeded = branch.skillsNeeded || [];
+  const branchSkillsLearned = branch.skillsLearned || [];
+  const hasBranchRating = typeof branch.rating === 'number';
+
+  useEffect(() => {
+    if (!isEditing) {
+      setEditDraft(branchToDraft(branch));
+    }
+  }, [branch, isEditing]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isEditing || !cardRef.current) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const rect = cardRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      rx: -ny * 10,
+      ry: nx * 12,
+      gx: ((e.clientX - rect.left) / rect.width) * 100,
+      gy: ((e.clientY - rect.top) / rect.height) * 100,
+      active: true,
+    });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt((prev) => ({ ...prev, rx: 0, ry: 0, active: false }));
+  };
+
+  return (
+    <article className="relative branch-card-perspective">
+      <span
+        aria-hidden="true"
+        className="absolute -left-[29px] top-5 w-4 h-4 rounded-full bg-secondary border-2 border-surface-card shadow"
+      />
+      <div
+        ref={cardRef}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        style={{
+          animationDelay: `${(idx % 5) * 0.65}s`,
+          transform: tilt.active
+            ? `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) translateY(-6px) translateZ(14px) scale3d(1.01, 1.01, 1.01)`
+            : undefined,
+          transition: tilt.active
+            ? 'transform 90ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease'
+            : 'transform 360ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 360ms ease',
+        }}
+        className={`relative rounded-lg border border-outline-variant bg-surface p-4 lg:p-5 ${
+          isEditing
+            ? 'shadow-md border-secondary'
+            : `branch-card-float ${
+                tilt.active
+                  ? 'shadow-2xl border-secondary/80'
+                  : 'shadow-[0_12px_28px_-12px_rgba(0,16,91,0.22)] hover:border-secondary/80'
+              }`
+        }`}
+      >
+        {!isEditing && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-lg transition-opacity duration-200"
+            style={{
+              opacity: tilt.active ? 1 : 0,
+              background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22), transparent 55%)`,
+            }}
+          />
+        )}
+
+        {isEditing ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onUpdate(draftToBranchPayload(editDraft, branch.branchTitle));
+              setIsEditing(false);
+            }}
+            className="relative flex flex-col gap-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+              <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
+                Editing Branch {idx + 1}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditDraft(branchToDraft(branch));
+                  setIsEditing(false);
+                }}
+                className="font-label text-label-sm text-on-surface-variant hover:text-on-surface"
+              >
+                Cancel
+              </button>
+            </div>
+            <BranchFieldsEditor
+              idPrefix={`detail-edit-branch-${branch.id}`}
+              draft={editDraft}
+              onChange={setEditDraft}
+              skillSuggestions={skillSuggestions}
+              compact
+            />
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditDraft(branchToDraft(branch));
+                  setIsEditing(false);
+                }}
+                className="px-3.5 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface font-label text-label-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-sm transition-colors"
+              >
+                Save Branch
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-start [transform-style:preserve-3d]">
+            {/* LEFT: Stage, Title, Rating, Notes, Skills, Problem/Solution & Links */}
+            <div
+              className="lg:col-span-7 flex flex-col gap-3 transition-transform duration-200"
+              style={{ transform: tilt.active ? 'translateZ(12px)' : 'translateZ(0px)' }}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums">
+                      Branch {idx + 1} · {branch.dateLabel}
+                    </span>
+                    {isOwnerUnlocked ? (
+                      <select
+                        aria-label={`Change stage for branch ${branch.branchTitle}`}
+                        value={branchStage}
+                        onChange={(e) => onUpdate({ state: e.target.value as EntryState })}
+                        className={`rounded-full px-2.5 py-0.5 font-label text-label-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-secondary ${getStateBadgeClass(branchStage)}`}
+                      >
+                        {ENTRY_STATE_OPTIONS.map((stage) => (
+                          <option key={stage} value={stage} className="bg-surface-card text-on-surface">
+                            {stage}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${getStateBadgeClass(branchStage)}`}
+                      >
+                        {branchStage}
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="font-title text-title-md text-on-surface">{branch.branchTitle}</h4>
+                </div>
+
+                {isOwnerUnlocked && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+                        setIsEditing(true);
+                      }}
+                      className="px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container hover:bg-secondary hover:text-on-secondary font-label text-label-sm transition-colors"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onRemove}
+                      className="font-label text-label-sm text-error hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {(hasBranchRating || Boolean(branch.rateNote)) && (
+                <div className="p-2.5 rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+                  {hasBranchRating && (
+                    <div className="flex items-center gap-1.5">
+                      <StarRating rating={branch.rating || 4.5} />
+                      <span className="font-label text-label-sm text-on-surface tabular-nums">
+                        {(branch.rating || 4.5).toFixed(1)} / 5
+                      </span>
+                    </div>
+                  )}
+                  {branch.rateNote && (
+                    <p className="font-body text-xs text-on-surface-variant">{branch.rateNote}</p>
+                  )}
+                </div>
+              )}
+
+              {branch.notes && (
+                <p className="font-body text-body-md text-on-surface-variant text-pretty">{branch.notes}</p>
+              )}
+
+              {(branchSkillsNeeded.length > 0 || branchSkillsLearned.length > 0) && (
+                <div className="p-2.5 rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-1.5">
+                  {branchSkillsNeeded.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="font-label text-[10px] uppercase tracking-wider text-secondary mr-0.5">
+                        Needed:
+                      </span>
+                      {branchSkillsNeeded.map((skill) => (
+                        <span
+                          key={`b-need-${branch.id}-${skill}`}
+                          className="px-2 py-0.5 rounded bg-surface-card text-on-surface border border-outline-variant font-label text-[11px]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {branchSkillsLearned.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="font-label text-[10px] uppercase tracking-wider text-secondary mr-0.5">
+                        Learnt:
+                      </span>
+                      {branchSkillsLearned.map((skill) => (
+                        <span
+                          key={`b-learn-${branch.id}-${skill}`}
+                          className="px-2 py-0.5 rounded bg-tertiary text-on-tertiary font-label text-[11px]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(Boolean(branch.problem?.trim()) || Boolean(branch.solution?.trim())) && (
+                <div className="grid grid-cols-1 gap-2">
+                  {Boolean(branch.problem?.trim()) && (
+                    <div className="p-2.5 rounded border border-outline-variant bg-surface-container-low">
+                      <span className="font-label text-[11px] text-error block mb-0.5">Problem</span>
+                      <p className="font-body text-xs text-on-surface-variant">{branch.problem}</p>
+                    </div>
+                  )}
+                  {Boolean(branch.solution?.trim()) && (
+                    <div className="p-2.5 rounded border border-outline-variant bg-tertiary-container">
+                      <span className="font-label text-[11px] text-on-tertiary-container block mb-0.5">
+                        Solution
+                      </span>
+                      <p className="font-body text-xs text-on-tertiary-container">{branch.solution}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {branchYt && (
+                <div className="pt-0.5">
+                  <a
+                    href={branch.youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      smart_display
+                    </span>
+                    <span>Watch Update Video ↗</span>
+                  </a>
+                </div>
+              )}
+
+              {branchLinks.length > 0 && (
+                <div className="pt-1 flex flex-col gap-1.5">
+                  <span className="font-label text-[11px] uppercase tracking-wider text-secondary">
+                    Branch Links &amp; Resources
+                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    {branchLinks.map((res) => (
+                      <a
+                        key={res.id}
+                        href={res.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2.5 px-3 py-2 rounded border border-outline-variant bg-surface-container-low text-on-surface hover:border-secondary hover:bg-tertiary-container transition-colors"
+                      >
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span
+                            className="material-symbols-outlined text-[17px] text-secondary shrink-0"
+                            aria-hidden="true"
+                          >
+                            {getResourceIcon(res.kind)}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="font-label text-label-sm text-on-surface block truncate">{res.label}</span>
+                            <span className="font-body text-[11px] text-on-surface-variant block truncate">
+                              {res.url}
+                            </span>
+                          </div>
+                        </div>
+                        <span
+                          className="material-symbols-outlined text-[15px] text-secondary shrink-0"
+                          aria-hidden="true"
+                        >
+                          open_in_new
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT: Branch Certificate, Own Pictures & Video (lifted in 3D Z-space on hover) */}
+            <div
+              className="lg:col-span-5 flex flex-col gap-3 transition-transform duration-200"
+              style={{ transform: tilt.active ? 'translateZ(22px)' : 'translateZ(0px)' }}
+            >
+              {branch.certificateImage && (
+                <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden shadow-sm">
+                  <div className="p-2 flex items-center justify-center">
+                    <ResilientImage
+                      src={branch.certificateImage}
+                      alt={`${branch.branchTitle} certificate`}
+                      fallbackLabel={branch.branchTitle}
+                      className="w-full max-h-60 object-contain rounded"
+                    />
+                  </div>
+                  <div className="px-3 py-2 bg-surface-container-low border-t border-outline-variant flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant">
+                    <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
+                      workspace_premium
+                    </span>
+                    <span>New Certificate · {branch.dateLabel}</span>
+                  </div>
+                </div>
+              )}
+
+              {branchImages.length > 0 && (
+                <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden shadow-sm">
+                  <div className="relative p-2 flex items-center justify-center">
+                    <ResilientImage
+                      src={branchImages[Math.min(activeImgIdx, branchImages.length - 1)]}
+                      alt={`${branch.branchTitle} photo ${Math.min(activeImgIdx, branchImages.length - 1) + 1}`}
+                      fallbackLabel={branch.branchTitle}
+                      className="w-full max-h-60 object-contain rounded"
+                    />
+                    {branchImages.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveImgIdx((prev) => (prev - 1 + branchImages.length) % branchImages.length)
+                          }
+                          aria-label="Previous branch photo"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            chevron_left
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveImgIdx((prev) => (prev + 1) % branchImages.length)}
+                          aria-label="Next branch photo"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface-card/90 border border-outline-variant text-on-surface hover:bg-tertiary-container flex items-center justify-center shadow"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            chevron_right
+                          </span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <div className="px-3 py-1.5 bg-surface-container-low border-t border-outline-variant flex items-center justify-between gap-2 font-label text-label-sm text-on-surface-variant tabular-nums">
+                    <span className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
+                        photo_library
+                      </span>
+                      <span>
+                        Photo {Math.min(activeImgIdx, branchImages.length - 1) + 1} of {branchImages.length}
+                      </span>
+                    </span>
+                  </div>
+                  {branchImages.length > 1 && (
+                    <div className="p-2 bg-surface grid grid-cols-4 gap-1.5 border-t border-outline-variant">
+                      {branchImages.map((imgSrc, imgIdx) => (
+                        <button
+                          key={`b-thumb-${imgIdx}`}
+                          type="button"
+                          onClick={() => setActiveImgIdx(imgIdx)}
+                          className={`rounded overflow-hidden border transition-all ${
+                            activeImgIdx === imgIdx
+                              ? 'border-secondary ring-2 ring-secondary'
+                              : 'border-outline-variant hover:border-secondary'
+                          }`}
+                        >
+                          <ResilientImage
+                            src={imgSrc}
+                            alt={`${branch.branchTitle} thumbnail ${imgIdx + 1}`}
+                            fallbackLabel={`Photo ${imgIdx + 1}`}
+                            className="w-full h-11 object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {branchYt && !branch.certificateImage && branchImages.length === 0 && (
+                <div className="w-full aspect-video rounded-md overflow-hidden border border-outline-variant bg-primary shadow-sm">
+                  <iframe
+                    className="w-full h-full"
+                    src={`https://www.youtube-nocookie.com/embed/${branchYt}`}
+                    title={`${branch.branchTitle} update video`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              )}
+
+              {!branch.certificateImage && branchImages.length === 0 && !branchYt && (
+                <div className="rounded-md border border-dashed border-outline-variant bg-surface-container-low p-4 text-center font-label text-label-sm text-on-surface-variant">
+                  Milestone update logged (no pictures attached)
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
 
 interface DetailModalProps {
   entry: FolioEntry | null;
@@ -14,7 +480,8 @@ interface DetailModalProps {
 }
 
 export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProps) {
-  const { isOwnerUnlocked, addComment, addEntryBranch, removeEntryBranch } = useFolio();
+  const { entries, skills, isOwnerUnlocked, addComment, addEntryBranch, updateEntryBranch, removeEntryBranch } =
+    useFolio();
   const [mediaTab, setMediaTab] = useState<'certificate' | 'poster' | 'photos' | 'video'>('poster');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [commentAuthor, setCommentAuthor] = useState('');
@@ -22,11 +489,27 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
 
   // Quick inline branch composer when owner is unlocked
   const [showBranchComposer, setShowBranchComposer] = useState(false);
-  const [branchTitle, setBranchTitle] = useState('');
-  const [branchDate, setBranchDate] = useState('');
-  const [branchNotes, setBranchNotes] = useState('');
-  const [branchCertUrl, setBranchCertUrl] = useState('');
-  const [branchYtUrl, setBranchYtUrl] = useState('');
+  const [branchDraft, setBranchDraft] = useState<BranchDraft>(createEmptyBranchDraft);
+
+  const skillSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: string[] = [];
+    const pushUnique = (raw: string) => {
+      const clean = raw.trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(clean);
+      }
+    };
+    skills.forEach(pushUnique);
+    entries.forEach((e) => {
+      (e.skillsNeeded || []).forEach(pushUnique);
+      (e.skillsLearned || []).forEach(pushUnique);
+    });
+    return combined;
+  }, [skills, entries]);
 
   useEffect(() => {
     if (entry) {
@@ -35,11 +518,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
       setCommentAuthor('');
       setCommentBody('');
       setShowBranchComposer(false);
-      setBranchTitle('');
-      setBranchDate('');
-      setBranchNotes('');
-      setBranchCertUrl('');
-      setBranchYtUrl('');
+      setBranchDraft(createEmptyBranchDraft());
     }
   }, [entry?.id, entry?.certificateImage]);
 
@@ -77,19 +556,11 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
 
   const handleAddBranchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!branchTitle.trim() && !branchNotes.trim() && !branchCertUrl.trim()) return;
-    addEntryBranch(entry.id, {
-      branchTitle: branchTitle.trim() || 'Milestone Update',
-      dateLabel: branchDate.trim() || 'Update',
-      notes: branchNotes.trim(),
-      certificateImage: branchCertUrl.trim(),
-      youtubeUrl: branchYtUrl.trim(),
-    });
-    setBranchTitle('');
-    setBranchDate('');
-    setBranchNotes('');
-    setBranchCertUrl('');
-    setBranchYtUrl('');
+    if (!hasBranchDraftContent(branchDraft)) {
+      return;
+    }
+    addEntryBranch(entry.id, draftToBranchPayload(branchDraft, 'Milestone Update'));
+    setBranchDraft(createEmptyBranchDraft());
     setShowBranchComposer(false);
   };
 
@@ -586,87 +1057,27 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
               {isOwnerUnlocked && showBranchComposer && (
                 <form
                   onSubmit={handleAddBranchSubmit}
-                  className="p-4 rounded-md border-2 border-secondary bg-surface grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
+                  className="p-4 rounded-md border-2 border-secondary bg-surface flex flex-col gap-3"
                 >
-                  <div className="lg:col-span-7 flex flex-col gap-2.5">
-                    <span className="font-label text-label-sm text-secondary">Update Text (Left Side)</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        required
-                        value={branchTitle}
-                        onChange={(e) => setBranchTitle(e.target.value)}
-                        placeholder="Branch title (e.g. National Finals)"
-                        className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5"
-                      />
-                      <input
-                        type="text"
-                        value={branchDate}
-                        onChange={(e) => setBranchDate(e.target.value)}
-                        placeholder="Date / Stage (e.g. Jan 2027)"
-                        className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5"
-                      />
-                    </div>
-                    <textarea
-                      rows={3}
-                      value={branchNotes}
-                      onChange={(e) => setBranchNotes(e.target.value)}
-                      placeholder="Describe what happened in this update..."
-                      className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5"
-                    />
-                    <input
-                      type="url"
-                      value={branchYtUrl}
-                      onChange={(e) => setBranchYtUrl(e.target.value)}
-                      placeholder="Optional unlisted YouTube video URL"
-                      className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5"
-                    />
-                  </div>
-
-                  <div className="lg:col-span-5 flex flex-col gap-2.5">
-                    <span className="font-label text-label-sm text-secondary">
-                      New Certificate Image (Right Side)
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+                    <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
+                      New Branch Update (Stage, Pictures, Links &amp; Details)
                     </span>
-                    <input
-                      type="text"
-                      value={branchCertUrl}
-                      onChange={(e) => setBranchCertUrl(e.target.value)}
-                      placeholder="Paste certificate image URL or upload below"
-                      className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-1.5"
-                    />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const dataUrl = await resizeImageFileToDataUrl(file, 1400, 0.85);
-                          setBranchCertUrl(dataUrl);
-                        } catch {
-                          // Ignore unreadable file
-                        }
-                      }}
-                      className="block w-full text-xs text-on-surface-variant file:mr-2.5 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm"
-                    />
-                    {branchCertUrl && (
-                      <div className="rounded border border-outline-variant bg-surface-container p-1.5">
-                        <ResilientImage
-                          src={branchCertUrl}
-                          alt="Branch certificate preview"
-                          fallbackLabel="New Certificate"
-                          className="w-full h-28 object-contain"
-                        />
-                      </div>
-                    )}
-                    <div className="flex justify-end pt-1">
-                      <button
-                        type="submit"
-                        className="px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-sm whitespace-nowrap"
-                      >
-                        Save Branch Update
-                      </button>
-                    </div>
+                  </div>
+                  <BranchFieldsEditor
+                    idPrefix="detail-branch"
+                    draft={branchDraft}
+                    onChange={setBranchDraft}
+                    skillSuggestions={skillSuggestions}
+                    compact
+                  />
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-sm whitespace-nowrap transition-colors"
+                    >
+                      Save Branch Update
+                    </button>
                   </div>
                 </form>
               )}
@@ -674,104 +1085,21 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
               {branches.length === 0 ? (
                 <p className="font-body text-body-md text-on-surface-variant">
                   No follow-up branches added yet. Click &ldquo;Add Branch Update&rdquo; above to attach a timeline
-                  update and a new certificate image.
+                  update, stage, pictures, links, or a certificate image.
                 </p>
               ) : (
-                <div className="border-l-2 border-secondary/45 pl-5 ml-2 flex flex-col gap-5">
-                  {branches.map((branch, idx) => {
-                    const branchYt = parseYouTubeId(branch.youtubeUrl);
-                    return (
-                      <article key={branch.id} className="relative">
-                        <span
-                          aria-hidden="true"
-                          className="absolute -left-[29px] top-5 w-4 h-4 rounded-full bg-secondary border-2 border-surface-card shadow"
-                        />
-                        <div className="rounded-md border border-outline-variant bg-surface p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                          {/* LEFT: Update Text */}
-                          <div className="lg:col-span-7 flex flex-col gap-2.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="px-2.5 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums">
-                                  Branch {idx + 1} · {branch.dateLabel}
-                                </span>
-                                <h4 className="font-title text-title-md text-on-surface">{branch.branchTitle}</h4>
-                              </div>
-                              {isOwnerUnlocked && (
-                                <button
-                                  type="button"
-                                  onClick={() => removeEntryBranch(entry.id, branch.id)}
-                                  className="font-label text-label-sm text-error hover:underline"
-                                >
-                                  Remove
-                                </button>
-                              )}
-                            </div>
-
-                            {branch.notes && (
-                              <p className="font-body text-body-md text-on-surface-variant text-pretty">
-                                {branch.notes}
-                              </p>
-                            )}
-
-                            {branchYt && (
-                              <div className="pt-1">
-                                <a
-                                  href={branch.youtubeUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm transition-colors"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                                    smart_display
-                                  </span>
-                                  <span>Watch Update Video ↗</span>
-                                </a>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* RIGHT: New Certificate Image */}
-                          <div className="lg:col-span-5">
-                            {branch.certificateImage ? (
-                              <div className="rounded-md border border-outline-variant bg-surface-container overflow-hidden">
-                                <div className="p-2 flex items-center justify-center">
-                                  <ResilientImage
-                                    src={branch.certificateImage}
-                                    alt={`${branch.branchTitle} certificate`}
-                                    fallbackLabel={branch.branchTitle}
-                                    className="w-full max-h-60 object-contain rounded"
-                                  />
-                                </div>
-                                <div className="px-3 py-2 bg-surface-container-low border-t border-outline-variant flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant">
-                                  <span
-                                    className="material-symbols-outlined text-[15px] text-secondary"
-                                    aria-hidden="true"
-                                  >
-                                    workspace_premium
-                                  </span>
-                                  <span>New Certificate · {branch.dateLabel}</span>
-                                </div>
-                              </div>
-                            ) : branchYt ? (
-                              <div className="w-full aspect-video rounded-md overflow-hidden border border-outline-variant bg-primary">
-                                <iframe
-                                  className="w-full h-full"
-                                  src={`https://www.youtube-nocookie.com/embed/${branchYt}`}
-                                  title={`${branch.branchTitle} update video`}
-                                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                  allowFullScreen
-                                />
-                              </div>
-                            ) : (
-                              <div className="rounded-md border border-dashed border-outline-variant bg-surface-container-low p-4 text-center font-label text-label-sm text-on-surface-variant">
-                                Milestone update logged (no new certificate image attached)
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+                <div className="border-l-2 border-secondary/45 pl-5 ml-2 flex flex-col gap-6">
+                  {branches.map((branch, idx) => (
+                    <BranchTimelineCard
+                      key={branch.id}
+                      branch={branch}
+                      idx={idx}
+                      isOwnerUnlocked={isOwnerUnlocked}
+                      skillSuggestions={skillSuggestions}
+                      onUpdate={(updates) => updateEntryBranch(entry.id, branch.id, updates)}
+                      onRemove={() => removeEntryBranch(entry.id, branch.id)}
+                    />
+                  ))}
                 </div>
               )}
             </section>

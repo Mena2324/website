@@ -274,13 +274,39 @@ html[data-site-theme='night'] body {
   animation: nightAuraPulse 9s ease-in-out infinite;
 }
 
+@keyframes branchFloat3D {
+  0%,
+  100% {
+    transform: translateY(0px) rotateX(0.8deg) rotateY(-0.9deg);
+  }
+  50% {
+    transform: translateY(-6px) rotateX(-0.8deg) rotateY(0.9deg);
+  }
+}
+
+.branch-card-perspective {
+  perspective: 1200px;
+}
+
+.branch-card-float {
+  transform-style: preserve-3d;
+  animation: branchFloat3D 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.branch-card-float:hover,
+.branch-card-float:focus-within {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pixel-sprite-sheet,
   .pixel-sprite-bob,
   .hero-cloud-drift,
   .hero-cloud-drift-reverse,
-  .hero-night-aura {
-    animation: none;
+  .hero-night-aura,
+  .branch-card-float {
+    animation: none !important;
   }
 }
 

@@ -69,9 +69,18 @@ export interface FolioMediaBranch {
   id: string;
   branchTitle: string;
   dateLabel: string;
+  state?: EntryState;
   notes: string;
   certificateImage?: string;
+  galleryImages?: string[];
   youtubeUrl?: string;
+  resources?: FolioResourceLink[];
+  rating?: number;
+  rateNote?: string;
+  skillsNeeded?: string[];
+  skillsLearned?: string[];
+  problem?: string;
+  solution?: string;
 }
 
 export interface FolioEntry {

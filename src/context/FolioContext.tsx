@@ -201,6 +201,33 @@ function normalizeEntryState(value: unknown, fallback: EntryState = 'Completed')
   return fallback;
 }
 
+function normalizeBranches(list: unknown): FolioMediaBranch[] {
+  if (!Array.isArray(list)) return [];
+  const result: FolioMediaBranch[] = [];
+  list.forEach((raw, idx) => {
+    if (!raw || typeof raw !== 'object') return;
+    const b = raw as Record<string, unknown>;
+    result.push({
+      id: typeof b.id === 'string' && b.id.trim() ? b.id.trim() : `branch-${Date.now()}-${idx}`,
+      branchTitle: typeof b.branchTitle === 'string' && b.branchTitle.trim() ? b.branchTitle.trim() : 'Project Update',
+      dateLabel: typeof b.dateLabel === 'string' && b.dateLabel.trim() ? b.dateLabel.trim() : 'Update',
+      state: normalizeEntryState(b.state, 'Completed'),
+      notes: typeof b.notes === 'string' ? b.notes : '',
+      certificateImage: typeof b.certificateImage === 'string' ? b.certificateImage : '',
+      galleryImages: normalizeGalleryImages(b.galleryImages),
+      youtubeUrl: typeof b.youtubeUrl === 'string' ? b.youtubeUrl : '',
+      resources: normalizeResources(b.resources),
+      rating: typeof b.rating === 'number' ? normalizeRating(b.rating, 4.5) : undefined,
+      rateNote: typeof b.rateNote === 'string' ? b.rateNote.trim() : '',
+      skillsNeeded: normalizeSkillTags(b.skillsNeeded),
+      skillsLearned: normalizeSkillTags(b.skillsLearned),
+      problem: typeof b.problem === 'string' ? b.problem.trim() : '',
+      solution: typeof b.solution === 'string' ? b.solution.trim() : '',
+    });
+  });
+  return result;
+}
+
 function hydrateEntries(): FolioEntry[] {
   try {
     const saved = localStorage.getItem(ENTRIES_STORAGE_KEY);
@@ -212,7 +239,7 @@ function hydrateEntries(): FolioEntry[] {
           state: normalizeEntryState(item.state, 'Completed'),
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
           galleryImages: normalizeGalleryImages(item.galleryImages),
-          branches: Array.isArray(item.branches) ? item.branches : [],
+          branches: normalizeBranches(item.branches),
           githubUrl: typeof item.githubUrl === 'string' ? item.githubUrl : '',
           resources: normalizeResources(item.resources),
           skillsNeeded: normalizeSkillTags(item.skillsNeeded),
@@ -629,7 +656,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         poster: payload.poster.trim() || DEFAULT_POSTER_FALLBACK,
         certificateImage: payload.certificateImage?.trim() || '',
         galleryImages: normalizeGalleryImages(payload.galleryImages),
-        branches: Array.isArray(payload.branches) ? payload.branches : [],
+        branches: normalizeBranches(payload.branches),
         youtubeUrl: payload.youtubeUrl.trim(),
         githubUrl: payload.githubUrl?.trim() || '',
         resources: normalizeResources(payload.resources),
@@ -720,9 +747,18 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       id: `branch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       branchTitle: cleanTitle,
       dateLabel: branch.dateLabel.trim() || 'Update',
+      state: normalizeEntryState(branch.state, 'Completed'),
       notes: branch.notes.trim(),
       certificateImage: branch.certificateImage?.trim() || '',
+      galleryImages: normalizeGalleryImages(branch.galleryImages),
       youtubeUrl: branch.youtubeUrl?.trim() || '',
+      resources: normalizeResources(branch.resources),
+      rating: typeof branch.rating === 'number' ? normalizeRating(branch.rating, 4.5) : undefined,
+      rateNote: branch.rateNote?.trim() || '',
+      skillsNeeded: normalizeSkillTags(branch.skillsNeeded),
+      skillsLearned: normalizeSkillTags(branch.skillsLearned),
+      problem: branch.problem?.trim() || '',
+      solution: branch.solution?.trim() || '',
     };
     setEntries((prev) =>
       prev.map((item) => {
@@ -749,13 +785,42 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
                     branchTitle:
                       updates.branchTitle !== undefined ? updates.branchTitle.trim() || b.branchTitle : b.branchTitle,
                     dateLabel: updates.dateLabel !== undefined ? updates.dateLabel.trim() : b.dateLabel,
+                    state:
+                      updates.state !== undefined
+                        ? normalizeEntryState(updates.state, b.state || 'Completed')
+                        : b.state || 'Completed',
                     notes: updates.notes !== undefined ? updates.notes.trim() : b.notes,
                     certificateImage:
                       updates.certificateImage !== undefined
                         ? updates.certificateImage.trim()
                         : b.certificateImage,
+                    galleryImages:
+                      updates.galleryImages !== undefined
+                        ? normalizeGalleryImages(updates.galleryImages)
+                        : b.galleryImages || [],
                     youtubeUrl:
                       updates.youtubeUrl !== undefined ? updates.youtubeUrl.trim() : b.youtubeUrl,
+                    resources:
+                      updates.resources !== undefined
+                        ? normalizeResources(updates.resources)
+                        : b.resources || [],
+                    rating:
+                      'rating' in updates
+                        ? typeof updates.rating === 'number'
+                          ? normalizeRating(updates.rating, 4.5)
+                          : undefined
+                        : b.rating,
+                    rateNote: updates.rateNote !== undefined ? updates.rateNote.trim() : b.rateNote || '',
+                    skillsNeeded:
+                      updates.skillsNeeded !== undefined
+                        ? normalizeSkillTags(updates.skillsNeeded)
+                        : b.skillsNeeded || [],
+                    skillsLearned:
+                      updates.skillsLearned !== undefined
+                        ? normalizeSkillTags(updates.skillsLearned)
+                        : b.skillsLearned || [],
+                    problem: updates.problem !== undefined ? updates.problem.trim() : b.problem || '',
+                    solution: updates.solution !== undefined ? updates.solution.trim() : b.solution || '',
                   }
                 : b,
             ),
@@ -907,7 +972,7 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
           poster: typeof item.poster === 'string' && item.poster.trim() ? item.poster : DEFAULT_POSTER_FALLBACK,
           certificateImage: typeof item.certificateImage === 'string' ? item.certificateImage : '',
           galleryImages: normalizeGalleryImages(item.galleryImages),
-          branches: Array.isArray(item.branches) ? (item.branches as FolioMediaBranch[]) : [],
+          branches: normalizeBranches(item.branches),
           youtubeUrl: typeof item.youtubeUrl === 'string' ? item.youtubeUrl : '',
           githubUrl: typeof item.githubUrl === 'string' ? item.githubUrl : '',
           resources: normalizeResources(item.resources),

@@ -19,6 +19,14 @@ import type {
 import { buildBandPaletteFromHex } from '../utils/scrollColor';
 import { downloadPortfolioBackup, readJsonBackupFile } from '../utils/backupFile';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
+import {
+  type BranchDraft,
+  BranchFieldsEditor,
+  branchToDraft,
+  createEmptyBranchDraft,
+  draftToBranchPayload,
+  hasBranchDraftContent,
+} from './BranchFieldsEditor';
 import { GalleryImagesEditor } from './GalleryImagesEditor';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { PixelSprite } from './PixelSprite';
@@ -101,6 +109,7 @@ export function AdminDashboardView() {
     updateEntryMedia,
     updateEntryState,
     addEntryBranch,
+    updateEntryBranch,
     removeEntryBranch,
     markCommentRead,
     markAllCommentsRead,
@@ -131,7 +140,6 @@ export function AdminDashboardView() {
   const [newCertificateUrl, setNewCertificateUrl] = useState('');
   const [newGalleryImages, setNewGalleryImages] = useState<string[]>([]);
   const [newYoutubeUrl, setNewYoutubeUrl] = useState('');
-  const [newGithubUrl, setNewGithubUrl] = useState('');
   const [newResources, setNewResources] = useState<FolioResourceLink[]>([]);
   const [newDescription, setNewDescription] = useState('');
   const [newRating, setNewRating] = useState<number>(4.5);
@@ -142,13 +150,7 @@ export function AdminDashboardView() {
   const [showNewProblemSolution, setShowNewProblemSolution] = useState(false);
   const [newProblem, setNewProblem] = useState('');
   const [newSolution, setNewSolution] = useState('');
-  const [newBranches, setNewBranches] = useState<
-    { branchTitle: string; dateLabel: string; notes: string; certificateImage: string; youtubeUrl: string }[]
-  >([]);
-  const [draftInitBranchTitle, setDraftInitBranchTitle] = useState('');
-  const [draftInitBranchDate, setDraftInitBranchDate] = useState('');
-  const [draftInitBranchNotes, setDraftInitBranchNotes] = useState('');
-  const [draftInitBranchCert, setDraftInitBranchCert] = useState('');
+  const [newBranches, setNewBranches] = useState<BranchDraft[]>([]);
   const [newToastVisible, setNewToastVisible] = useState(false);
 
   // Update Media state
@@ -160,7 +162,6 @@ export function AdminDashboardView() {
   const [editCertificateUrl, setEditCertificateUrl] = useState('');
   const [editGalleryImages, setEditGalleryImages] = useState<string[]>([]);
   const [editYoutubeUrl, setEditYoutubeUrl] = useState('');
-  const [editGithubUrl, setEditGithubUrl] = useState('');
   const [editResources, setEditResources] = useState<FolioResourceLink[]>([]);
   const [editDescription, setEditDescription] = useState('');
   const [editRating, setEditRating] = useState<number>(4.5);
@@ -174,11 +175,8 @@ export function AdminDashboardView() {
   const [updateToastVisible, setUpdateToastVisible] = useState(false);
 
   // Branch Update Editor state (inside Update Media)
-  const [branchTitleInput, setBranchTitleInput] = useState('');
-  const [branchDateInput, setBranchDateInput] = useState('');
-  const [branchNotesInput, setBranchNotesInput] = useState('');
-  const [branchCertInput, setBranchCertInput] = useState('');
-  const [branchYtInput, setBranchYtInput] = useState('');
+  const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
+  const [branchDraft, setBranchDraft] = useState<BranchDraft>(createEmptyBranchDraft);
   const [branchToast, setBranchToast] = useState<string | null>(null);
 
   // Appearance, Hero Image & Custom Section state
@@ -323,29 +321,12 @@ export function AdminDashboardView() {
 
   const handleMakeNewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const pendingExtraBranch =
-      draftInitBranchTitle.trim() || draftInitBranchNotes.trim() || draftInitBranchCert.trim()
-        ? [
-            {
-              id: `branch-init-${Date.now()}`,
-              branchTitle: draftInitBranchTitle.trim() || 'Follow-Up Update',
-              dateLabel: draftInitBranchDate.trim() || 'Update',
-              notes: draftInitBranchNotes.trim(),
-              certificateImage: draftInitBranchCert.trim(),
-            },
-          ]
-        : [];
-    const stagedBranches = [
-      ...newBranches.map((b, idx) => ({
+    const stagedBranches = newBranches
+      .filter((b) => hasBranchDraftContent(b))
+      .map((b, idx) => ({
         id: `branch-${Date.now()}-${idx}`,
-        branchTitle: b.branchTitle.trim() || 'Project Update',
-        dateLabel: b.dateLabel.trim() || 'Update',
-        notes: b.notes.trim(),
-        certificateImage: b.certificateImage.trim(),
-        youtubeUrl: b.youtubeUrl.trim(),
-      })),
-      ...pendingExtraBranch,
-    ];
+        ...draftToBranchPayload(b, `Branch ${idx + 1}`),
+      }));
 
     addEntry(
       {
@@ -358,7 +339,6 @@ export function AdminDashboardView() {
         galleryImages: newGalleryImages,
         branches: stagedBranches,
         youtubeUrl: newYoutubeUrl,
-        githubUrl: newGithubUrl,
         resources: newResources,
         describe: newDescription,
         problem: newProblem,
@@ -380,7 +360,6 @@ export function AdminDashboardView() {
     setNewCertificateUrl('');
     setNewGalleryImages([]);
     setNewYoutubeUrl('');
-    setNewGithubUrl('');
     setNewResources([]);
     setNewDescription('');
     setNewRating(4.5);
@@ -391,10 +370,6 @@ export function AdminDashboardView() {
     setNewSolution('');
     setShowNewProblemSolution(false);
     setNewBranches([]);
-    setDraftInitBranchTitle('');
-    setDraftInitBranchDate('');
-    setDraftInitBranchNotes('');
-    setDraftInitBranchCert('');
     setNewToastVisible(true);
     setTimeout(() => setNewToastVisible(false), 2600);
   };
@@ -406,7 +381,6 @@ export function AdminDashboardView() {
     setEditCertificateUrl(item.certificateImage || '');
     setEditGalleryImages(item.galleryImages || []);
     setEditYoutubeUrl(item.youtubeUrl || '');
-    setEditGithubUrl(item.githubUrl || '');
     setEditResources(item.resources || []);
     setEditDescription(item.describe || '');
     setEditRating(item.rating ?? 4.5);
@@ -416,11 +390,8 @@ export function AdminDashboardView() {
     setEditProblem(item.problem || '');
     setEditSolution(item.solution || '');
     setShowEditProblemSolution(false);
-    setBranchTitleInput('');
-    setBranchDateInput('');
-    setBranchNotesInput('');
-    setBranchCertInput('');
-    setBranchYtInput('');
+    setEditingBranchId(null);
+    setBranchDraft(createEmptyBranchDraft());
     requestAnimationFrame(() => {
       updateEditorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
@@ -435,7 +406,6 @@ export function AdminDashboardView() {
       certificateImage: editCertificateUrl,
       galleryImages: editGalleryImages,
       youtubeUrl: editYoutubeUrl,
-      githubUrl: editGithubUrl,
       resources: editResources,
       describe: editDescription,
       problem: editProblem,
@@ -452,22 +422,20 @@ export function AdminDashboardView() {
     setTimeout(() => setUpdateToastVisible(false), 2600);
   };
 
-  const handleAddBranchToEntry = () => {
-    if (!editingEntryId) return;
-    if (!branchTitleInput.trim() && !branchNotesInput.trim() && !branchCertInput.trim()) return;
-    addEntryBranch(editingEntryId, {
-      branchTitle: branchTitleInput.trim() || 'Milestone Update',
-      dateLabel: branchDateInput.trim() || 'Update',
-      notes: branchNotesInput.trim(),
-      certificateImage: branchCertInput.trim(),
-      youtubeUrl: branchYtInput.trim(),
-    });
-    setBranchTitleInput('');
-    setBranchDateInput('');
-    setBranchNotesInput('');
-    setBranchCertInput('');
-    setBranchYtInput('');
-    setBranchToast('Added new branch update & certificate.');
+  const handleSaveBranchToEntry = () => {
+    if (!editingEntryId || !hasBranchDraftContent(branchDraft)) {
+      return;
+    }
+    const payload = draftToBranchPayload(branchDraft, 'Milestone Update');
+    if (editingBranchId) {
+      updateEntryBranch(editingEntryId, editingBranchId, payload);
+      setEditingBranchId(null);
+      setBranchToast('Saved branch stage, pictures, links & details.');
+    } else {
+      addEntryBranch(editingEntryId, payload);
+      setBranchToast('Added new branch update with stage, pictures & links.');
+    }
+    setBranchDraft(createEmptyBranchDraft());
     setTimeout(() => setBranchToast(null), 2600);
   };
 
@@ -1215,111 +1183,85 @@ export function AdminDashboardView() {
 
                     <ResourceLinksEditor
                       idPrefix="new"
-                      githubUrl={newGithubUrl}
-                      onGithubUrlChange={setNewGithubUrl}
                       resources={newResources}
                       onResourcesChange={setNewResources}
                     />
 
                     <div className="p-3.5 rounded-md border border-outline-variant bg-surface-container-low flex flex-col gap-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-label text-label-lg text-on-surface flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
-                            alt_route
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-label text-label-lg text-on-surface flex items-center gap-1.5">
+                            <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                              alt_route
+                            </span>
+                            <span>Branches (Optional)</span>
                           </span>
-                          <span>Initial Branch Update (Optional)</span>
-                        </span>
-                        <span className="font-label text-[11px] text-on-surface-variant">
-                          {newBranches.length} queued
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input
-                          type="text"
-                          value={draftInitBranchTitle}
-                          onChange={(e) => setDraftInitBranchTitle(e.target.value)}
-                          placeholder="Update title (e.g. Finals Round)"
-                          className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2.5 py-1.5"
-                        />
-                        <input
-                          type="text"
-                          value={draftInitBranchDate}
-                          onChange={(e) => setDraftInitBranchDate(e.target.value)}
-                          placeholder="Date / Stage (e.g. Dec 2026)"
-                          className="rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2.5 py-1.5"
-                        />
-                      </div>
-                      <textarea
-                        rows={2}
-                        value={draftInitBranchNotes}
-                        onChange={(e) => setDraftInitBranchNotes(e.target.value)}
-                        placeholder="Update details or milestone outcome (shown on left)..."
-                        className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-xs px-2.5 py-1.5"
-                      />
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) =>
-                            handleFileToDataUrl(e.target.files?.[0], (dataUrl) => setDraftInitBranchCert(dataUrl), 1400)
-                          }
-                          className="block flex-1 min-w-[180px] text-xs text-on-surface-variant file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-[11px]"
-                        />
+                          <p className="font-body text-xs text-on-surface-variant">
+                            {newBranches.length === 0
+                              ? 'Currently creating only the main entry. Click Add Branch to attach follow-up branches.'
+                              : `${newBranches.length} branch${newBranches.length === 1 ? '' : 'es'} added to this entry.`}
+                          </p>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (!draftInitBranchTitle.trim() && !draftInitBranchNotes.trim() && !draftInitBranchCert)
-                              return;
-                            setNewBranches((prev) => [
-                              ...prev,
-                              {
-                                branchTitle: draftInitBranchTitle.trim() || 'Follow-Up Update',
-                                dateLabel: draftInitBranchDate.trim() || 'Update',
-                                notes: draftInitBranchNotes.trim(),
-                                certificateImage: draftInitBranchCert,
-                                youtubeUrl: '',
-                              },
-                            ]);
-                            setDraftInitBranchTitle('');
-                            setDraftInitBranchDate('');
-                            setDraftInitBranchNotes('');
-                            setDraftInitBranchCert('');
-                          }}
-                          className="px-3 py-1 rounded bg-tertiary text-on-tertiary hover:bg-tertiary-container font-label text-label-sm whitespace-nowrap"
+                          onClick={() => setNewBranches((prev) => [...prev, createEmptyBranchDraft()])}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm whitespace-nowrap transition-colors"
                         >
-                          + Queue Branch
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            add
+                          </span>
+                          <span>{newBranches.length === 0 ? 'Add Branch' : 'Add Another Branch'}</span>
                         </button>
                       </div>
-                      {draftInitBranchCert && (
-                        <div className="rounded border border-outline-variant bg-surface-card p-1">
-                          <ResilientImage
-                            src={draftInitBranchCert}
-                            alt="Branch certificate preview"
-                            fallbackLabel="Branch certificate"
-                            className="w-full h-24 object-contain"
-                          />
-                        </div>
-                      )}
+
                       {newBranches.length > 0 && (
-                        <ul className="flex flex-col gap-1.5 pt-1 border-t border-outline-variant">
-                          {newBranches.map((b, i) => (
-                            <li
-                              key={`${b.branchTitle}-${i}`}
-                              className="flex items-center justify-between gap-2 text-xs bg-surface-card px-2.5 py-1.5 rounded border border-outline-variant"
+                        <div className="flex flex-col gap-3 pt-2 border-t border-outline-variant">
+                          {newBranches.map((branchItem, idx) => (
+                            <div
+                              key={`new-branch-card-${idx}`}
+                              className="p-3 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-3"
                             >
-                              <span className="truncate font-label text-on-surface">
-                                {b.branchTitle} ({b.dateLabel}) {b.certificateImage ? '· Cert attached' : ''}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setNewBranches((prev) => prev.filter((_, idx) => idx !== i))}
-                                className="text-error font-label hover:underline shrink-0"
-                              >
-                                Remove
-                              </button>
-                            </li>
+                              <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+                                <span className="font-label text-label-sm text-secondary uppercase tracking-wider tabular-nums">
+                                  Branch {idx + 1} · {branchItem.state}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setNewBranches((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
+                                  }
+                                  className="font-label text-label-sm text-error hover:underline"
+                                >
+                                  Remove Branch
+                                </button>
+                              </div>
+                              <BranchFieldsEditor
+                                idPrefix={`init-branch-${idx}`}
+                                draft={branchItem}
+                                onChange={(nextDraft) =>
+                                  setNewBranches((prev) =>
+                                    prev.map((curr, itemIdx) => (itemIdx === idx ? nextDraft : curr)),
+                                  )
+                                }
+                                skillSuggestions={allReusableSkills}
+                                compact
+                              />
+                            </div>
                           ))}
-                        </ul>
+
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setNewBranches((prev) => [...prev, createEmptyBranchDraft()])}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-card hover:bg-tertiary-container text-on-surface font-label text-label-sm whitespace-nowrap transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">
+                                add
+                              </span>
+                              <span>+ Add Another Branch</span>
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
 
@@ -1553,8 +1495,6 @@ export function AdminDashboardView() {
 
                         <ResourceLinksEditor
                           idPrefix="edit"
-                          githubUrl={editGithubUrl}
-                          onGithubUrlChange={setEditGithubUrl}
                           resources={editResources}
                           onResourcesChange={setEditResources}
                         />
@@ -1766,137 +1706,149 @@ export function AdminDashboardView() {
 
                       {(editingEntry.branches || []).length > 0 && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {(editingEntry.branches || []).map((branch) => (
-                            <div
-                              key={branch.id}
-                              className="p-3 rounded-md border border-outline-variant bg-surface-card flex items-start justify-between gap-3"
-                            >
-                              <div className="min-w-0 flex-1 flex flex-col gap-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-label text-[11px] px-2 py-0.5 rounded bg-tertiary text-on-tertiary">
-                                    {branch.dateLabel}
-                                  </span>
-                                  <h4 className="font-title text-sm text-on-surface truncate">{branch.branchTitle}</h4>
-                                </div>
-                                <p className="font-body text-xs text-on-surface-variant line-clamp-2">
-                                  {branch.notes || 'No notes added.'}
-                                </p>
-                              </div>
-                              {branch.certificateImage && (
-                                <ResilientImage
-                                  src={branch.certificateImage}
-                                  alt={`${branch.branchTitle} certificate`}
-                                  fallbackLabel={branch.branchTitle}
-                                  className="w-16 h-12 rounded object-contain bg-surface-container border border-outline-variant shrink-0"
-                                />
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => removeEntryBranch(editingEntry.id, branch.id)}
-                                aria-label={`Remove branch ${branch.branchTitle}`}
-                                className="p-1 rounded text-error hover:bg-surface-container shrink-0"
+                          {(editingEntry.branches || []).map((branch) => {
+                            const branchImgCount = branch.galleryImages?.length || 0;
+                            const branchResCount = branch.resources?.length || 0;
+                            const branchStage: EntryState = branch.state || 'Completed';
+                            const isEditingThis = editingBranchId === branch.id;
+                            return (
+                              <div
+                                key={branch.id}
+                                className={`p-3 rounded-md border bg-surface-card flex items-start justify-between gap-3 ${
+                                  isEditingThis ? 'border-secondary ring-1 ring-secondary' : 'border-outline-variant'
+                                }`}
                               >
-                                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                                  delete
-                                </span>
-                              </button>
-                            </div>
-                          ))}
+                                <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-label text-[11px] px-2 py-0.5 rounded bg-tertiary text-on-tertiary">
+                                      {branch.dateLabel}
+                                    </span>
+                                    <select
+                                      aria-label={`Change stage for branch ${branch.branchTitle}`}
+                                      value={branchStage}
+                                      onChange={(e) => {
+                                        const nextStage = e.target.value as EntryState;
+                                        updateEntryBranch(editingEntry.id, branch.id, { state: nextStage });
+                                        if (isEditingThis) {
+                                          setBranchDraft((prev) => ({ ...prev, state: nextStage }));
+                                        }
+                                      }}
+                                      className={`rounded-full px-2 py-0.5 font-label text-[11px] cursor-pointer focus:outline-none focus:ring-2 focus:ring-secondary ${getStateBadgeClass(branchStage)}`}
+                                    >
+                                      {ENTRY_STATE_OPTIONS.map((stage) => (
+                                        <option key={stage} value={stage} className="bg-surface-card text-on-surface">
+                                          {stage}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <h4 className="font-title text-sm text-on-surface truncate">{branch.branchTitle}</h4>
+                                  </div>
+                                  <p className="font-body text-xs text-on-surface-variant line-clamp-2">
+                                    {branch.notes || 'No notes added.'}
+                                  </p>
+                                  {(branchImgCount > 0 ||
+                                    branchResCount > 0 ||
+                                    typeof branch.rating === 'number' ||
+                                    (branch.skillsLearned && branch.skillsLearned.length > 0)) && (
+                                    <span className="font-label text-[11px] text-secondary">
+                                      {[
+                                        branchImgCount > 0
+                                          ? `${branchImgCount} photo${branchImgCount === 1 ? '' : 's'}`
+                                          : '',
+                                        branchResCount > 0
+                                          ? `${branchResCount} link${branchResCount === 1 ? '' : 's'}`
+                                          : '',
+                                        typeof branch.rating === 'number' ? `${branch.rating.toFixed(1)}★` : '',
+                                        branch.skillsLearned && branch.skillsLearned.length > 0
+                                          ? `${branch.skillsLearned.length} skills`
+                                          : '',
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    </span>
+                                  )}
+                                </div>
+                                {branch.certificateImage && (
+                                  <ResilientImage
+                                    src={branch.certificateImage}
+                                    alt={`${branch.branchTitle} certificate`}
+                                    fallbackLabel={branch.branchTitle}
+                                    className="w-16 h-12 rounded object-contain bg-surface-container border border-outline-variant shrink-0"
+                                  />
+                                )}
+                                <div className="flex flex-col items-end gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingBranchId(branch.id);
+                                      setBranchDraft(branchToDraft(branch));
+                                    }}
+                                    className="px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container hover:bg-secondary hover:text-on-secondary font-label text-[11px] transition-colors"
+                                  >
+                                    {isEditingThis ? 'Editing...' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (editingBranchId === branch.id) {
+                                        setEditingBranchId(null);
+                                        setBranchDraft(createEmptyBranchDraft());
+                                      }
+                                      removeEntryBranch(editingEntry.id, branch.id);
+                                    }}
+                                    aria-label={`Remove branch ${branch.branchTitle}`}
+                                    className="p-1 rounded text-error hover:bg-surface-container"
+                                  >
+                                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                                      delete
+                                    </span>
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
 
-                      <div className="p-3.5 rounded-md border border-outline-variant bg-surface-card grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                        <div className="lg:col-span-6 flex flex-col gap-2.5">
-                          <span className="font-label text-label-sm text-on-surface">+ Add New Update Branch</span>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input
-                              type="text"
-                              value={branchTitleInput}
-                              onChange={(e) => setBranchTitleInput(e.target.value)}
-                              placeholder="Branch Title (e.g. Finals Award)"
-                              className="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
-                            />
-                            <input
-                              type="text"
-                              value={branchDateInput}
-                              onChange={(e) => setBranchDateInput(e.target.value)}
-                              placeholder="Date / Stage (e.g. Jan 2027)"
-                              className="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
-                            />
-                          </div>
-                          <textarea
-                            rows={3}
-                            value={branchNotesInput}
-                            onChange={(e) => setBranchNotesInput(e.target.value)}
-                            placeholder="Write the update details (shown on the left side)..."
-                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
-                          />
-                          <input
-                            type="url"
-                            value={branchYtInput}
-                            onChange={(e) => setBranchYtInput(e.target.value)}
-                            placeholder="Optional update YouTube link (https://youtu.be/...)"
-                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
-                          />
-                        </div>
-
-                        <div className="lg:col-span-6 flex flex-col gap-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-label text-label-sm text-on-surface">
-                              New Certificate Image for This Branch
-                            </span>
-                            <span className="font-label text-[11px] text-secondary">Shown on Right</span>
-                          </div>
-                          <input
-                            type="text"
-                            value={branchCertInput}
-                            onChange={(e) => setBranchCertInput(e.target.value)}
-                            placeholder="Paste new certificate URL or upload below..."
-                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-1.5"
-                          />
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) =>
-                                handleFileToDataUrl(e.target.files?.[0], (dataUrl) => setBranchCertInput(dataUrl), 1400)
-                              }
-                              className="block flex-1 min-w-[180px] text-body-md text-on-surface-variant file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:bg-primary file:text-on-primary file:font-label file:text-label-sm"
-                            />
-                            {branchCertInput && (
-                              <button
-                                type="button"
-                                onClick={() => setBranchCertInput('')}
-                                className="font-label text-label-sm text-error hover:underline"
-                              >
-                                Clear
-                              </button>
-                            )}
-                          </div>
-                          {branchCertInput && (
-                            <div className="rounded border border-outline-variant bg-surface-container p-1.5">
-                              <ResilientImage
-                                src={branchCertInput}
-                                alt="New branch certificate preview"
-                                fallbackLabel="Branch Certificate"
-                                className="w-full h-28 object-contain"
-                              />
-                            </div>
-                          )}
-
-                          {branchToast && (
-                            <span className="font-label text-label-sm text-secondary">{branchToast}</span>
-                          )}
-
-                          <div className="flex justify-end pt-1">
+                      <div className="p-3.5 rounded-md border border-outline-variant bg-surface-card flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+                          <span className="font-label text-label-sm text-secondary">
+                            {editingBranchId ? 'Editing Selected Branch' : '+ Add New Update Branch'}
+                          </span>
+                          {editingBranchId && (
                             <button
                               type="button"
-                              onClick={handleAddBranchToEntry}
-                              className="px-4 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm whitespace-nowrap transition-colors"
+                              onClick={() => {
+                                setEditingBranchId(null);
+                                setBranchDraft(createEmptyBranchDraft());
+                              }}
+                              className="font-label text-label-sm text-error hover:underline"
                             >
-                              + Add Branch Update
+                              Cancel Edit
                             </button>
-                          </div>
+                          )}
+                        </div>
+
+                        <BranchFieldsEditor
+                          idPrefix="edit-branch"
+                          draft={branchDraft}
+                          onChange={setBranchDraft}
+                          skillSuggestions={allReusableSkills}
+                          compact
+                        />
+
+                        {branchToast && (
+                          <span className="font-label text-label-sm text-secondary">{branchToast}</span>
+                        )}
+
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            onClick={handleSaveBranchToEntry}
+                            className="px-4 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm whitespace-nowrap transition-colors"
+                          >
+                            {editingBranchId ? 'Save Branch Changes' : '+ Add Branch Update'}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -2624,8 +2576,6 @@ export function AdminDashboardView() {
                     </div>
                   )}
                 </div>
-              </section>
-            )}
 
             {/* UNIFIED OWNER PROFILE, WORKBENCH PHOTO & SUMMARY SKILLS EDITOR */}
             <section
@@ -2934,6 +2884,8 @@ export function AdminDashboardView() {
                 )}
               </div>
             </section>
+              </section>
+            )}
 
             {/* SECTION 4: VISITOR RESPONSES & MESSAGES INBOX (Dedicated Tab Beside Theme) */}
             {activeTab === 'visitor-responses' && (
