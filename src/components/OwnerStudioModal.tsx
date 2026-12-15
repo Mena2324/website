@@ -94,6 +94,8 @@ export function OwnerStudioModal({
     if (nextTarget !== '__new__') {
       const found = entries.find((e) => e.id === nextTarget);
       if (found) {
+        setNewTitle(found.title || '');
+        setNewPeriod(found.period || '');
         setNewSection(found.section || 'uni');
         setNewState(found.state || 'Completed');
         setPosterUrl(found.poster);
@@ -164,6 +166,8 @@ export function OwnerStudioModal({
       setNewSolution('');
     } else {
       const found = entries.find((e) => e.id === nextVal);
+      setNewTitle(found ? found.title || '' : '');
+      setNewPeriod(found ? found.period || '' : '');
       setNewSection(found ? found.section || 'uni' : 'uni');
       setNewState(found ? found.state || 'Completed' : 'Completed');
       setPosterUrl(found ? found.poster : DEFAULT_POSTER_FALLBACK);
@@ -252,6 +256,8 @@ export function OwnerStudioModal({
       addEntryBranch(targetCard, draftToBranchPayload(branchDraft, 'Milestone Update'));
     } else {
       updateEntryMedia(targetCard, {
+        title: newTitle,
+        period: newPeriod,
         section: newSection,
         state: newState,
         poster: posterUrl,
@@ -529,6 +535,20 @@ export function OwnerStudioModal({
                   <>
                     {targetCard !== '__new__' && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="sm:col-span-2">
+                          <label htmlFor="owner-edit-title" className="font-label text-label-lg text-on-surface block mb-1">
+                            Entry Name / Title
+                          </label>
+                          <input
+                            id="owner-edit-title"
+                            type="text"
+                            required
+                            value={newTitle}
+                            onChange={(e) => setNewTitle(e.target.value)}
+                            placeholder="Entry title"
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                          />
+                        </div>
                         <div>
                           <label htmlFor="owner-edit-section" className="font-label text-label-lg text-on-surface block mb-1">
                             Section
@@ -567,6 +587,19 @@ export function OwnerStudioModal({
                               </option>
                             ))}
                           </select>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label htmlFor="owner-edit-period" className="font-label text-label-lg text-on-surface block mb-1">
+                            Period / Date
+                          </label>
+                          <input
+                            id="owner-edit-period"
+                            type="text"
+                            value={newPeriod}
+                            onChange={(e) => setNewPeriod(e.target.value)}
+                            placeholder="Dec 2026"
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                          />
                         </div>
                       </div>
                     )}

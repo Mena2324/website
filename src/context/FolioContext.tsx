@@ -106,6 +106,8 @@ interface FolioContextValue {
   updateEntryMedia: (
     id: string,
     updates: {
+      title?: string;
+      period?: string;
       section?: SectionId;
       state?: EntryState;
       poster: string;
@@ -819,6 +821,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
     (
       id: string,
       updates: {
+        title?: string;
+        period?: string;
         section?: SectionId;
         state?: EntryState;
         poster: string;
@@ -841,8 +845,14 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
         prev.map((item) => {
           if (item.id !== id) return item;
           const nextSection = updates.section !== undefined ? updates.section : item.section;
+          const nextPeriod =
+            updates.period !== undefined && updates.period.trim() ? updates.period.trim() : item.period;
+          const yearMatch = nextPeriod.match(/\d{4}/);
           return {
             ...item,
+            title: updates.title !== undefined && updates.title.trim() ? updates.title.trim() : item.title,
+            period: nextPeriod,
+            year: updates.period !== undefined && yearMatch ? yearMatch[0] : item.year,
             section: nextSection,
             categoryLabel: updates.section !== undefined ? getSectionLabel(nextSection) : item.categoryLabel,
             state: updates.state !== undefined ? normalizeEntryState(updates.state, item.state) : item.state,

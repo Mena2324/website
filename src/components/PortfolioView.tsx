@@ -7,7 +7,7 @@ import {
   parseYouTubeId,
   PIXEL_ART_COMPANIONS,
 } from '../data/initialEntries';
-import type { BandTheme, BuiltinSectionId, FilterSection, FolioEntry } from '../types/folio';
+import type { BandTheme, BuiltinSectionId, FilterSection, FolioEntry, PosterFraming } from '../types/folio';
 import { resizeImageFileToDataUrl } from '../utils/imageUpload';
 import {
   BAND_PALETTES,
@@ -48,15 +48,39 @@ function ProjectCard({
   onSelect: (id: string) => void;
 }) {
   const { isOwnerUnlocked, updateEntryPosterFraming } = useFolio();
+  const [visitorFraming, setVisitorFraming] = useState<PosterFraming | null>(null);
   const hasYt = Boolean(parseYouTubeId(item.youtubeUrl));
   const extraPhotoCount = item.galleryImages?.length || 0;
   const resourceCount = item.resources?.length || 0;
-  const currentZoom = item.posterFraming?.zoom ?? 1;
+  const savedFraming = item.posterFraming || DEFAULT_CARD_POSTER_FRAMING;
+  const effectiveFraming = !isOwnerUnlocked && visitorFraming ? visitorFraming : savedFraming;
+  const currentZoom = effectiveFraming.zoom ?? 1;
   const githubHref = item.githubUrl?.trim()
     ? /^https?:\/\//i.test(item.githubUrl.trim())
       ? item.githubUrl.trim()
       : `https://${item.githubUrl.trim()}`
     : '';
+
+  const applyCardZoom = (nextZoom: number) => {
+    const clamped = clampPosterZoom(nextZoom);
+    if (isOwnerUnlocked) {
+      setVisitorFraming(null);
+      updateEntryPosterFraming(item.id, { zoom: clamped });
+    } else {
+      setVisitorFraming({ ...effectiveFraming, zoom: clamped });
+    }
+  };
+
+  const resetCardZoom = () => {
+    if (isOwnerUnlocked) {
+      setVisitorFraming(null);
+      updateEntryPosterFraming(item.id, DEFAULT_CARD_POSTER_FRAMING);
+    } else if (visitorFraming) {
+      setVisitorFraming(null);
+    } else if (currentZoom !== 1 || effectiveFraming.fit !== 'cover') {
+      setVisitorFraming(DEFAULT_CARD_POSTER_FRAMING);
+    }
+  };
 
   return (
     <article
@@ -78,48 +102,47 @@ function ProjectCard({
           src={item.poster}
           alt={`${item.title} poster`}
           fallbackLabel={item.title}
-          style={getPosterImageStyle(item.posterFraming)}
-          className={getPosterImageClass(item.posterFraming, 'h-40')}
+          style={getPosterImageStyle(effectiveFraming)}
+          className={getPosterImageClass(effectiveFraming, 'h-40')}
         />
-        {isOwnerUnlocked && (
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="absolute bottom-2 right-2 z-10 inline-flex items-center rounded-full bg-surface-card/95 border border-outline-variant shadow-sm overflow-hidden"
+        <div
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="absolute bottom-2 right-2 z-10 inline-flex items-center rounded-full bg-surface-card/95 border border-outline-variant shadow-sm overflow-hidden"
+        >
+          <button
+            type="button"
+            onClick={() => applyCardZoom(currentZoom - 0.15)}
+            disabled={currentZoom <= 0.5}
+            aria-label={`Zoom out picture for ${item.title}`}
+            title="Zoom out picture"
+            className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
           >
-            <button
-              type="button"
-              onClick={() => updateEntryPosterFraming(item.id, { zoom: clampPosterZoom(currentZoom - 0.15) })}
-              disabled={currentZoom <= 0.5}
-              aria-label={`Zoom out picture for ${item.title}`}
-              title="Zoom out picture"
-              className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
-            >
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                zoom_out
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => updateEntryPosterFraming(item.id, DEFAULT_CARD_POSTER_FRAMING)}
-              title="Reset zoom to 100%"
-              className="px-1.5 py-0.5 font-label text-[10px] text-secondary tabular-nums border-x border-outline-variant hover:bg-tertiary-container transition-colors"
-            >
-              {Math.round(currentZoom * 100)}%
-            </button>
-            <button
-              type="button"
-              onClick={() => updateEntryPosterFraming(item.id, { zoom: clampPosterZoom(currentZoom + 0.15) })}
-              disabled={currentZoom >= 2.5}
-              aria-label={`Zoom in picture for ${item.title}`}
-              title="Zoom in picture"
-              className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
-            >
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                zoom_in
-              </span>
-            </button>
-          </div>
-        )}
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              zoom_out
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={resetCardZoom}
+            title={isOwnerUnlocked ? 'Reset saved zoom to 100%' : 'Reset card zoom'}
+            className="px-1.5 py-0.5 font-label text-[10px] text-secondary tabular-nums border-x border-outline-variant hover:bg-tertiary-container transition-colors"
+          >
+            {Math.round(currentZoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => applyCardZoom(currentZoom + 0.15)}
+            disabled={currentZoom >= 2.5}
+            aria-label={`Zoom in picture for ${item.title}`}
+            title="Zoom in picture"
+            className="px-1.5 py-1 text-on-surface hover:bg-tertiary-container disabled:opacity-40 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              zoom_in
+            </span>
+          </button>
+        </div>
         {(Boolean(item.certificateImage) || extraPhotoCount > 0 || (item.branches && item.branches.length > 0)) && (
           <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
             {Boolean(item.certificateImage) && (

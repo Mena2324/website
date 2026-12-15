@@ -31,7 +31,12 @@ import {
 import { GalleryImagesEditor } from './GalleryImagesEditor';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
 import { PixelSprite } from './PixelSprite';
-import { DEFAULT_CARD_POSTER_FRAMING, PosterZoomEditor } from './PosterZoomEditor';
+import {
+  DEFAULT_CARD_POSTER_FRAMING,
+  getPosterImageClass,
+  getPosterImageStyle,
+  PosterZoomEditor,
+} from './PosterZoomEditor';
 import { ResilientImage } from './ResilientImage';
 import { ResourceLinksEditor } from './ResourceLinksEditor';
 import { SkillTagBoxInput } from './SkillTagBoxInput';
@@ -111,6 +116,7 @@ export function AdminDashboardView() {
     resetSectionColors,
     addEntry,
     updateEntryMedia,
+    updateEntryPosterFraming,
     updateEntryState,
     removeEntry,
     addEntryBranch,
@@ -167,6 +173,8 @@ export function AdminDashboardView() {
   const [inventorySectionFilter, setInventorySectionFilter] = useState<string>('all');
   const [inventoryVideoFilter, setInventoryVideoFilter] = useState<string>('all');
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editPeriod, setEditPeriod] = useState('');
   const [editSection, setEditSection] = useState<SectionId>('uni');
   const [editState, setEditState] = useState<EntryState>('Completed');
   const [editPosterUrl, setEditPosterUrl] = useState('');
@@ -372,6 +380,8 @@ export function AdminDashboardView() {
   const openUpdateEditor = (item: FolioEntry) => {
     setConfirmDeleteEntryId(null);
     setEditingEntryId(item.id);
+    setEditTitle(item.title || '');
+    setEditPeriod(item.period || '');
     setEditSection(item.section || 'uni');
     setEditState(item.state || 'Completed');
     setEditPosterUrl(item.poster || DEFAULT_POSTER_FALLBACK);
@@ -399,6 +409,8 @@ export function AdminDashboardView() {
     e.preventDefault();
     if (!editingEntryId) return;
     updateEntryMedia(editingEntryId, {
+      title: editTitle,
+      period: editPeriod,
       section: editSection,
       state: editState,
       poster: editPosterUrl,
@@ -1404,6 +1416,23 @@ export function AdminDashboardView() {
                     <form onSubmit={handleUpdateSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                       <div className="lg:col-span-6 flex flex-col gap-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="sm:col-span-2">
+                            <label
+                              htmlFor="edit-title-input"
+                              className="font-label text-label-lg text-on-surface block mb-1"
+                            >
+                              Entry Name / Title
+                            </label>
+                            <input
+                              id="edit-title-input"
+                              type="text"
+                              required
+                              value={editTitle}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              placeholder="Enter card title"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            />
+                          </div>
                           <div>
                             <label
                               htmlFor="edit-section-select"
@@ -1449,6 +1478,22 @@ export function AdminDashboardView() {
                               ))}
                             </select>
                           </div>
+                          <div className="sm:col-span-2">
+                            <label
+                              htmlFor="edit-period-input"
+                              className="font-label text-label-lg text-on-surface block mb-1"
+                            >
+                              Period / Date
+                            </label>
+                            <input
+                              id="edit-period-input"
+                              type="text"
+                              value={editPeriod}
+                              onChange={(e) => setEditPeriod(e.target.value)}
+                              placeholder="Dec 2026"
+                              className="w-full rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                            />
+                          </div>
                         </div>
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1">
@@ -1478,7 +1523,10 @@ export function AdminDashboardView() {
                           alt="Live poster preview"
                           fallbackLabel={editingEntry.title}
                           framing={editPosterFraming}
-                          onChange={setEditPosterFraming}
+                          onChange={(nextFraming) => {
+                            setEditPosterFraming(nextFraming);
+                            updateEntryPosterFraming(editingEntry.id, nextFraming);
+                          }}
                           heightClass="h-40"
                         />
 
@@ -1938,12 +1986,15 @@ export function AdminDashboardView() {
                         className="p-3.5 rounded-md border border-outline-variant bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:border-secondary transition-colors"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <ResilientImage
-                            src={item.poster}
-                            alt={`${item.title} poster`}
-                            fallbackLabel={item.title}
-                            className="w-20 h-14 rounded object-cover shrink-0 border border-outline-variant"
-                          />
+                          <div className="w-20 h-14 rounded overflow-hidden shrink-0 border border-outline-variant bg-surface-container">
+                            <ResilientImage
+                              src={item.poster}
+                              alt={`${item.title} poster`}
+                              fallbackLabel={item.title}
+                              style={getPosterImageStyle(item.posterFraming)}
+                              className={getPosterImageClass(item.posterFraming, 'h-14')}
+                            />
+                          </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="font-label text-label-sm text-secondary">{item.categoryLabel}</span>
