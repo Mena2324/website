@@ -27,6 +27,12 @@ import {
   getPosterImageClass,
   getPosterImageStyle,
 } from './PosterZoomEditor';
+import {
+  applyAppUpdate,
+  checkForAppUpdate,
+  getSwUpdateState,
+  subscribeSwUpdateState,
+} from '../pwa/swUpdates';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ResilientImage } from './ResilientImage';
 import { StarRating } from './StarRating';
@@ -307,6 +313,11 @@ export function PortfolioView() {
   const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
   const [ownerModalOpen, setOwnerModalOpen] = useState(false);
   const [ownerPreselectId, setOwnerPreselectId] = useState<string | null>(null);
+  const [swState, setSwState] = useState(getSwUpdateState);
+
+  useEffect(() => {
+    return subscribeSwUpdateState(setSwState);
+  }, []);
 
   const [activeBand, setActiveBand] = useState<{ theme: BandTheme; title: string }>({
     theme: 'cream',
@@ -396,6 +407,7 @@ export function PortfolioView() {
       uni: filteredEntries.filter((e) => e.section === 'uni'),
       personal: filteredEntries.filter((e) => e.section === 'personal'),
       competitions: filteredEntries.filter((e) => e.section === 'competitions'),
+      classEvents: filteredEntries.filter((e) => e.section === 'classEvents'),
       motorbike: filteredEntries.filter((e) => e.section === 'motorbike'),
       archery: filteredEntries.filter((e) => e.section === 'archery'),
     };
@@ -538,6 +550,7 @@ export function PortfolioView() {
     { id: 'uni', label: 'Uni Projects' },
     { id: 'personal', label: 'Personal Projects' },
     { id: 'competitions', label: 'Competitions' },
+    { id: 'classEvents', label: 'Class Event & Experience' },
     { id: 'motorbike', label: 'Motorbike' },
     { id: 'archery', label: 'Archery' },
     ...customSections.map((sec) => ({ id: sec.id as FilterSection, label: sec.title })),
@@ -591,14 +604,20 @@ export function PortfolioView() {
                   { key: 'uni', target: 'uni-projects', label: 'Uni Study Mode' },
                   { key: 'personal', target: 'personal-projects', label: 'Soldering Bench' },
                   { key: 'competitions', target: 'competitions', label: 'Award Stage' },
+                  { key: 'classEvents', target: 'class-events-section', label: 'Class Event & Experience' },
                   { key: 'motorbike', target: 'motorbike-section', label: 'Keeway Cruiser' },
                   { key: 'archery', target: 'archery-section', label: 'Recurve Range' },
                 ] as { key: BuiltinSectionId; target: string; label: string }[]
               ).map((sprite, idx) => {
                 const isActive =
-                  (activeBand.theme === 'navy' && sprite.key === 'uni' && !activeBand.title.startsWith('Motorbike') && !activeBand.title.startsWith('Archery')) ||
+                  (activeBand.theme === 'navy' &&
+                    sprite.key === 'uni' &&
+                    !activeBand.title.startsWith('Class Event') &&
+                    !activeBand.title.startsWith('Motorbike') &&
+                    !activeBand.title.startsWith('Archery')) ||
                   (activeBand.theme === 'lavender' && sprite.key === 'personal') ||
                   (activeBand.theme === 'cobalt' && sprite.key === 'competitions') ||
+                  (activeBand.title.startsWith('Class Event') && sprite.key === 'classEvents') ||
                   (activeBand.title.startsWith('Motorbike') && sprite.key === 'motorbike') ||
                   (activeBand.title.startsWith('Archery') && sprite.key === 'archery') ||
                   (activeBand.theme === 'cream' && sprite.key === 'uni' && idx === 0);
@@ -1592,7 +1611,89 @@ export function PortfolioView() {
         {/* Smooth Scroll-Linked Spacer */}
         {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
 
-        {/* BAND 4: MOTORBIKE (Custom Color Band — Cruiser Crimson Default) */}
+        {/* BAND 4: CLASS EVENT & EXPERIENCE (Custom Color Band — Academic Indigo Default) */}
+        {(sectionFilter === 'all' || sectionFilter === 'classEvents') && (() => {
+          const classEventsHex = sectionColors.classEvents || DEFAULT_BUILTIN_SECTION_COLORS.classEvents;
+          const classEventsPalette = buildBandPaletteFromHex(classEventsHex, isNight);
+          return (
+            <section
+              id="class-events-section"
+              data-band-theme="navy"
+              data-band-hex={classEventsHex}
+              data-galaxy-type="sombrero"
+              data-band-title={
+                isNight ? 'Class Event & Experience · Celestial Seminar' : 'Class Event & Experience · Academic Indigo'
+              }
+              className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+              style={{ color: scrollPalette.ink }}
+            >
+              <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
+                <div
+                  className="flex items-center justify-between gap-4 border-b-2 pb-3"
+                  style={{ borderColor: scrollPalette.border }}
+                >
+                  <div>
+                    <span
+                      className="font-label text-label-sm uppercase tracking-wider block"
+                      style={{ color: scrollPalette.kicker }}
+                    >
+                      04 · Seminars, Workshops &amp; Moments
+                    </span>
+                    <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
+                      Class Event &amp; Experience
+                    </h2>
+                  </div>
+                  <span
+                    className="px-3 py-1 rounded-full font-label text-label-sm tabular-nums"
+                    style={{ backgroundColor: scrollPalette.pillBg, color: scrollPalette.pillInk }}
+                  >
+                    {buckets.classEvents.length} {buckets.classEvents.length === 1 ? 'entry' : 'entries'}
+                  </span>
+                </div>
+
+                <div className="flex flex-col lg:flex-row items-start gap-6">
+                  <div className="flex-1 min-w-0 w-full folio-left-scroll folio-scroll-y max-h-[520px] overflow-y-auto pl-4 pr-1 py-2">
+                    {buckets.classEvents.length === 0 ? (
+                      <div className="p-8 rounded-md border border-outline-variant bg-surface-card text-on-surface-variant text-center">
+                        No class event or experience entries match your current filters.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+                        {buckets.classEvents.map((item) => (
+                          <ProjectCard key={item.id} item={item} onSelect={setActiveDetailId} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <aside
+                    className="w-40 shrink-0 rounded-lg border p-2 flex flex-col gap-1.5 self-end lg:self-start"
+                    style={{
+                      borderColor: classEventsPalette.border,
+                      backgroundColor: isNight ? 'rgba(11, 16, 46, 0.85)' : classEventsPalette.bg,
+                    }}
+                  >
+                    <PixelSprite
+                      companionKey="classEvents"
+                      className="w-full aspect-square border border-outline-variant bg-surface-card"
+                    />
+                    <span
+                      className="font-label text-label-sm text-center block"
+                      style={{ color: isNight ? '#E0E7FF' : classEventsPalette.ink }}
+                    >
+                      {PIXEL_ART_COMPANIONS.classEvents.caption}
+                    </span>
+                  </aside>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* Smooth Scroll-Linked Spacer */}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+
+        {/* BAND 5: MOTORBIKE (Custom Color Band — Cruiser Crimson Default) */}
         {(sectionFilter === 'all' || sectionFilter === 'experience' || sectionFilter === 'motorbike') && (() => {
           const motorbikeHex = sectionColors.motorbike || DEFAULT_BUILTIN_SECTION_COLORS.motorbike;
           const motorbikePalette = buildBandPaletteFromHex(motorbikeHex, isNight);
@@ -1616,7 +1717,7 @@ export function PortfolioView() {
                       className="font-label text-label-sm uppercase tracking-wider block"
                       style={{ color: scrollPalette.kicker }}
                     >
-                      04 · On Two Wheels
+                      05 · On Two Wheels
                     </span>
                     <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
                       Motorbike
@@ -1700,7 +1801,7 @@ export function PortfolioView() {
                       className="font-label text-label-sm uppercase tracking-wider block"
                       style={{ color: scrollPalette.kicker }}
                     >
-                      05 · Recurve Range
+                      06 · Recurve Range
                     </span>
                     <h2 className="font-headline text-headline-lg" style={{ color: scrollPalette.ink }}>
                       Archery
@@ -1838,13 +1939,15 @@ export function PortfolioView() {
                     >
                       <PixelSprite
                         companionKey={sec.stickerKey}
+                        customSrc={sec.customStickerDataUrl}
+                        customLabel={sec.customStickerLabel || sec.title}
                         className="w-full aspect-square border border-outline-variant bg-surface"
                       />
                       <span
                         className="font-label text-label-sm text-center block"
                         style={{ color: isNight ? '#E0E7FF' : secPalette.ink }}
                       >
-                        {stickerInfo.caption}
+                        {sec.customStickerDataUrl ? sec.customStickerLabel || sec.title : stickerInfo.caption}
                       </span>
                     </aside>
                   </div>
@@ -1862,10 +1965,49 @@ export function PortfolioView() {
             Thanks so much for stopping by my little corner of the internet — I hope something here sparks an idea or
             brings a smile to your day!
           </p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             <p className="font-label text-label-sm text-secondary">
               Wishing you a wonderful week ahead — feel free to leave a friendly note anytime.
             </p>
+            {swState.statusMessage && (
+              <span className="font-label text-label-sm text-primary">
+                {swState.statusMessage}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (swState.updateAvailable) {
+                  void applyAppUpdate();
+                } else {
+                  void checkForAppUpdate();
+                }
+              }}
+              disabled={swState.checking}
+              title={
+                swState.updateAvailable
+                  ? 'Apply ready app update'
+                  : 'Check for latest Android & web app updates'
+              }
+              aria-label={
+                swState.updateAvailable ? 'Update App Now' : 'Check Updates'
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:border-secondary font-label text-label-sm opacity-80 hover:opacity-100 transition-all disabled:opacity-50"
+            >
+              <span
+                className={`material-symbols-outlined text-[15px] ${swState.checking ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              >
+                {swState.updateAvailable ? 'system_update' : 'refresh'}
+              </span>
+              <span>
+                {swState.checking
+                  ? 'Checking...'
+                  : swState.updateAvailable
+                    ? 'Update Ready'
+                    : 'Check Updates'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setActiveView('admin')}

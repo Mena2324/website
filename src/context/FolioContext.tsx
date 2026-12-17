@@ -41,6 +41,7 @@ export const DEFAULT_BUILTIN_SECTION_COLORS: Record<BuiltinSectionId, string> = 
   uni: '#00105B',
   personal: '#C9B5E0',
   competitions: '#005A9C',
+  classEvents: '#4338CA',
   motorbike: '#8B1E2B',
   archery: '#0F5E4D',
 };
@@ -403,10 +404,22 @@ function hydrateCustomSections(): CustomSection[] {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (s): s is CustomSection =>
-            Boolean(s && typeof s.id === 'string' && typeof s.title === 'string' && typeof s.colorHex === 'string'),
-        );
+        return parsed
+          .filter(
+            (s): s is CustomSection =>
+              Boolean(s && typeof s.id === 'string' && typeof s.title === 'string' && typeof s.colorHex === 'string'),
+          )
+          .map((s) => ({
+            ...s,
+            customStickerDataUrl:
+              typeof s.customStickerDataUrl === 'string' && s.customStickerDataUrl.trim()
+                ? s.customStickerDataUrl
+                : undefined,
+            customStickerLabel:
+              typeof s.customStickerLabel === 'string' && s.customStickerLabel.trim()
+                ? s.customStickerLabel.trim()
+                : undefined,
+          }));
       }
     }
   } catch {
@@ -422,7 +435,7 @@ function hydrateSectionColors(): Partial<Record<BuiltinSectionId, string>> {
       const parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object') {
         const next: Partial<Record<BuiltinSectionId, string>> = {};
-        (['uni', 'personal', 'competitions', 'motorbike', 'archery'] as BuiltinSectionId[]).forEach((key) => {
+        (['uni', 'personal', 'competitions', 'classEvents', 'motorbike', 'archery'] as BuiltinSectionId[]).forEach((key) => {
           if (typeof parsed[key] === 'string' && parsed[key].trim()) {
             next[key] = parsed[key].trim();
           }
@@ -698,6 +711,8 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
       colorHex: payload.colorHex || '#1E293B',
       layout: payload.layout || 'grid',
       stickerKey: payload.stickerKey || 'personal',
+      customStickerDataUrl: payload.customStickerDataUrl?.trim() || undefined,
+      customStickerLabel: payload.customStickerLabel?.trim() || undefined,
     };
     setCustomSections((prev) => [...prev, created]);
     return created;
@@ -1232,17 +1247,29 @@ export function FolioProvider({ children }: { children: React.ReactNode }) {
 
       if (Array.isArray(data.customSections)) {
         setCustomSections(
-          data.customSections.filter(
-            (s): s is CustomSection =>
-              Boolean(s && typeof s === 'object' && typeof (s as CustomSection).id === 'string' && typeof (s as CustomSection).title === 'string'),
-          ),
+          data.customSections
+            .filter(
+              (s): s is CustomSection =>
+                Boolean(s && typeof s === 'object' && typeof (s as CustomSection).id === 'string' && typeof (s as CustomSection).title === 'string'),
+            )
+            .map((s) => ({
+              ...s,
+              customStickerDataUrl:
+                typeof s.customStickerDataUrl === 'string' && s.customStickerDataUrl.trim()
+                  ? s.customStickerDataUrl
+                  : undefined,
+              customStickerLabel:
+                typeof s.customStickerLabel === 'string' && s.customStickerLabel.trim()
+                  ? s.customStickerLabel.trim()
+                  : undefined,
+            })),
         );
       }
 
       if (data.sectionColors && typeof data.sectionColors === 'object') {
         const sc = data.sectionColors as Record<string, unknown>;
         const nextColors: Partial<Record<BuiltinSectionId, string>> = {};
-        (['uni', 'personal', 'competitions', 'motorbike', 'archery'] as BuiltinSectionId[]).forEach((key) => {
+        (['uni', 'personal', 'competitions', 'classEvents', 'motorbike', 'archery'] as BuiltinSectionId[]).forEach((key) => {
           if (typeof sc[key] === 'string' && sc[key].trim()) {
             nextColors[key] = (sc[key] as string).trim();
           }

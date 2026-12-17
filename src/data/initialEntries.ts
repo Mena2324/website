@@ -1,3 +1,4 @@
+import classEventsSticker from '../assets/images/pixel_class_event_sticker_1797473755052.jpg';
 import type { BuiltinSectionId, EntryState, FolioEntry } from '../types/folio';
 
 export const HERO_BANNER_IMAGE =
@@ -33,6 +34,11 @@ export const PIXEL_ART_COMPANIONS = {
     alt: 'Pixel art of me wearing a brown hijab holding a golden competition trophy and award certificate',
     caption: 'Award Stage',
   },
+  classEvents: {
+    src: classEventsSticker,
+    alt: 'Pixel art of me in brown hijab at a class seminar and workshop stage holding a notebook and microphone',
+    caption: 'Class & Events',
+  },
   motorbike: {
     src: 'https://lh3.googleusercontent.com/aida/ALJJyrDLxigrTcv_aphRT5AGxWKbIKRznZ4aY83Y3WdvNABqyWwuYcrMzcF6c65gmk7LnTioxeOGKA_iOhcyvnB3l2x9JIfDfKXSbUEVzUzmtwjRa7WNmuybI2I9Isd1n_-AqK-gJlQlz5SgsbF4BgUiCisiQeXY8ICDXHixiWZosbeYCDeGEVzkYFwWBfDvoyAg25SSqO5di6ycz61AJQSXQwG7VwiT_w9sbHTX1VbIsTpZSrklCkGzZDm6u2Wl',
     alt: 'Pixel art of me wearing helmet and jeans riding a red and black Keeway cruiser',
@@ -49,6 +55,7 @@ export const SECTION_LABELS: Record<BuiltinSectionId, string> = {
   uni: 'Uni Project',
   personal: 'Personal Project',
   competitions: 'Competition',
+  classEvents: 'Class Event & Experience',
   motorbike: 'Motorbike',
   archery: 'Archery',
 };
@@ -206,6 +213,26 @@ export const INITIAL_ENTRIES: FolioEntry[] = [
     solution: 'Stiffened plunger spring half a turn and timed release between gusts.',
     skillsNeeded: ['Recurve Anchor Consistency', 'Sight Calibration'],
     skillsLearned: ['Bare-Shaft Plunger Tuning', 'Crosswind Timing'],
+    comments: [],
+  },
+  {
+    id: 'class-event-1',
+    section: 'classEvents',
+    categoryLabel: 'Class Event & Experience',
+    title: 'Robotics Lab Demo Day & Peer Workshop',
+    period: 'Nov 2026',
+    year: '2026',
+    state: 'Logged',
+    rating: 4.8,
+    rateNote: 'Led hands-on STM32 wiring and sensor calibration Q&A for classmates.',
+    poster: classEventsSticker,
+    youtubeUrl: '',
+    describe:
+      'Department seminar and interactive workshop showcasing live sensor telemetry, debugging workflows, and team retrospectives.',
+    problem: 'First-year attendees needed a quick visual way to trace SPI and I2C timing issues on the bench.',
+    solution: 'Prepared a step-by-step logic analyzer walkthrough and live demo checklist during the session.',
+    skillsNeeded: ['Technical Presentation', 'STM32 & C++'],
+    skillsLearned: ['Workshop Facilitation', 'Live Bench Debugging'],
     comments: [],
   },
 ];

@@ -30,7 +30,7 @@ import {
 } from './BranchFieldsEditor';
 import { GalleryImagesEditor } from './GalleryImagesEditor';
 import { HeroAtmosphereBackdrop } from './HeroAtmosphereBackdrop';
-import { PixelSprite } from './PixelSprite';
+import { LOCAL_STICKER_FALLBACKS, PixelSprite } from './PixelSprite';
 import {
   DEFAULT_CARD_POSTER_FRAMING,
   getPosterImageClass,
@@ -39,8 +39,15 @@ import {
 } from './PosterZoomEditor';
 import { ResilientImage } from './ResilientImage';
 import { ResourceLinksEditor } from './ResourceLinksEditor';
+import { downloadStickerImage, SectionStickerCreator } from './SectionStickerCreator';
 import { SkillTagBoxInput } from './SkillTagBoxInput';
 import { StarRatingInput } from './StarRating';
+import {
+  applyAppUpdate,
+  checkForAppUpdate,
+  getSwUpdateState,
+  subscribeSwUpdateState,
+} from '../pwa/swUpdates';
 
 const SECTION_COLOR_SWATCHES = [
   { label: 'Deep Teal', hex: '#0F766E' },
@@ -208,7 +215,15 @@ export function AdminDashboardView() {
   const [sectionColorInput, setSectionColorInput] = useState('#0F766E');
   const [sectionLayoutInput, setSectionLayoutInput] = useState<'grid' | 'horizontal'>('grid');
   const [sectionStickerInput, setSectionStickerInput] = useState<BuiltinSectionId>('personal');
+  const [sectionCustomStickerUrl, setSectionCustomStickerUrl] = useState<string | undefined>(undefined);
+  const [sectionCustomStickerLabel, setSectionCustomStickerLabel] = useState<string | undefined>(undefined);
+  const [editingStickerSectionId, setEditingStickerSectionId] = useState<string | null>(null);
   const [sectionToast, setSectionToast] = useState<string | null>(null);
+  const [swState, setSwState] = useState(getSwUpdateState);
+
+  React.useEffect(() => {
+    return subscribeSwUpdateState(setSwState);
+  }, []);
 
   // Summary Skills Editor state
   const [skillInput, setSkillInput] = useState('');
@@ -692,8 +707,46 @@ export function AdminDashboardView() {
                     </span>
                     <span>Upload from Laptop</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (swState.updateAvailable) {
+                        void applyAppUpdate();
+                      } else {
+                        void checkForAppUpdate();
+                      }
+                    }}
+                    disabled={swState.checking}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container hover:border-secondary font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                      {swState.updateAvailable ? 'system_update' : 'refresh'}
+                    </span>
+                    <span>
+                      {swState.checking
+                        ? 'Checking...'
+                        : swState.updateAvailable
+                          ? 'Apply App Update'
+                          : 'Check App Updates'}
+                    </span>
+                  </button>
                 </div>
               </div>
+
+              {swState.statusMessage && (
+                <div className="p-2.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm flex items-center justify-between gap-2">
+                  <span>{swState.statusMessage}</span>
+                  {swState.updateAvailable && (
+                    <button
+                      type="button"
+                      onClick={() => void applyAppUpdate()}
+                      className="px-3 py-1 rounded bg-primary text-on-primary font-label text-label-sm"
+                    >
+                      Reload App
+                    </button>
+                  )}
+                </div>
+              )}
 
               {storageQuotaExceeded && (
                 <div className="p-3 rounded border border-error bg-surface text-error font-label text-label-sm flex items-start gap-2">
@@ -890,6 +943,7 @@ export function AdminDashboardView() {
                           <option value="uni">Uni Projects</option>
                           <option value="personal">Personal Projects</option>
                           <option value="competitions">Competitions</option>
+                          <option value="classEvents">Class Event &amp; Experience</option>
                           <option value="motorbike">Motorbike</option>
                           <option value="archery">Archery</option>
                           {customSections.map((sec) => (
@@ -1329,6 +1383,7 @@ export function AdminDashboardView() {
                       <option value="uni">Uni Projects</option>
                       <option value="personal">Personal Projects</option>
                       <option value="competitions">Competitions</option>
+                      <option value="classEvents">Class Event &amp; Experience</option>
                       <option value="motorbike">Motorbike</option>
                       <option value="archery">Archery</option>
                       {customSections.map((sec) => (
@@ -1449,6 +1504,7 @@ export function AdminDashboardView() {
                               <option value="uni">Uni Projects</option>
                               <option value="personal">Personal Projects</option>
                               <option value="competitions">Competitions</option>
+                              <option value="classEvents">Class Event &amp; Experience</option>
                               <option value="motorbike">Motorbike</option>
                               <option value="archery">Archery</option>
                               {customSections.map((sec) => (
@@ -2489,14 +2545,15 @@ export function AdminDashboardView() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {(
                       [
-                        { id: 'motorbike', label: 'Motorbike' },
-                        { id: 'archery', label: 'Archery' },
                         { id: 'uni', label: 'Uni Projects' },
                         { id: 'personal', label: 'Personal Projects' },
                         { id: 'competitions', label: 'Competitions' },
+                        { id: 'classEvents', label: 'Class Event & Experience' },
+                        { id: 'motorbike', label: 'Motorbike' },
+                        { id: 'archery', label: 'Archery' },
                       ] as { id: BuiltinSectionId; label: string }[]
                     ).map((item) => {
                       const activeHex = sectionColors[item.id] || DEFAULT_BUILTIN_SECTION_COLORS[item.id];
@@ -2558,73 +2615,96 @@ export function AdminDashboardView() {
                         colorHex: sectionColorInput,
                         layout: sectionLayoutInput,
                         stickerKey: sectionStickerInput,
+                        customStickerDataUrl: sectionCustomStickerUrl,
+                        customStickerLabel: sectionCustomStickerLabel,
                       });
                       setSectionTitleInput('');
                       setSectionSubtitleInput('');
+                      setSectionCustomStickerUrl(undefined);
+                      setSectionCustomStickerLabel(undefined);
                       setSectionToast(`Added section "${created.title}". You can now add cards to it in Make New Media!`);
                       setTimeout(() => setSectionToast(null), 3200);
                     }}
                     className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
                   >
-                    <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="custom-sec-title" className="font-label text-label-lg text-on-surface block mb-1">
-                          Section Title
-                        </label>
-                        <input
-                          id="custom-sec-title"
-                          type="text"
-                          required
-                          value={sectionTitleInput}
-                          onChange={(e) => setSectionTitleInput(e.target.value)}
-                          placeholder="e.g. Robotics Lab, Photography..."
-                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
-                        />
+                    <div className="lg:col-span-7 flex flex-col gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="custom-sec-title" className="font-label text-label-lg text-on-surface block mb-1">
+                            Section Title
+                          </label>
+                          <input
+                            id="custom-sec-title"
+                            type="text"
+                            required
+                            value={sectionTitleInput}
+                            onChange={(e) => setSectionTitleInput(e.target.value)}
+                            placeholder="e.g. Robotics Lab, Photography..."
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="custom-sec-subtitle" className="font-label text-label-lg text-on-surface block mb-1">
+                            Subtitle / Kicker
+                          </label>
+                          <input
+                            id="custom-sec-subtitle"
+                            type="text"
+                            value={sectionSubtitleInput}
+                            onChange={(e) => setSectionSubtitleInput(e.target.value)}
+                            placeholder="e.g. 05 · Creative Experiments"
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="custom-sec-layout" className="font-label text-label-lg text-on-surface block mb-1">
+                            Card Layout
+                          </label>
+                          <select
+                            id="custom-sec-layout"
+                            value={sectionLayoutInput}
+                            onChange={(e) => setSectionLayoutInput(e.target.value as 'grid' | 'horizontal')}
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                          >
+                            <option value="grid">2-Column Grid</option>
+                            <option value="horizontal">Horizontal Scroll Row</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="custom-sec-sticker" className="font-label text-label-lg text-on-surface block mb-1">
+                            Fallback Companion Sticker
+                          </label>
+                          <select
+                            id="custom-sec-sticker"
+                            value={sectionStickerInput}
+                            onChange={(e) => {
+                              setSectionStickerInput(e.target.value as BuiltinSectionId);
+                              setSectionCustomStickerUrl(undefined);
+                              setSectionCustomStickerLabel(undefined);
+                            }}
+                            className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
+                          >
+                            {Object.entries(PIXEL_ART_COMPANIONS).map(([key, info]) => (
+                              <option key={key} value={key}>
+                                {info.caption}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
-                      <div>
-                        <label htmlFor="custom-sec-subtitle" className="font-label text-label-lg text-on-surface block mb-1">
-                          Subtitle / Kicker
-                        </label>
-                        <input
-                          id="custom-sec-subtitle"
-                          type="text"
-                          value={sectionSubtitleInput}
-                          onChange={(e) => setSectionSubtitleInput(e.target.value)}
-                          placeholder="e.g. 05 · Creative Experiments"
-                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="custom-sec-layout" className="font-label text-label-lg text-on-surface block mb-1">
-                          Card Layout
-                        </label>
-                        <select
-                          id="custom-sec-layout"
-                          value={sectionLayoutInput}
-                          onChange={(e) => setSectionLayoutInput(e.target.value as 'grid' | 'horizontal')}
-                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
-                        >
-                          <option value="grid">2-Column Grid</option>
-                          <option value="horizontal">Horizontal Scroll Row</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label htmlFor="custom-sec-sticker" className="font-label text-label-lg text-on-surface block mb-1">
-                          Right-Side Pixel Sticker
-                        </label>
-                        <select
-                          id="custom-sec-sticker"
-                          value={sectionStickerInput}
-                          onChange={(e) => setSectionStickerInput(e.target.value as BuiltinSectionId)}
-                          className="w-full rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-3 py-2"
-                        >
-                          {Object.entries(PIXEL_ART_COMPANIONS).map(([key, info]) => (
-                            <option key={key} value={key}>
-                              {info.caption}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+
+                      <SectionStickerCreator
+                        sectionTitle={sectionTitleInput}
+                        sectionColorHex={sectionColorInput}
+                        stickerKey={sectionStickerInput}
+                        customStickerDataUrl={sectionCustomStickerUrl}
+                        customStickerLabel={sectionCustomStickerLabel}
+                        onChange={(next) => {
+                          setSectionStickerInput(next.stickerKey);
+                          setSectionCustomStickerUrl(next.customStickerDataUrl);
+                          setSectionCustomStickerLabel(next.customStickerLabel);
+                        }}
+                      />
                     </div>
 
                     <div className="lg:col-span-5 flex flex-col gap-3">
@@ -2705,36 +2785,97 @@ export function AdminDashboardView() {
 
                   {customSections.length > 0 && (
                     <div className="pt-3 border-t border-outline-variant grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {customSections.map((sec) => (
-                        <div
-                          key={sec.id}
-                          className="p-3.5 rounded-md border border-outline-variant bg-surface flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <input
-                              type="color"
-                              aria-label={`Change color for ${sec.title}`}
-                              value={sec.colorHex}
-                              onChange={(e) => updateCustomSection(sec.id, { colorHex: e.target.value })}
-                              className="w-9 h-9 rounded border border-outline-variant bg-transparent cursor-pointer shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <h3 className="font-title text-title-md text-on-surface truncate">{sec.title}</h3>
-                              <span className="font-label text-label-sm text-on-surface-variant block truncate">
-                                {sec.subtitle} · {sec.layout === 'horizontal' ? 'Horizontal' : 'Grid'}
-                              </span>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeCustomSection(sec.id)}
-                            aria-label={`Remove ${sec.title}`}
-                            className="px-2.5 py-1.5 rounded border border-outline-variant text-error hover:bg-error/10 font-label text-label-sm shrink-0"
+                      {customSections.map((sec) => {
+                        const companion = PIXEL_ART_COMPANIONS[sec.stickerKey] || PIXEL_ART_COMPANIONS.personal;
+                        const isEditingSticker = editingStickerSectionId === sec.id;
+                        return (
+                          <div
+                            key={sec.id}
+                            className="p-3.5 rounded-md border border-outline-variant bg-surface flex flex-col gap-3"
                           >
-                            Remove
-                          </button>
-                        </div>
-                      ))}
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-11 h-11 rounded border border-outline-variant bg-surface-card p-0.5 shrink-0">
+                                  <PixelSprite
+                                    companionKey={sec.stickerKey}
+                                    customSrc={sec.customStickerDataUrl}
+                                    customLabel={sec.customStickerLabel || sec.title}
+                                    className="w-full h-full"
+                                    compact
+                                  />
+                                </div>
+                                <input
+                                  type="color"
+                                  aria-label={`Change color for ${sec.title}`}
+                                  value={sec.colorHex}
+                                  onChange={(e) => updateCustomSection(sec.id, { colorHex: e.target.value })}
+                                  className="w-8 h-8 rounded border border-outline-variant bg-transparent cursor-pointer shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <h3 className="font-title text-title-md text-on-surface truncate">{sec.title}</h3>
+                                  <span className="font-label text-label-sm text-on-surface-variant block truncate">
+                                    {sec.subtitle} · {sec.layout === 'horizontal' ? 'Horizontal' : 'Grid'}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void downloadStickerImage(
+                                      sec.customStickerDataUrl || companion.src,
+                                      `${sec.title}-sticker`,
+                                      LOCAL_STICKER_FALLBACKS[sec.stickerKey],
+                                    )
+                                  }
+                                  title="Download section sticker"
+                                  aria-label={`Download sticker for ${sec.title}`}
+                                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container font-label text-label-sm"
+                                >
+                                  <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
+                                    download
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEditingStickerSectionId(isEditingSticker ? null : sec.id)
+                                  }
+                                  className="px-2.5 py-1.5 rounded border border-outline-variant bg-surface-card text-on-surface hover:bg-tertiary-container font-label text-label-sm"
+                                >
+                                  {isEditingSticker ? 'Done' : 'Sticker'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeCustomSection(sec.id)}
+                                  aria-label={`Remove ${sec.title}`}
+                                  className="px-2.5 py-1.5 rounded border border-outline-variant text-error hover:bg-error/10 font-label text-label-sm"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+
+                            {isEditingSticker && (
+                              <SectionStickerCreator
+                                sectionTitle={sec.title}
+                                sectionColorHex={sec.colorHex}
+                                stickerKey={sec.stickerKey}
+                                customStickerDataUrl={sec.customStickerDataUrl}
+                                customStickerLabel={sec.customStickerLabel}
+                                compact
+                                onChange={(next) =>
+                                  updateCustomSection(sec.id, {
+                                    stickerKey: next.stickerKey,
+                                    customStickerDataUrl: next.customStickerDataUrl,
+                                    customStickerLabel: next.customStickerLabel,
+                                  })
+                                }
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

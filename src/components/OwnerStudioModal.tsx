@@ -469,6 +469,7 @@ export function OwnerStudioModal({
                       <option value="uni">Uni Projects</option>
                       <option value="personal">Personal Projects</option>
                       <option value="competitions">Competitions</option>
+                      <option value="classEvents">Class Event &amp; Experience</option>
                       <option value="motorbike">Motorbike</option>
                       <option value="archery">Archery</option>
                       {customSections.map((sec) => (
@@ -562,6 +563,7 @@ export function OwnerStudioModal({
                             <option value="uni">Uni Projects</option>
                             <option value="personal">Personal Projects</option>
                             <option value="competitions">Competitions</option>
+                            <option value="classEvents">Class Event &amp; Experience</option>
                             <option value="motorbike">Motorbike</option>
                             <option value="archery">Archery</option>
                             {customSections.map((sec) => (

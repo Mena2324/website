@@ -1,8 +1,8 @@
-export type BuiltinSectionId = 'uni' | 'personal' | 'competitions' | 'motorbike' | 'archery';
+export type BuiltinSectionId = 'uni' | 'personal' | 'competitions' | 'classEvents' | 'motorbike' | 'archery';
 
 export type SectionId = BuiltinSectionId | (string & {});
 
-export type FilterSection = 'all' | 'uni' | 'personal' | 'competitions' | 'experience' | (string & {});
+export type FilterSection = 'all' | 'uni' | 'personal' | 'competitions' | 'classEvents' | 'experience' | (string & {});
 
 export type EntryState =
   | 'Starting'
@@ -53,6 +53,8 @@ export interface CustomSection {
   colorHex: string;
   layout: 'grid' | 'horizontal';
   stickerKey: BuiltinSectionId;
+  customStickerDataUrl?: string;
+  customStickerLabel?: string;
 }
 
 export interface FolioComment {

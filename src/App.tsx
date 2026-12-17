@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PortfolioView } from './components/PortfolioView';
+import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { SpaceGalaxyCanvas } from './components/SpaceGalaxyCanvas';
 import { SpotlightCursor } from './components/SpotlightCursor';
 import { FolioProvider, useFolio } from './context/FolioContext';
@@ -21,6 +22,7 @@ function AppShell() {
       </div>
       {siteTheme === 'night' && <SpotlightCursor />}
       <OfflineIndicator />
+      <PWAUpdateBanner />
     </div>
   );
 }
