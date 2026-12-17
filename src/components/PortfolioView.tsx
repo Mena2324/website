@@ -739,7 +739,7 @@ export function PortfolioView() {
           data-band-theme="cream"
           data-galaxy-type="grand-spiral"
           data-band-title={isNight ? 'Overview · Grand Spiral' : 'Overview · Warm Cream'}
-          className="w-full text-on-surface pb-10 lg:pb-14"
+          className="w-full text-on-surface pb-6 lg:pb-8"
         >
           {/* Top Hero Picture (Engineering Workbench) */}
           {(() => {
@@ -1408,7 +1408,7 @@ export function PortfolioView() {
         </div>
 
         {/* Smooth Scroll-Linked Spacer */}
-        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-2" />}
 
         {/* BAND 1: UNI PROJECTS (Midnight Navy Theme) */}
         {(sectionFilter === 'all' || sectionFilter === 'uni') && (
@@ -1418,7 +1418,7 @@ export function PortfolioView() {
             data-band-hex={sectionColors.uni}
             data-galaxy-type="barred-spiral"
             data-band-title={isNight ? 'Uni Projects · Barred Spiral' : 'Uni Projects · Midnight Navy'}
-            className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
+            className="w-full py-8 lg:py-10"
             style={{ color: scrollPalette.ink }}
           >
             <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
@@ -1475,7 +1475,7 @@ export function PortfolioView() {
         )}
 
         {/* Smooth Scroll-Linked Spacer */}
-        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-2" />}
 
         {/* BAND 2: PERSONAL PROJECTS (Soft Lavender Theme) */}
         {(sectionFilter === 'all' || sectionFilter === 'personal') && (
@@ -1485,7 +1485,7 @@ export function PortfolioView() {
             data-band-hex={sectionColors.personal}
             data-galaxy-type="ring"
             data-band-title={isNight ? "Personal Projects · Hoag's Ring" : 'Personal Projects · Soft Lavender'}
-            className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
+            className="w-full py-8 lg:py-10"
             style={{ color: scrollPalette.ink }}
           >
             <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
@@ -1542,7 +1542,7 @@ export function PortfolioView() {
         )}
 
         {/* Smooth Scroll-Linked Spacer */}
-        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-2" />}
 
         {/* BAND 3: COMPETITIONS (Cobalt Blue Theme) */}
         {(sectionFilter === 'all' || sectionFilter === 'competitions') && (
@@ -1552,7 +1552,7 @@ export function PortfolioView() {
             data-band-hex={sectionColors.competitions}
             data-galaxy-type="sombrero"
             data-band-title={isNight ? 'Competitions · Sombrero Galaxy' : 'Competitions · Cobalt Blue'}
-            className="w-full py-14 lg:py-20 min-h-[70vh] flex flex-col justify-center"
+            className="w-full py-8 lg:py-10"
             style={{ color: scrollPalette.ink }}
           >
             <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
@@ -1609,7 +1609,7 @@ export function PortfolioView() {
         )}
 
         {/* Smooth Scroll-Linked Spacer */}
-        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-2" />}
 
         {/* BAND 4: CLASS EVENT & EXPERIENCE (Custom Color Band — Academic Indigo Default) */}
         {(sectionFilter === 'all' || sectionFilter === 'classEvents') && (() => {
@@ -1624,7 +1624,7 @@ export function PortfolioView() {
               data-band-title={
                 isNight ? 'Class Event & Experience · Celestial Seminar' : 'Class Event & Experience · Academic Indigo'
               }
-              className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+              className="w-full py-8 lg:py-10"
               style={{ color: scrollPalette.ink }}
             >
               <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
@@ -1691,7 +1691,7 @@ export function PortfolioView() {
         })()}
 
         {/* Smooth Scroll-Linked Spacer */}
-        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+        {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-2" />}
 
         {/* BAND 5: MOTORBIKE (Custom Color Band — Cruiser Crimson Default) */}
         {(sectionFilter === 'all' || sectionFilter === 'experience' || sectionFilter === 'motorbike') && (() => {
@@ -1704,7 +1704,7 @@ export function PortfolioView() {
               data-band-hex={motorbikeHex}
               data-galaxy-type="interacting"
               data-band-title={isNight ? 'Motorbike · Twin Galaxies' : 'Motorbike · Cruiser Crimson'}
-              className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+              className="w-full py-8 lg:py-10"
               style={{ color: scrollPalette.ink }}
             >
               <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
@@ -1774,7 +1774,7 @@ export function PortfolioView() {
 
         {/* Smooth Scroll-Linked Spacer */}
         {(sectionFilter === 'all' || sectionFilter === 'experience') && (
-          <div aria-hidden="true" className="w-full h-12" />
+          <div aria-hidden="true" className="w-full h-2" />
         )}
 
         {/* BAND 5: ARCHERY (Custom Color Band — Forest Emerald Default) */}
@@ -1788,7 +1788,7 @@ export function PortfolioView() {
               data-band-hex={archeryHex}
               data-galaxy-type="pinwheel"
               data-band-title={isNight ? 'Archery · Pinwheel Galaxy' : 'Archery · Recurve Emerald'}
-              className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+              className="w-full py-8 lg:py-10"
               style={{ color: scrollPalette.ink }}
             >
               <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
@@ -1867,14 +1867,14 @@ export function PortfolioView() {
 
           return (
             <div key={sec.id}>
-              {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-12" />}
+              {sectionFilter === 'all' && <div aria-hidden="true" className="w-full h-2" />}
               <section
                 id={`custom-section-${sec.id}`}
                 data-band-theme="navy"
                 data-band-hex={sec.colorHex}
                 data-galaxy-type={galaxyType}
                 data-band-title={`${sec.title}`}
-                className="w-full py-14 lg:py-20 min-h-[65vh] flex flex-col justify-center"
+                className="w-full py-8 lg:py-10"
                 style={{ color: scrollPalette.ink }}
               >
                 <div className="max-w-7xl mx-auto px-page-margin md:pl-24 w-full flex flex-col gap-6">
@@ -1959,7 +1959,7 @@ export function PortfolioView() {
       </main>
 
       {/* Friendly Personal Footer */}
-      <footer className="border-t border-outline-variant bg-surface-container-low mt-8">
+      <footer className="border-t border-outline-variant bg-surface-container-low mt-4">
         <div className="max-w-7xl mx-auto px-page-margin md:pl-24 pt-8 pb-24 md:pb-8 flex flex-wrap items-center justify-between gap-4">
           <p className="font-body text-body-md text-on-surface text-pretty">
             Thanks so much for stopping by my little corner of the internet — I hope something here sparks an idea or
