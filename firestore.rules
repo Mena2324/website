@@ -1,0 +1,407 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'menazaki012@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStringList(val, maxItems, maxItemLen) {
+      return val is list &&
+        val.size() <= maxItems &&
+        (val.size() == 0 || (val[0] is string && val[0].size() <= maxItemLen));
+    }
+
+    function isValidEntryState(val) {
+      return val in [
+        'Starting',
+        'In Progress',
+        'Almost Finishing',
+        'Completed',
+        'On Hold',
+        "Didn't Continue",
+        'Awarded',
+        'Logged'
+      ];
+    }
+
+    function isValidEntry(data, entryId) {
+      return data.keys().hasAll([
+          'id',
+          'section',
+          'categoryLabel',
+          'title',
+          'period',
+          'year',
+          'state',
+          'rating',
+          'poster',
+          'youtubeUrl',
+          'describe',
+          'problem',
+          'solution',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'section',
+          'categoryLabel',
+          'title',
+          'period',
+          'year',
+          'state',
+          'rating',
+          'rateNote',
+          'poster',
+          'posterFraming',
+          'certificateImage',
+          'galleryImages',
+          'branches',
+          'youtubeUrl',
+          'githubUrl',
+          'resources',
+          'describe',
+          'problem',
+          'solution',
+          'skillsNeeded',
+          'skillsLearned',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == entryId &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 128 &&
+        data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.period is string && data.period.size() <= 80 &&
+        data.year is string && data.year.size() <= 16 &&
+        isValidEntryState(data.state) &&
+        data.rating is number && data.rating >= 0.5 && data.rating <= 5 &&
+        data.poster is string && data.poster.size() <= 350000 &&
+        data.youtubeUrl is string && data.youtubeUrl.size() <= 300 &&
+        data.describe is string && data.describe.size() <= 4000 &&
+        data.problem is string && data.problem.size() <= 2000 &&
+        data.solution is string && data.solution.size() <= 2000 &&
+        (!('rateNote' in data) || (data.rateNote is string && data.rateNote.size() <= 400)) &&
+        (!('posterFraming' in data) || (data.posterFraming is map && data.posterFraming.keys().size() <= 8)) &&
+        (!('certificateImage' in data) || (data.certificateImage is string && data.certificateImage.size() <= 350000)) &&
+        (!('galleryImages' in data) || isValidStringList(data.galleryImages, 20, 350000)) &&
+        (!('branches' in data) || (data.branches is list && data.branches.size() <= 30 && (data.branches.size() == 0 || data.branches[0] is map))) &&
+        (!('githubUrl' in data) || (data.githubUrl is string && data.githubUrl.size() <= 300)) &&
+        (!('resources' in data) || (data.resources is list && data.resources.size() <= 20 && (data.resources.size() == 0 || data.resources[0] is map))) &&
+        (!('skillsNeeded' in data) || isValidStringList(data.skillsNeeded, 30, 80)) &&
+        (!('skillsLearned' in data) || isValidStringList(data.skillsLearned, 30, 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommentCreate(data, commentId) {
+      return data.keys().hasAll([
+          'id',
+          'author',
+          'authorUid',
+          'date',
+          'text',
+          'unread',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'author',
+          'authorUid',
+          'date',
+          'text',
+          'unread',
+          'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == commentId &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+        data.authorUid is string && data.authorUid == request.auth.uid &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 60 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1200 &&
+        data.unread == true &&
+        data.createdAt == request.time;
+    }
+
+    function isValidCommentUpdate(data, commentId) {
+      return data.keys().hasAll([
+          'id',
+          'author',
+          'authorUid',
+          'date',
+          'text',
+          'unread',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'author',
+          'authorUid',
+          'date',
+          'text',
+          'unread',
+          'ownerReply',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == commentId &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 60 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1200 &&
+        data.unread is bool &&
+        (!('ownerReply' in data) || (data.ownerReply is string && data.ownerReply.size() <= 1200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCustomSection(data, sectionId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'subtitle',
+          'colorHex',
+          'layout',
+          'stickerKey',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'title',
+          'subtitle',
+          'colorHex',
+          'layout',
+          'stickerKey',
+          'customStickerDataUrl',
+          'customStickerLabel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == sectionId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 140 &&
+        data.colorHex is string && data.colorHex.matches('^#[0-9a-fA-F]{6}$') &&
+        data.layout in ['grid', 'horizontal'] &&
+        data.stickerKey in ['uni', 'personal', 'competitions', 'classEvents', 'motorbike', 'archery'] &&
+        (!('customStickerDataUrl' in data) || (data.customStickerDataUrl is string && data.customStickerDataUrl.size() <= 200000)) &&
+        (!('customStickerLabel' in data) || (data.customStickerLabel is string && data.customStickerLabel.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicConfig(data) {
+      return data.keys().hasAll([
+          'siteTheme',
+          'heroImage',
+          'heroFraming',
+          'sectionColors',
+          'skills',
+          'neededSkillsPool',
+          'learnedSkillsPool',
+          'jobTitle',
+          'aboutMe',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'siteTheme',
+          'heroImage',
+          'heroFraming',
+          'sectionColors',
+          'skills',
+          'neededSkillsPool',
+          'learnedSkillsPool',
+          'jobTitle',
+          'aboutMe',
+          'updatedAt'
+        ]) &&
+        data.siteTheme in ['day', 'night'] &&
+        data.heroImage is string && data.heroImage.size() <= 450000 &&
+        data.heroFraming is map && data.heroFraming.keys().size() <= 16 &&
+        data.sectionColors is map && data.sectionColors.keys().size() <= 12 &&
+        isValidStringList(data.skills, 50, 80) &&
+        isValidStringList(data.neededSkillsPool, 100, 80) &&
+        isValidStringList(data.learnedSkillsPool, 100, 80) &&
+        data.jobTitle is string && data.jobTitle.size() <= 140 &&
+        data.aboutMe is string && data.aboutMe.size() <= 2000 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidOwnerPrivate(data) {
+      return data.keys().hasAll(['email', 'phone', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'phone', 'updatedAt']) &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 60 &&
+        data.updatedAt == request.time;
+    }
+
+    // Connection probe document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admin allowlist (read self or admin; server/console managed)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Portfolio entries
+    match /entries/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(entryId) &&
+        isValidEntry(incoming(), entryId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(entryId) &&
+        isValidEntry(incoming(), entryId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'section',
+          'categoryLabel',
+          'title',
+          'period',
+          'year',
+          'state',
+          'rating',
+          'rateNote',
+          'poster',
+          'posterFraming',
+          'certificateImage',
+          'galleryImages',
+          'branches',
+          'youtubeUrl',
+          'githubUrl',
+          'resources',
+          'describe',
+          'problem',
+          'solution',
+          'skillsNeeded',
+          'skillsLearned',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(entryId);
+
+      // Visitor comments subcollection
+      match /comments/{commentId} {
+        allow get: if isValidId(entryId) && isValidId(commentId);
+        allow list: if isValidId(entryId);
+        allow create: if isVerifiedUser() &&
+          isValidId(entryId) &&
+          isValidId(commentId) &&
+          exists(/databases/$(database)/documents/entries/$(entryId)) &&
+          isValidCommentCreate(incoming(), commentId);
+        allow update: if isAdmin() &&
+          isValidId(entryId) &&
+          isValidId(commentId) &&
+          isValidCommentUpdate(incoming(), commentId) &&
+          incoming().id == existing().id &&
+          incoming().author == existing().author &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().date == existing().date &&
+          incoming().text == existing().text &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['unread', 'ownerReply', 'updatedAt']);
+        allow delete: if isAdmin() && isValidId(entryId) && isValidId(commentId);
+      }
+    }
+
+    // Custom sections
+    match /customSections/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(sectionId) &&
+        isValidCustomSection(incoming(), sectionId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(sectionId) &&
+        isValidCustomSection(incoming(), sectionId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'subtitle',
+          'colorHex',
+          'layout',
+          'stickerKey',
+          'customStickerDataUrl',
+          'customStickerLabel',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(sectionId);
+    }
+
+    // Non-PII public config (single document)
+    match /portfolioConfig/public {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() && isValidPublicConfig(incoming());
+      allow update: if isAdmin() &&
+        isValidPublicConfig(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteTheme',
+          'heroImage',
+          'heroFraming',
+          'sectionColors',
+          'skills',
+          'neededSkillsPool',
+          'learnedSkillsPool',
+          'jobTitle',
+          'aboutMe',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Isolated owner PII contact details
+    match /portfolioConfig/ownerPrivate {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && isValidOwnerPrivate(incoming());
+      allow update: if isAdmin() &&
+        isValidOwnerPrivate(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+      allow list, delete: if false;
+    }
+  }
+}

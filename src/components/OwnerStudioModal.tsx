@@ -36,6 +36,10 @@ export function OwnerStudioModal({
     learnedSkillsPool,
     customSections,
     isOwnerUnlocked,
+    authUser,
+    isCloudAdmin,
+    signInOwnerWithGoogle,
+    signOutGoogle,
     unlockOwner,
     lockOwner,
     addEntry,
@@ -54,6 +58,8 @@ export function OwnerStudioModal({
 
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
+  const [googleSigningIn, setGoogleSigningIn] = useState(false);
+  const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
   const [backupNotice, setBackupNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [targetCard, setTargetCard] = useState<string>('__new__');
@@ -316,11 +322,48 @@ export function OwnerStudioModal({
 
           {!isOwnerUnlocked ? (
             <div className="flex flex-col gap-4">
-              <div className="p-4 rounded-md bg-tertiary-container text-on-tertiary-container">
+              <div className="p-4 rounded-md bg-tertiary-container text-on-tertiary-container flex flex-col gap-3">
                 <p className="font-body text-body-md">
-                  Enter your owner PIN to unlock poster uploads and unlisted YouTube video links.
+                  Sign in with your owner Google account so edits sync live across your computer and Android phone.
                 </p>
+                <button
+                  type="button"
+                  disabled={googleSigningIn}
+                  onClick={async () => {
+                    setGoogleAuthError(null);
+                    setGoogleSigningIn(true);
+                    try {
+                      await signInOwnerWithGoogle();
+                    } catch (err) {
+                      setGoogleAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
+                    } finally {
+                      setGoogleSigningIn(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg transition-colors disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    cloud_sync
+                  </span>
+                  <span>{googleSigningIn ? 'Signing in...' : 'Sign in with Google (Cloud Sync)'}</span>
+                </button>
+                {authUser && !isCloudAdmin && (
+                  <div className="flex items-center justify-between gap-2 text-xs text-error">
+                    <span>Signed in as {authUser.email || 'another account'}. Use menazaki012@gmail.com for owner sync.</span>
+                    <button type="button" onClick={() => void signOutGoogle()} className="underline shrink-0">
+                      Sign out
+                    </button>
+                  </div>
+                )}
+                {googleAuthError && <p className="font-label text-label-sm text-error">{googleAuthError}</p>}
               </div>
+
+              <div className="flex items-center gap-3 text-xs text-on-surface-variant">
+                <span className="flex-1 h-px bg-outline-variant" />
+                <span className="font-label uppercase tracking-wider">Or Local PIN Only</span>
+                <span className="flex-1 h-px bg-outline-variant" />
+              </div>
+
               <form onSubmit={handleUnlock} className="flex items-center gap-3">
                 <input
                   type="password"
@@ -332,7 +375,7 @@ export function OwnerStudioModal({
                 />
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg whitespace-nowrap transition-colors"
+                  className="px-5 py-2 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg whitespace-nowrap transition-colors"
                 >
                   Unlock
                 </button>
@@ -344,11 +387,20 @@ export function OwnerStudioModal({
               <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded bg-secondary-container text-on-secondary-container">
                 <span className="font-label text-label-sm flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                    verified_user
+                    {isCloudAdmin ? 'cloud_done' : 'verified_user'}
                   </span>
-                  Owner session active
+                  {isCloudAdmin ? 'Cloud Sync active (all devices)' : 'Local session active (sign in for phone sync)'}
                 </span>
                 <div className="flex items-center gap-3">
+                  {!isCloudAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => void signInOwnerWithGoogle()}
+                      className="px-2.5 py-1 rounded border border-secondary bg-surface text-secondary hover:bg-tertiary-container font-label text-label-sm transition-colors"
+                    >
+                      Connect Google Sync
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {

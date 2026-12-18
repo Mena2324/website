@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "FolioEntry": {
+      "title": "FolioEntry",
+      "description": "A portfolio project, competition, class event, or life experience entry stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document identifier for the entry."
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Built-in or custom section identifier."
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Human-readable category label."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Entry title."
+        },
+        "period": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Date or time period label."
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Four-digit year label."
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Starting",
+            "In Progress",
+            "Almost Finishing",
+            "Completed",
+            "On Hold",
+            "Didn't Continue",
+            "Awarded",
+            "Logged"
+          ],
+          "description": "Current project or experience stage."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Owner self-rating from 0.5 to 5.0."
+        },
+        "rateNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Short rating reflection note."
+        },
+        "poster": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Cover poster URL or compressed data URL."
+        },
+        "posterFraming": {
+          "type": "object",
+          "description": "Card poster zoom, pan, and object-fit settings."
+        },
+        "certificateImage": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Optional certificate image URL or compressed data URL."
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Up to 20 extra gallery image URLs or compressed data URLs."
+        },
+        "branches": {
+          "type": "array",
+          "description": "Up to 30 follow-up branch updates attached to the entry."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Unlisted YouTube URL."
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional repository URL."
+        },
+        "resources": {
+          "type": "array",
+          "description": "Up to 20 external resource link objects."
+        },
+        "describe": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Main entry description."
+        },
+        "problem": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional engineering challenge summary."
+        },
+        "solution": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional solution summary."
+        },
+        "skillsNeeded": {
+          "type": "array",
+          "description": "Up to 30 skill tags needed before starting."
+        },
+        "skillsLearned": {
+          "type": "array",
+          "description": "Up to 30 skill tags gained."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "section",
+        "categoryLabel",
+        "title",
+        "period",
+        "year",
+        "state",
+        "rating",
+        "poster",
+        "youtubeUrl",
+        "describe",
+        "problem",
+        "solution",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FolioComment": {
+      "title": "FolioComment",
+      "description": "Public visitor opinion or note posted on a portfolio entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "unread": {
+          "type": "boolean"
+        },
+        "ownerReply": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "author", "authorUid", "date", "text", "unread", "createdAt"]
+    },
+    "CustomSection": {
+      "title": "CustomSection",
+      "description": "Owner-created custom portfolio band with color and custom sticker.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "colorHex": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["grid", "horizontal"]
+        },
+        "stickerKey": {
+          "type": "string",
+          "enum": ["uni", "personal", "competitions", "classEvents", "motorbike", "archery"]
+        },
+        "customStickerDataUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "customStickerLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "subtitle", "colorHex", "layout", "stickerKey", "createdAt", "updatedAt"]
+    },
+    "PortfolioPublicConfig": {
+      "title": "PortfolioPublicConfig",
+      "description": "Publicly readable non-PII appearance, hero framing, section colors, skills, and bio configuration.",
+      "type": "object",
+      "properties": {
+        "siteTheme": {
+          "type": "string",
+          "enum": ["day", "night"]
+        },
+        "heroImage": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "heroFraming": {
+          "type": "object"
+        },
+        "sectionColors": {
+          "type": "object"
+        },
+        "skills": {
+          "type": "array"
+        },
+        "neededSkillsPool": {
+          "type": "array"
+        },
+        "learnedSkillsPool": {
+          "type": "array"
+        },
+        "jobTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "aboutMe": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "siteTheme",
+        "heroImage",
+        "heroFraming",
+        "sectionColors",
+        "skills",
+        "neededSkillsPool",
+        "learnedSkillsPool",
+        "jobTitle",
+        "aboutMe",
+        "updatedAt"
+      ]
+    },
+    "OwnerPrivateContact": {
+      "title": "OwnerPrivateContact",
+      "description": "Private owner contact details isolated from public unauthenticated reads.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "phone", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/FolioEntry" },
+      "description": "Portfolio project and diary entries readable by all visitors and writable only by the verified owner."
+    },
+    "/entries/{entryId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/FolioComment" },
+      "description": "Visitor comments scoped under a portfolio entry."
+    },
+    "/customSections/{sectionId}": {
+      "schema": { "$ref": "#/entities/CustomSection" },
+      "description": "Custom portfolio sections and their generated or uploaded pixel stickers."
+    },
+    "/portfolioConfig/public": {
+      "schema": { "$ref": "#/entities/PortfolioPublicConfig" },
+      "description": "Public theme, hero banner, section colors, skills, and non-PII bio."
+    },
+    "/portfolioConfig/ownerPrivate": {
+      "schema": { "$ref": "#/entities/OwnerPrivateContact" },
+      "description": "Owner-only contact details isolated to protect PII."
+    }
+  }
+}

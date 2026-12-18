@@ -5,6 +5,7 @@ import { PortfolioView } from './components/PortfolioView';
 import { PWAUpdateBanner } from './components/PWAUpdateBanner';
 import { SpaceGalaxyCanvas } from './components/SpaceGalaxyCanvas';
 import { SpotlightCursor } from './components/SpotlightCursor';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FolioProvider, useFolio } from './context/FolioContext';
 
 function AppShell() {
@@ -29,8 +30,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <FolioProvider>
-      <AppShell />
-    </FolioProvider>
+    <ErrorBoundary>
+      <FolioProvider>
+        <AppShell />
+      </FolioProvider>
+    </ErrorBoundary>
   );
 }

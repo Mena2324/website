@@ -107,6 +107,15 @@ export function AdminDashboardView() {
     sectionColors,
     profile,
     isOwnerUnlocked,
+    authUser,
+    isCloudAdmin,
+    cloudInitialized,
+    cloudSyncBusy,
+    cloudSyncError,
+    signInOwnerWithGoogle,
+    signOutGoogle,
+    publishLocalStateToCloud,
+    loadAllCommentsForAdmin,
     unlockOwner,
     lockOwner,
     setActiveView,
@@ -145,9 +154,12 @@ export function AdminDashboardView() {
   } = useFolio();
 
   const [adminSessionVerified, setAdminSessionVerified] = useState(false);
-  const isLocked = !isOwnerUnlocked || !adminSessionVerified;
+  const isLocked = !(isCloudAdmin || (isOwnerUnlocked && adminSessionVerified));
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
+  const [googleSigningIn, setGoogleSigningIn] = useState(false);
+  const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
+  const [cloudPublishStatus, setCloudPublishStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [activeTab, setActiveTab] = useState<'make-new' | 'update-media' | 'design-studio' | 'visitor-responses'>(
     'make-new',
@@ -224,6 +236,12 @@ export function AdminDashboardView() {
   React.useEffect(() => {
     return subscribeSwUpdateState(setSwState);
   }, []);
+
+  React.useEffect(() => {
+    if (!isLocked && activeTab === 'visitor-responses' && isCloudAdmin) {
+      void loadAllCommentsForAdmin();
+    }
+  }, [isLocked, activeTab, isCloudAdmin, loadAllCommentsForAdmin]);
 
   // Summary Skills Editor state
   const [skillInput, setSkillInput] = useState('');
@@ -659,6 +677,96 @@ export function AdminDashboardView() {
               </div>
             </div>
 
+            {/* Firebase Cloud Sync Banner (Cross-device Computer <-> Android Phone) */}
+            <div className="p-4 sm:p-5 rounded-lg border border-secondary/40 bg-secondary-container/40 flex flex-col gap-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-secondary uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      {isCloudAdmin ? 'cloud_done' : 'cloud_off'}
+                    </span>
+                    <span>Firebase Cloud Sync (Computer &amp; Phone)</span>
+                  </span>
+                  <h2 className="font-title text-title-md text-on-surface">
+                    {isCloudAdmin
+                      ? cloudInitialized
+                        ? 'Live Cloud Sync Active — Changes Appear on Your Phone Automatically'
+                        : 'Ready to Publish Your Portfolio to Firebase Cloud'
+                      : 'Sign in with Google to Sync Changes to Your Android Phone'}
+                  </h2>
+                  <p className="font-body text-xs sm:text-body-md text-on-surface-variant text-pretty">
+                    {isCloudAdmin
+                      ? cloudInitialized
+                        ? `Signed in as ${authUser?.email}. Every media card, custom section, sticker, and theme update saves to Firestore in real time.`
+                        : 'Tap "Publish Local Portfolio to Cloud" once to upload your current entries, sections, and settings into Firestore so your phone sees them immediately.'
+                      : 'You are currently unlocked with a local PIN only. Sign in with your owner Google account (menazaki012@gmail.com) so new media syncs across all devices.'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  {isCloudAdmin ? (
+                    <button
+                      type="button"
+                      disabled={cloudSyncBusy}
+                      onClick={async () => {
+                        const res = await publishLocalStateToCloud();
+                        setCloudPublishStatus({ ok: res.ok, text: res.message });
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors disabled:opacity-50"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        cloud_upload
+                      </span>
+                      <span>
+                        {cloudSyncBusy
+                          ? 'Syncing to Cloud...'
+                          : cloudInitialized
+                            ? 'Push Local Edits to Cloud'
+                            : 'Publish Local Portfolio to Cloud'}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={googleSigningIn}
+                      onClick={async () => {
+                        setGoogleAuthError(null);
+                        setGoogleSigningIn(true);
+                        try {
+                          await signInOwnerWithGoogle();
+                        } catch (err) {
+                          setGoogleAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
+                        } finally {
+                          setGoogleSigningIn(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-colors disabled:opacity-50"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        login
+                      </span>
+                      <span>{googleSigningIn ? 'Signing in...' : 'Sign in with Google'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {(cloudPublishStatus || cloudSyncError || googleAuthError) && (
+                <div
+                  className={`p-3 rounded font-label text-label-sm flex items-center gap-2 ${
+                    cloudPublishStatus?.ok
+                      ? 'bg-tertiary-container text-on-tertiary-container'
+                      : 'border border-error bg-surface text-error'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {cloudPublishStatus?.ok ? 'check_circle' : 'error'}
+                  </span>
+                  <span>{cloudPublishStatus?.text || cloudSyncError || googleAuthError}</span>
+                </div>
+              )}
+            </div>
+
             {/* Save & Upload Local Backup Card */}
             <div className="p-4 sm:p-5 rounded-lg border border-outline-variant bg-surface-card flex flex-col gap-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -788,9 +896,51 @@ export function AdminDashboardView() {
             </div>
             <h2 className="font-headline text-headline-md text-on-surface">Owner Access Locked</h2>
             <p className="font-body text-body-md text-on-surface-variant">
-              Enter your owner PIN to add or update posters, skills, and unlisted YouTube videos.
+              Sign in with your owner Google account so changes sync live across your laptop and Android phone.
             </p>
-            <form onSubmit={handleUnlock} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-2">
+
+            <button
+              type="button"
+              disabled={googleSigningIn}
+              onClick={async () => {
+                setGoogleAuthError(null);
+                setGoogleSigningIn(true);
+                try {
+                  await signInOwnerWithGoogle();
+                } catch (err) {
+                  setGoogleAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
+                } finally {
+                  setGoogleSigningIn(false);
+                }
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg transition-colors disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                cloud_sync
+              </span>
+              <span>{googleSigningIn ? 'Signing in...' : 'Sign in with Google (Owner Cloud Sync)'}</span>
+            </button>
+
+            {authUser && !isCloudAdmin && (
+              <div className="p-3 rounded border border-error/40 bg-surface text-error font-label text-label-sm flex flex-col gap-1.5">
+                <span>
+                  Signed in as {authUser.email || 'another account'}. Please sign in with menazaki012@gmail.com to
+                  manage portfolio entries.
+                </span>
+                <button type="button" onClick={() => void signOutGoogle()} className="underline self-center">
+                  Sign out and switch account
+                </button>
+              </div>
+            )}
+            {googleAuthError && <p className="font-label text-label-sm text-error">{googleAuthError}</p>}
+
+            <div className="flex items-center gap-3 text-xs text-on-surface-variant pt-1">
+              <span className="flex-1 h-px bg-outline-variant" />
+              <span className="font-label uppercase tracking-wider">Or Local PIN Only</span>
+              <span className="flex-1 h-px bg-outline-variant" />
+            </div>
+
+            <form onSubmit={handleUnlock} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <input
                 type="password"
                 required
@@ -801,7 +951,7 @@ export function AdminDashboardView() {
               />
               <button
                 type="submit"
-                className="px-5 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg whitespace-nowrap"
+                className="px-5 py-2 rounded border border-outline-variant bg-surface text-on-surface hover:bg-tertiary-container font-label text-label-lg whitespace-nowrap"
               >
                 Unlock
               </button>

@@ -489,13 +489,24 @@ interface DetailModalProps {
 }
 
 export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProps) {
-  const { isOwnerUnlocked, addComment, removeEntry, addEntryBranch, updateEntryBranch, removeEntryBranch } =
-    useFolio();
+  const {
+    isOwnerUnlocked,
+    authUser,
+    cloudInitialized,
+    signInOwnerWithGoogle,
+    subscribeEntryComments,
+    addComment,
+    removeEntry,
+    addEntryBranch,
+    updateEntryBranch,
+    removeEntryBranch,
+  } = useFolio();
   const [mediaTab, setMediaTab] = useState<'certificate' | 'poster' | 'photos' | 'video'>('poster');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [mediaZoom, setMediaZoom] = useState(1);
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentBody, setCommentBody] = useState('');
+  const [commentSigningIn, setCommentSigningIn] = useState(false);
 
   // 3D Main <-> Branches Flip + Left/Right branch navigation
   const [isFlippedToBranches, setIsFlippedToBranches] = useState(false);
@@ -513,7 +524,7 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
       setMediaTab(entry.certificateImage ? 'certificate' : 'poster');
       setActivePhotoIdx(0);
       setMediaZoom(1);
-      setCommentAuthor('');
+      setCommentAuthor(authUser?.displayName || '');
       setCommentBody('');
       setIsFlippedToBranches(false);
       setActiveBranchIdx(0);
@@ -522,7 +533,12 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
       setBranchDraft(createEmptyBranchDraft());
       setConfirmDeleteEntry(false);
     }
-  }, [entry?.id, entry?.certificateImage]);
+  }, [entry?.id, entry?.certificateImage, authUser?.displayName]);
+
+  useEffect(() => {
+    if (!entry?.id) return;
+    return subscribeEntryComments(entry.id);
+  }, [entry?.id, subscribeEntryComments]);
 
   const branchCount = entry?.branches?.length ?? 0;
 
@@ -602,11 +618,10 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
     setActiveBranchIdx((prev) => (prev + 1) % branches.length);
   };
 
-  const handleSubmitComment = (e: React.FormEvent) => {
+  const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentAuthor.trim() || !commentBody.trim()) return;
-    addComment(entry.id, commentAuthor, commentBody);
-    setCommentAuthor('');
+    await addComment(entry.id, commentAuthor, commentBody);
     setCommentBody('');
   };
 
@@ -1478,33 +1493,59 @@ export function DetailModal({ entry, onClose, onOpenOwnerEdit }: DetailModalProp
                 )}
               </div>
 
-              <form
-                onSubmit={handleSubmitComment}
-                className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-3 border-t border-outline-variant"
-              >
-                <input
-                  type="text"
-                  required
-                  value={commentAuthor}
-                  onChange={(e) => setCommentAuthor(e.target.value)}
-                  placeholder="Your name"
-                  className="sm:col-span-3 rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                />
-                <input
-                  type="text"
-                  required
-                  value={commentBody}
-                  onChange={(e) => setCommentBody(e.target.value)}
-                  placeholder="Share your opinion on this build or diary entry..."
-                  className="sm:col-span-7 rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
-                />
-                <button
-                  type="submit"
-                  className="sm:col-span-2 px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
+              {cloudInitialized && (!authUser || !authUser.emailVerified) ? (
+                <div className="pt-3 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    Sign in with Google to leave a verified opinion on this entry.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={commentSigningIn}
+                    onClick={async () => {
+                      setCommentSigningIn(true);
+                      try {
+                        await signInOwnerWithGoogle();
+                      } finally {
+                        setCommentSigningIn(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-lg whitespace-nowrap transition-colors disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      login
+                    </span>
+                    <span>{commentSigningIn ? 'Signing in...' : 'Sign in with Google'}</span>
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSubmitComment}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-3 border-t border-outline-variant"
                 >
-                  Post opinion
-                </button>
-              </form>
+                  <input
+                    type="text"
+                    required
+                    value={commentAuthor}
+                    onChange={(e) => setCommentAuthor(e.target.value)}
+                    placeholder="Your name"
+                    className="sm:col-span-3 rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={commentBody}
+                    onChange={(e) => setCommentBody(e.target.value)}
+                    placeholder="Share your opinion on this build or diary entry..."
+                    className="sm:col-span-7 rounded border border-outline-variant bg-surface-card text-on-surface font-body text-body-md px-3 py-2 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary"
+                  />
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 px-4 py-2 rounded bg-secondary text-on-secondary hover:bg-primary font-label text-label-lg whitespace-nowrap transition-colors"
+                  >
+                    Post opinion
+                  </button>
+                </form>
+              )}
             </div>
           </section>
         </div>
